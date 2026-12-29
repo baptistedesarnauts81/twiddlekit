@@ -37,6 +37,10 @@ const titles: Record<string, string> = {
   "step-form": "Multi-step form component for React",
   spotlight: "Product tour component for React",
   "welcome-guide": "Animated login form character for React",
+  "flow-tabs": "Animated tabs component for React",
+  "toast-stack": "Stacked toast notifications for React",
+  shredder: "Delete animation with undo for React",
+  "file-tray": "Drag and drop file upload component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;
 export const summaryOf = (item: { description: string }) => `${item.description} Free React component for shadcn and Tailwind CSS.`;

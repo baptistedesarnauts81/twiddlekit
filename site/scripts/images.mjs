@@ -31,24 +31,40 @@ async function shoot(name) {
   const demo = page.locator(`[data-demo="${name}"] [data-slot]`).first();
   await page.locator(`[data-demo="${name}"]`).scrollIntoViewIfNeeded();
   await page.waitForTimeout(moment[name] ?? 4500);
-  const picture = `data:image/png;base64,${(await (name === "spotlight" ? tour(page) : name === "testimonial-pile" ? pile(page, demo) : demo.screenshot())).toString("base64")}`;
+  const picture = `data:image/png;base64,${(await (views[name]?.(page, demo) ?? demo.screenshot())).toString("base64")}`;
   await page.close();
   return picture;
 }
 
-/** The pile takes the whole width it can get, so this leaves out the empty sides. */
-async function pile(page, demo) {
-  const { x, y, width, height } = await demo.boundingBox();
-  return page.screenshot({ clip: { x: x + width / 2 - 180, y, width: 360, height } });
-}
-
-/** The tour only shows once it runs, and it covers the whole page, so this takes the part around its first stop. */
-async function tour(page) {
-  await page.getByRole("button", { name: "Take the tour" }).click();
-  await page.waitForTimeout(2500);
-  const { x, y, width } = await page.locator('[data-demo="spotlight"] .bg-card').first().boundingBox();
-  return page.screenshot({ clip: { x: x - 16, y: y - 48, width: width + 150, height: 440 } });
-}
+/** Components that show best while they are at work, or that don't fill their own box. */
+const views = {
+  // The pile takes the whole width it can get, so this leaves out the empty sides.
+  async "testimonial-pile"(page, demo) {
+    const { x, y, width, height } = await demo.boundingBox();
+    return page.screenshot({ clip: { x: x + width / 2 - 180, y, width: 360, height } });
+  },
+  // The tour only shows once it runs, and it covers the whole page, so this takes the part around its first stop.
+  async spotlight(page) {
+    await page.getByRole("button", { name: "Take the tour" }).click();
+    await page.waitForTimeout(2500);
+    const { x, y, width } = await page.locator('[data-demo="spotlight"] .bg-card').first().boundingBox();
+    return page.screenshot({ clip: { x: x - 16, y: y - 48, width: width + 150, height: 440 } });
+  },
+  // The stack itself has no height, so this takes the box around it.
+  async "toast-stack"(page, demo) {
+    await page.getByRole("button", { name: "Invite", exact: true }).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1600);
+    const { x, y, width, height } = await demo.locator("..").boundingBox();
+    return page.screenshot({ clip: { x, y: y + height - 170, width, height: 180 } });
+  },
+  async shredder(page, demo) {
+    await page.getByRole("button", { name: "Delete" }).first().click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(2300);
+    return demo.screenshot();
+  },
+};
 
 async function card(name, title, line, pictures) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: "light" });

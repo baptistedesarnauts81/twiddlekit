@@ -32,4 +32,8 @@ export const demos: Record<string, Entry> = {
   "step-form": { Demo: React.lazy(() => import("./step-form")), hint: "Answer, and the line stretches. Nothing is sent.", room: "h-[353px]" },
   spotlight: { Demo: React.lazy(() => import("./spotlight")), hint: "Take the tour. The arrow keys work too.", room: "h-[399px]" },
   "welcome-guide": { Demo: React.lazy(() => import("./welcome-guide")), hint: "Type a password and see if it behaves. Nothing is sent.", room: "h-[321px]" },
+  "flow-tabs": { Demo: React.lazy(() => import("./flow-tabs")), hint: "Pick a tab, or slide the drop there.", room: "h-[196px]" },
+  "toast-stack": { Demo: React.lazy(() => import("./toast-stack")), hint: "Send a few, then flick them away or point at the pile.", room: "h-[380px]" },
+  shredder: { Demo: React.lazy(() => import("./shredder")), hint: "Drag something into the slot, or press its bin.", room: "h-[384px]" },
+  "file-tray": { Demo: React.lazy(() => import("./file-tray")), hint: "Drop your own files, or toss these. They stay on your device.", room: "h-[380px]" },
 };
