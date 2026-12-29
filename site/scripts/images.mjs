@@ -118,6 +118,15 @@ const views = {
     await page.waitForTimeout(1300);
     return demo.screenshot();
   },
+  // With one source pulled out, on the card it is on.
+  async "source-threads"(page, demo) {
+    await demo.locator('[data-slot="source-threads-claim-tag"]').last().click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    return page.locator('[data-demo="source-threads"] .bg-card').first().screenshot();
+  },
+  // The slip in its message.
+  "approval-punch": (page) => page.locator('[data-demo="approval-punch"] .bg-card').first().screenshot(),
   // On its way, before everything has arrived.
   async "cable-car"(page, demo) {
     await page.locator('[data-demo="cable-car"]').getByRole("button", { name: "Start again" }).click();

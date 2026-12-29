@@ -39,6 +39,8 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `undo-shredder` | Deletes things by shredding them. The strips fall one by one as the time to undo runs out. |
 | `upload-pocket` | Drop files on a stitched pocket. Its dashed outline is a seam that opens for them, and is sewn shut as they upload. |
 | `cable-car` | Upload status on a cable. Each file rides up in a cabin, big ones make it sag, and a failed one rolls back down. |
+| `approval-punch` | An AI agent asks before it acts. Punch its slip to allow it, or push it back into the slot. |
+| `source-threads` | Sentences sewn to their sources. Pull a small tag, and the source hangs on the thread. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
 | `date-picker` | Months slide under your finger, and a range is an elastic you pull. |
 | `notification-bell` | The unread number is the clapper. The number drops and pulls the list out of the bell like a cloth, then stays as the first unread dot. |
@@ -104,6 +106,8 @@ import { Globe } from "@/components/ui/globe";
 | `UndoShredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
 | `UploadPocket` | `Files`, `Front`, `Title`, `Description`, `Browse`, `Peek` |
 | `CableCar` | `Line`, `Title`, `Time`, `Pause`, `List` |
+| `ApprovalPunch` | `Slip`, `Title`, `Detail`, `Choices`, `Choice`, `Result` |
+| `SourceThreads` | `Claim`, `Tag`, `List` |
 | `CommandPalette` | `Trigger`, `Key`, `Panel`, `Input`, `List`, `Group`, `Item`, `Name`, `Empty`, `Preview`, `Footer` |
 | `DatePicker` | `Header`, `Title`, `Previous`, `Next`, `Months`, `Footer`, `Value`, `Length` |
 | `NotificationBell` | `Button`, `Panel`, `Header`, `Title`, `Action`, `List`, `Item` |

@@ -1223,6 +1223,68 @@
         "forms"
       ],
       "docs": "In a Next.js server component, use the plain names, such as MoodLineLine instead of MoodLine.Line."
+    },
+    {
+      "name": "approval-punch",
+      "type": "registry:ui",
+      "title": "Approval punch",
+      "description": "An AI agent asks before it acts. Punch the slip to allow it, or push it back into the slot.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/approval-punch.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "ai"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as ApprovalPunchSlip instead of ApprovalPunch.Slip."
+    },
+    {
+      "name": "source-threads",
+      "type": "registry:ui",
+      "title": "Source threads",
+      "description": "Sentences sewn to their sources. Pull the small tag at the end of one, and the source hangs on the thread.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/source-threads.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "ai"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as SourceThreadsClaim instead of SourceThreads.Claim."
     }
   ]
 }

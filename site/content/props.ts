@@ -802,6 +802,46 @@ export const notes: Record<string, Notes> = {
     colors: "The line goes from --mood-frown, an orange, to --mood-smile, which starts as --sale. Change them with className=\"[--mood-smile:var(--visitor)]\".",
     keys: "The arrow keys bend the line. Home and End go to the deepest frown and the widest smile.",
   },
+  "approval-punch": {
+    parts: [
+      { part: "ApprovalPunch", about: "Holds what the AI asks, and the answer.", props: [
+        ["answer", "string | false | null", "none", "The value of the choice that was punched, false when it was refused, and null while it waits. Use it with onAnswer to control it yourself."],
+        ["defaultAnswer", "string | false | null", "null", "The answer it starts with, such as for an older message."],
+        ["onAnswer", "(answer: string | false) => void", "none", "Called when someone punches a choice, with its value, or refuses, with false."],
+      ] },
+      { part: "ApprovalPunch.Slip", about: "The slip and the slot it comes out of. Push it back up to refuse.", props: [["classNames", "{ slot, content }", "none", "The slot, and the column with what is on the slip."]] },
+      { part: "ApprovalPunch.Title", about: "What the AI wants to do, in a few words." },
+      { part: "ApprovalPunch.Detail", about: "What people need to know to decide: who, how many, how much, or the command itself." },
+      { part: "ApprovalPunch.Choices", about: "Holds the choices." },
+      { part: "ApprovalPunch.Choice", about: "One thing people can say yes to. The disc that is punched out falls down and becomes the tick.", props: [
+        ["value", "string", "required", "What onAnswer gets, such as \"once\"."],
+        ["result", "string", "\"Allowed\"", "What stands there afterwards, such as \"Allowed this time\"."],
+        ["classNames", "{ disc }", "none", "The round piece that is punched out."],
+      ] },
+      { part: "ApprovalPunch.Result", about: "Under the slip. It has the button that refuses, and keeps the answer once the slip is gone. Children replace the words of the answer.", props: [["classNames", "{ refuse, disc, text }", "none", "The button that refuses, the disc with the tick, and the answer."]] },
+    ],
+    colors: "The disc uses --visitor. Give it another colour with [--punch:…] and [--punch-ink:…] on ApprovalPunch.",
+    keys: "Tab goes through the choices and the button that refuses. Enter or Space presses them.",
+  },
+  "source-threads": {
+    parts: [
+      { part: "SourceThreads", about: "Holds the answer and its sources.", props: [
+        ["sources", "Source[]", "required", "A list of { id, title, site, href, quote }. Only id and title are needed. They are numbered in this order."],
+        ["locale", "string", "\"en-US\"", "How the numbers are written."],
+      ] },
+      { part: "SourceThreads.Claim", about: "A sentence, or a few words, with a small tag for each source. Pull a tag, or press it.", props: [
+        ["source", "string | string[]", "required", "The id of its source, or of several. While an answer is still being written, pass an empty list, and the stitches come once you pass the ids."],
+        ["classNames", "{ tag }", "none", "The small tag with the number."],
+      ] },
+      { part: "SourceThreads.Tag", about: "The source, once it is pulled out. Put it once, anywhere inside SourceThreads.", props: [
+        ["children", "(source: Source) => ReactNode", "none", "Your own content for the tag, instead of the site, the title and the quote."],
+        ["classNames", "{ thread, content, site, title, quote }", "none", "The thread it hangs on (a stroke), the column inside the tag, and its three texts."],
+      ] },
+      { part: "SourceThreads.List", about: "All sources, in order. Point at one to see which sentences are sewn to it.", props: [["classNames", "{ item, number, title, site }", "none", "A line, its number, its title, and where it is from."]] },
+    ],
+    colors: "The threads use --visitor. Give them another colour with [--thread:…] and [--thread-ink:…] on SourceThreads.",
+    keys: "Tab goes to the small tags. Enter or Space pulls one out, and Escape puts it back.",
+  },
   "command-palette": {
     parts: [
       { part: "CommandPalette", about: "Holds the trigger and the panel, and listens for the shortcut.", props: [

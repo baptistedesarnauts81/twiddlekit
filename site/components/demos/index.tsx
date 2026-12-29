@@ -70,5 +70,7 @@ export const demos: Record<string, Entry> = {
   "team-chairs": { ...later(() => import("./team-chairs")), hint: "Pull the end of the table, or hold plus.", room: "h-[448px]" },
   "code-field": { ...later(() => import("./code-field")), hint: "Type a wrong code first, then the right one. The discs turn by hand too.", room: "h-[276px]" },
   "mood-line": { ...later(() => import("./mood-line")), hint: "Take the line anywhere and bend it, then send it.", room: "h-[400px]" },
+  "approval-punch": { ...later(() => import("./approval-punch")), hint: "Punch the choice you mean, or push the slip back up.", room: "h-[368px] max-[429px]:h-[436px] max-[339px]:h-[460px]", pageRoom: "h-[432px] max-[429px]:h-[500px] max-[339px]:h-[524px]" },
+  "source-threads": { ...later(() => import("./source-threads")), hint: "Pull a small tag to see where the words come from.", room: "h-[350px] max-[411px]:h-[404px] max-[350px]:h-[434px] max-[330px]:h-[464px]", pageRoom: "h-[414px] max-[411px]:h-[468px] max-[350px]:h-[498px] max-[330px]:h-[528px]" },
   "command-palette": { ...later(() => import("./command-palette")), hint: "Press these keys, then start typing. The ones on your keyboard search this site.", room: "h-[214px]" },
 };

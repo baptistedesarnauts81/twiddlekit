@@ -49,6 +49,8 @@ const words: Record<string, string[]> = {
   "team-chairs": ["billing", "seats", "team", "members", "quantity", "pricing", "slider"],
   "code-field": ["otp", "one-time code", "verification", "two-factor", "2fa", "pin", "log in", "voucher", "input", "form"],
   "mood-line": ["feedback", "rating", "survey", "satisfaction", "review", "smile", "emoji", "form"],
+  "approval-punch": ["ai", "agent", "human in the loop", "in", "permission", "allow", "confirm", "tool call"],
+  "source-threads": ["ai", "sources", "references", "footnotes", "inline citation", "chat", "answer"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 
