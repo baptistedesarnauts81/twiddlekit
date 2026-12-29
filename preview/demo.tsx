@@ -203,7 +203,7 @@ function Page() {
       <div className="top"><ThemeSwitch checked={dark} onCheckedChange={setDark} /></div>
       <Piece id="globe" first title="twiddlekit" usage={globeUsage} source={globeSource}
         stage={<div className="w-full max-w-[480px]"><GlobeDemo filled={filled} /><div className="mx-auto max-w-[340px]"><Switch on={filled} onChange={setFilled}>Fill countries</Switch></div></div>}>
-        <p>Playful UI components for React, made to be twiddled with. The first four are for analytics, starting with this sales globe. It glides round to each sale and sets down a pin, and it can fill any country with colour. Drag to spin it, or point at a country.</p>
+        <p>Playful UI components for React, made to be twiddled with. The first four are for analytics, starting with this sales globe. It glides round to each sale and marks it with a beam of light, and it can fill any country with colour. Drag to spin it, or point at a country.</p>
         <p>Every piece is made of small parts that you can leave out, move or restyle. The colours come from your shadcn theme. All numbers here are made up.</p>
       </Piece>
       <Piece id="stat-card" title="Rolling stat card" usage={statUsage} source={statSource} stage={<StatDemo />}>
