@@ -27,6 +27,10 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `step-form` | One question at a time, with an elastic line that stretches as you answer. |
 | `spotlight` | A tour of the page, led by a soft pool of light. |
 | `welcome-guide` | A character that watches your form, and closes its eyes for passwords. Mostly. |
+| `flow-tabs` | Tabs with a highlight that flows like a drop of liquid. You can slide it too. |
+| `toast-stack` | Notifications that settle on each other like paper. Flick them away or spread them out. |
+| `shredder` | Deletes things by shredding them. The strips hang around until undo runs out. |
+| `file-tray` | Uploads that land with the weight they have, and sort themselves when there are many. |
 
 ## Put the parts together
 
@@ -61,6 +65,10 @@ import { Globe } from "@/components/ui/globe";
 | `StepForm` | `Progress`, `Steps`, `Step`, `Question`, `Hint`, `Input`, `Choices`, `Done`, `Footer`, `Back`, `Next` |
 | `Spotlight` | `Light`, `Tip`, `Text`, `Footer`, `Count`, `Skip`, `Back`, `Next` |
 | `WelcomeGuide` | `Character` |
+| `FlowTabs` | `List`, `Tab`, `Panels`, `Panel` |
+| `ToastStack` | `Icon`, `Title`, `Description`, `Action`, `Close` |
+| `Shredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
+| `FileTray` | `Box`, `Hint`, `Footer`, `Summary`, `Sort`, `Browse` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 

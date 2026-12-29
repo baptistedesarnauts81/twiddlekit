@@ -486,6 +486,102 @@
         "onboarding"
       ],
       "docs": "In a Next.js server component, use the plain names, such as WelcomeGuideCharacter instead of WelcomeGuide.Character."
+    },
+    {
+      "name": "flow-tabs",
+      "type": "registry:ui",
+      "title": "Flow tabs",
+      "description": "Tabs with a highlight that flows like a drop of liquid. Pick a tab, or slide the drop there.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/flow-tabs.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FlowTabsTab instead of FlowTabs.Tab."
+    },
+    {
+      "name": "toast-stack",
+      "type": "registry:ui",
+      "title": "Toast stack",
+      "description": "Notifications that settle on each other like sheets of paper. Flick them away, or spread out the pile.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/toast-stack.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as ToastStackTitle instead of ToastStack.Title."
+    },
+    {
+      "name": "shredder",
+      "type": "registry:ui",
+      "title": "Shredder",
+      "description": "Deletes things the satisfying way. The strips hang from the slot until undo runs out, and undo pulls them back together.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/shredder.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as ShredderSheet instead of Shredder.Sheet."
+    },
+    {
+      "name": "file-tray",
+      "type": "registry:ui",
+      "title": "File tray",
+      "description": "A tray for uploads. Files land with the weight they have, and sort themselves into decks when there are many.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/file-tray.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/file-tray.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FileTrayBox instead of FileTray.Box."
     }
   ]
 }
