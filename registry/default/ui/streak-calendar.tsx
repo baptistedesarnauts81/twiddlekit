@@ -21,6 +21,8 @@ type StreakCalendarContextValue = {
   spot: number | null;
   setSpot: (spot: number | null) => void;
   count: (n: number) => string;
+  /** False on the server when no date was passed, because it can't know the visitor's day. */
+  ready: boolean;
   /** One for each row, and whether its name always shows. */
   weekdays: { name: string; shown: boolean }[];
 };
@@ -87,6 +89,9 @@ type StreakCalendarProps = React.ComponentProps<"div"> & {
   locale?: string;
 };
 const EVERY_OTHER = [1, 3, 5];
+const BLANK = "\u00a0"; // keeps the line's place
+const never = () => () => {};
+const readToday = () => new Date().toISOString().slice(0, 10);
 
 /**
  * A year of days that ripples out from the one you point at.
@@ -94,16 +99,17 @@ const EVERY_OTHER = [1, 3, 5];
  */
 function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entries"], weekStart = 1, weekdays = EVERY_OTHER, weekdayNames = "short", locale = "en-US", className, children, ...props }: StreakCalendarProps) {
   const [spot, setSpot] = React.useState<number | null>(null);
-  const [now] = React.useState(() => new Date().toISOString().slice(0, 10));
-  const end = today ?? now;
+  // The date is read in the browser only. A page made in advance would keep the day it was made.
+  const now = React.useSyncExternalStore(never, readToday, () => null);
+  const ready = !!(today ?? now), end = today ?? now ?? "2000-01-01";
   const cells = React.useMemo(() => readYear(days, end, weekStart, locale), [days, end, weekStart, locale]);
   const context = React.useMemo(() => ({
-    cells, spot, setSpot,
+    cells, spot, setSpot, ready,
     current: lengthOf((cells[DAYS - 1].run ?? cells[DAYS - 2].run)),
     best: Math.max(...cells.map((c) => lengthOf(c.run))),
     count: (n: number) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`,
     weekdays: readWeekdays(weekdays, weekdayNames, weekStart, locale),
-  }), [cells, spot, one, many, locale, weekdays, weekdayNames, weekStart]);
+  }), [cells, spot, ready, one, many, locale, weekdays, weekdayNames, weekStart]);
   return (
     <StreakCalendarContext.Provider value={context}>
       <div
@@ -130,27 +136,27 @@ function StreakCalendarTitle({ className, children, ...props }: React.ComponentP
 
 /** Everything in the year, added up. */
 function StreakCalendarTotal({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
-  const { cells, count } = useStreakCalendar();
-  return <span data-slot="streak-calendar-total" className={cn("tabular-nums", className)} {...props}>{count(cells.reduce((a, c) => a + c.value, 0))}</span>;
+  const { cells, count, ready } = useStreakCalendar();
+  return <span data-slot="streak-calendar-total" className={cn("tabular-nums", className)} {...props}>{ready ? count(cells.reduce((a, c) => a + c.value, 0)) : BLANK}</span>;
 }
 
 /** The current streak, or what happened on the day someone points at. */
 function StreakCalendarCount({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { cells, spot, current, count } = useStreakCalendar();
+  const { cells, spot, current, count, ready } = useStreakCalendar();
   return (
     <p data-slot="streak-calendar-count" className={cn("text-[32px] font-semibold leading-tight tracking-tight tabular-nums", className)} {...props}>
-      {spot === null ? `${daysOf(current)} in a row` : count(cells[spot].value)}
+      {!ready ? BLANK : spot === null ? `${daysOf(current)} in a row` : count(cells[spot].value)}
     </p>
   );
 }
 
 /** The best streak, or where a day sits in its own. */
 function StreakCalendarDetail({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { cells, spot, best } = useStreakCalendar();
+  const { cells, spot, best, ready } = useStreakCalendar();
   const run = spot === null ? null : cells[spot].run;
   return (
     <p data-slot="streak-calendar-detail" className={cn("mt-1 text-[15px] text-muted-foreground tabular-nums", className)} {...props}>
-      {spot === null ? `Best this year: ${daysOf(best)}` : run ? (run[0] === run[1] ? "A day on its own" : `Day ${spot - run[0] + 1} of ${lengthOf(run)} in a row`) : "Day off"}
+      {!ready ? BLANK : spot === null ? `Best this year: ${daysOf(best)}` : run ? (run[0] === run[1] ? "A day on its own" : `Day ${spot - run[0] + 1} of ${lengthOf(run)} in a row`) : "Day off"}
     </p>
   );
 }
@@ -198,7 +204,7 @@ function StreakCalendarWeekdays({ at, pitch }: { at: { band: number; row: number
 
 /** The days. Point at one, or slide a finger along them. Arrow keys work too. */
 function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { cells, spot, setSpot, count } = useStreakCalendar();
+  const { cells, spot, setSpot, count, ready } = useStreakCalendar();
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const memory = React.useRef<Memory>({
     size: [], ink: [], joined: [], full: [], ripples: [], rest: null, lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
@@ -235,7 +241,7 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
         <div className="@container min-w-0 flex-1">
           <canvas
             ref={canvas} role="slider" tabIndex={0} aria-label="Day" aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
-            aria-valuetext={`${cells[spot ?? DAYS - 1].label}, ${count(cells[spot ?? DAYS - 1].value)}`}
+            aria-valuetext={ready ? `${cells[spot ?? DAYS - 1].label}, ${count(cells[spot ?? DAYS - 1].value)}` : undefined}
             className="block h-[calc(200cqw/27*7+56px)] w-full cursor-crosshair touch-pan-y rounded-lg text-(--streak) caret-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card @md/streak:h-[calc(100cqw/53*7+22px)]"
             onPointerDown={(e) => { window.clearTimeout(later.current); e.currentTarget.setPointerCapture(e.pointerId); point(e); }}
             onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) point(e); }}
