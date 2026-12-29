@@ -279,6 +279,24 @@ export const notes: Record<string, Notes> = {
     ],
     colors: "Lit discs take the text colour of the board and the others --disc. For the look of an old bus, try className=\"bg-[#111113] text-[#f3f23a] [--disc:#2b2b2f] rounded-xl p-2\".",
   },
+  "trophy-shelf": {
+    parts: [
+      { part: "TrophyShelf", about: "The card around it all." },
+      { part: "TrophyShelf.Header", about: "A row for the title and how many there are." },
+      { part: "TrophyShelf.Title", about: "The title." },
+      { part: "TrophyShelf.Shelves", about: "The shelves, with the badges in it. There are as many as it takes, and badges get smaller when there are many.", props: [["size", "number", "28 to 64, by how many there are", "How wide a badge is, in pixels."]] },
+      { part: "TrophyShelf.Badge", about: "One badge. Its children are what is on it, such as an icon or a number. Drag it along the shelf and it pushes the others.", props: [
+        ["value", "string", "required", "A name of its own among the badges."],
+        ["label", "string", "required", "What it is for. Shown in the detail line and read by screen readers."],
+        ["detail", "ReactNode", "none", "More about it, such as when it was earned or how to get there."],
+        ["earned", "boolean", "true", "False shows only an outline. Turn it on and the badge drops in, turn it off and it falls out."],
+        ["color", "string", "\"var(--visitor)\"", "Colour of the disc, as any CSS colour."],
+        ["big", "boolean", "false", "Larger than the others and with a wavy edge, for what matters most."],
+      ] },
+      { part: "TrophyShelf.Detail", about: "Says what the badge under the pointer is for.", props: [["children", "ReactNode", "none", "Shown when nobody points at a badge."]] },
+    ],
+    keys: "Tab goes to the shelves, the arrow keys go from badge to badge, and Home and End to the first and the last.",
+  },
   "string-slider": {
     parts: [
       { part: "StringSlider", about: "Holds the value.", props: [
@@ -335,6 +353,32 @@ export const notes: Record<string, Notes> = {
     ],
     colors: "The liquid is --hold, which starts as --visitor, and the words in it are --hold-foreground. Change them with className, such as \"[--hold:var(--destructive)] [--hold-foreground:white]\".",
     keys: "Tab to the button, then hold Space or Enter.",
+  },
+  "before-after": {
+    parts: [
+      { part: "BeforeAfter", about: "Holds the two pictures and the curtain. Give it its shape with className, such as aspect-video.", props: [
+        ["value", "number", "none", "How much the curtain covers, from 0 to 100. Set it with onValueChange to control it yourself."],
+        ["defaultValue", "number", "50", "Where it hangs at first."],
+        ["onValueChange", "(value: number) => void", "none", "Called while it moves."],
+        ["label", "string", "\"Before and after\"", "Read by screen readers."],
+      ] },
+      { part: "BeforeAfter.Before", about: "The old one, printed on the curtain. An img or a Next.js Image placed straight inside bends with the folds. Other content works too, and gets only their light and shadow." },
+      { part: "BeforeAfter.After", about: "The new one, behind the curtain." },
+      { part: "BeforeAfter.Label", about: "A name on a picture. Put it inside Before or After, and the curtain covers it like the rest." },
+      { part: "BeforeAfter.Grip", about: "The grip on the edge of the curtain. It comes to the height of the hand." },
+    ],
+    keys: "Tab goes to the curtain. The arrow keys move it a little, Page Up and Page Down more, and Home and End all the way.",
+  },
+  "polite-logos": {
+    parts: [
+      { part: "PoliteLogos", about: "The wall of logos. They fill as many rows as it takes, and the rows stay even.", props: [
+        ["drift", "number", "14", "How fast they drift to the left, in pixels a second. A negative number drifts to the right, and 0 lets them float in place."],
+        ["strength", "number", "1", "How far they step aside for the pointer. 0 switches it off."],
+        ["label", "string", "\"Our customers\"", "Read by screen readers."],
+      ] },
+      { part: "PoliteLogos.Logo", about: "One logo: a picture, an SVG or a word, with a link around it if you like. Its size follows the text size, and an SVG or a word takes the text colour." },
+    ],
+    keys: "Links in the logos can be reached with Tab. The wall stops, and brings the one with focus into view.",
   },
   "setup-checklist": {
     parts: [

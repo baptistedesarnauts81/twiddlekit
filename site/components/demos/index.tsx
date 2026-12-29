@@ -11,6 +11,8 @@ type Entry = {
   hint: string;
   /** Classes for the space the wall keeps free until the demo has loaded, so nothing moves when it arrives. */
   room?: string;
+  /** The same for its own page, when more buttons make it taller there. */
+  pageRoom?: string;
   /** Gets the wider place in its row on the wall. */
   wide?: boolean;
 };
@@ -42,9 +44,12 @@ export const demos: Record<string, Entry> = {
   "pricing-switch": { ...later(() => import("./pricing-switch")), hint: "Click the switch or drag it, and watch the months.", room: "h-[215px]" },
   "waitlist-field": { ...later(() => import("./waitlist-field")), hint: "Type any email and join. Nothing is sent.", room: "h-[116px]" },
   "testimonial-pile": { ...later(() => import("./testimonial-pile")), hint: "Pull the pile open, then point at a card.", room: "h-[264px]" },
+  "before-after": { ...later(() => import("./before-after")), hint: "Pull the curtain across, fast or slowly.", room: "max-w-[720px] pb-[68px] before:block before:pt-[75%]", wide: true },
+  "polite-logos": { ...later(() => import("./polite-logos")), hint: "Run your pointer through them, and they step aside.", room: "h-[308px] min-[576px]:h-[240px] md:h-[172px] lg:h-[308px]", pageRoom: "h-[432px] min-[600px]:h-[308px]", wide: true },
   "goal-bar": { ...later(() => import("./goal-bar")), hint: "Add a few sales quickly, and watch the drops.", room: "h-[354px]" },
   "streak-calendar": { ...later(() => import("./streak-calendar")), hint: "Pick what to count, then slide along the year.", room: "h-[424px] sm:h-[325px]", wide: true },
   "flip-dots": { ...later(() => import("./flip-dots")), hint: "Brush over the discs, or add a few followers.", room: "h-[242px] sm:h-[267px]" },
+  "trophy-shelf": { ...later(() => import("./trophy-shelf")), hint: "Earn the next one, or roll them along the shelf.", room: "h-[672px] min-[332px]:h-[502px]", pageRoom: "h-[740px] min-[332px]:h-[570px]" },
   "string-slider": { ...later(() => import("./string-slider")), hint: "Drag the bead, or pluck the string.", room: "h-[218px]" },
   "number-stepper": { ...later(() => import("./number-stepper")), hint: "Circle the plus to wind it up, hold it, or roll a digit.", room: "h-[206px]" },
   "hold-to-confirm": { ...later(() => import("./hold-to-confirm")), hint: "Press and hold. Nothing is sent, paid or deleted.", room: "h-[192px]" },

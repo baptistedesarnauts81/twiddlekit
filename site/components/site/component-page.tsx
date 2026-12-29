@@ -35,7 +35,7 @@ function PartDocs({ part, about, props }: Part) {
 }
 
 export function ComponentPage({ name, details }: { name: string; details: Details }) {
-  const item = find(name)!, note: Notes = notes[name] ?? { parts: [] }, { Demo, hint, room } = demos[name];
+  const item = find(name)!, note: Notes = notes[name] ?? { parts: [] }, { Demo, hint, room, pageRoom } = demos[name];
   const [view, setView] = React.useState<"demo" | "code">("demo");
   const [file, setFile] = React.useState(details.files[0].target);
   const order = kits.flatMap((kit) => kit.items), next = order[(order.indexOf(item) + 1) % order.length];
@@ -70,7 +70,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
         <div className="mt-8">
           {view === "demo" ? (
             <div className="rounded-[28px] bg-muted p-4 sm:p-8">
-              <div className="grid min-h-[440px] grid-cols-1 place-items-center py-2"><React.Suspense fallback={<div aria-hidden className={cn("w-full", room)} />}><Demo controls /></React.Suspense></div>
+              <div className="grid min-h-[440px] grid-cols-1 place-items-center py-2"><React.Suspense fallback={<div aria-hidden className={cn("w-full", pageRoom ?? room)} />}><Demo controls /></React.Suspense></div>
               <p className="pt-5 text-center text-[15px] text-muted-foreground">{hint}</p>
             </div>
           ) : <CodeBlock html={details.usage} title={`${name}-demo.tsx`} />}

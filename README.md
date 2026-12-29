@@ -19,12 +19,15 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `goal-bar` | A goal that fills with liquid. Each gain hangs as a drop with its amount, then falls in. |
 | `streak-calendar` | A year of days that ripples out from the one you point at. |
 | `flip-dots` | Numbers and words on discs that turn over, like an old departures board. |
+| `trophy-shelf` | Badges that drop in, press the shelf down a little and roll up to the others. |
 | `string-slider` | A slider on a taut string that you can pluck. |
 | `theme-switch` | A sun that goes into eclipse when you turn on dark mode. Pull it sideways to drag the night across the page. |
 | `promo-ticket` | A ticket with a stub you tear off. Drop it on a field and it turns into the code. |
 | `pricing-switch` | A dot for each month. Go yearly and they fill up, with the free months in green. |
 | `waitlist-field` | An email field that folds into a ticket with your place in line. |
 | `testimonial-pile` | A loose pile of quotes you pull open by hand, where faces turn to the card you point at. |
+| `before-after` | Two pictures and a soft curtain between them. The old one gathers in the folds as you pull. |
+| `polite-logos` | Customer logos that drift by and step aside for the pointer. |
 | `setup-checklist` | Finished steps fold up like paper and are filed in the progress row. |
 | `step-form` | One question at a time, with an elastic line that stretches as you answer. |
 | `spotlight` | A tour of the page, led by a soft pool of light. |
@@ -72,11 +75,14 @@ import { Globe } from "@/components/ui/globe";
 | `GoalBar` | `Tank`, `Title`, `Mark`, `Footer`, `Value`, `Remaining` |
 | `StreakCalendar` | `Header`, `Title`, `Total`, `Count`, `Detail`, `Grid` |
 | `FlipDots` | `Header`, `Title`, `Board`, `Number`, `Text`, `Progress` |
+| `TrophyShelf` | `Header`, `Title`, `Shelves`, `Badge`, `Detail` |
 | `StringSlider` | `Label`, `Value`, `String` |
 | `PromoTicket` | `Body`, `Stub`, `Code`, `Field` |
 | `PricingSwitch` | `Toggle`, `Price`, `Note`, `When` |
 | `WaitlistField` | `Paper`, `Input`, `Button`, `Ticket`, `Place`, `Note`, `Reset` |
 | `TestimonialPile` | `Cards`, `Card`, `Quote`, `Author`, `Controls`, `Previous`, `Next`, `Spread` |
+| `BeforeAfter` | `Before`, `After`, `Label`, `Grip` |
+| `PoliteLogos` | `Logo` |
 | `SetupChecklist` | `Header`, `Title`, `Count`, `Progress`, `Card`, `Step`, `Complete`, `Done`, `Next` |
 | `StepForm` | `Progress`, `Steps`, `Step`, `Question`, `Hint`, `Input`, `Choices`, `Done`, `Footer`, `Back`, `Next` |
 | `Spotlight` | `Light`, `Tip`, `Text`, `Footer`, `Count`, `Skip`, `Back`, `Next` |
