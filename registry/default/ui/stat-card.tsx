@@ -266,20 +266,23 @@ function StatCardFooter({ className, ...props }: React.ComponentProps<"div">) {
 /** One button for each range. */
 function StatCardRanges({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
   const { ranges, range, select } = useStatCard();
-  const id = React.useId();
+  const at = ranges.indexOf(range);
   return (
     <div
       data-slot="stat-card-ranges" role="group" aria-label="Range"
       className={cn("relative flex rounded-2xl bg-muted p-1 in-data-[slot=stat-card-footer]:bg-card", className)}
       {...props}
     >
+      {/* Placed in percentages, not measured, so it stays put when the rest of the card changes size. */}
+      <span aria-hidden className="pointer-events-none absolute inset-1">
+        <motion.span className="block h-full rounded-xl bg-primary" style={{ width: `${100 / ranges.length}%` }} initial={false} animate={{ x: `${at * 100}%` }} transition={SMOOTH} />
+      </span>
       {ranges.map(({ label }) => (
         <button
           key={label} type="button" aria-pressed={label === range.label} onClick={() => select(label)}
-          className="relative h-11 flex-1 cursor-pointer rounded-xl text-[15px] font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:text-primary-foreground"
+          className="relative h-11 min-w-0 flex-1 cursor-pointer rounded-xl text-[15px] font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:text-primary-foreground"
         >
-          {label === range.label && <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-xl bg-primary" transition={SMOOTH} />}
-          <span className="relative">{label}</span>
+          {label}
         </button>
       ))}
     </div>
