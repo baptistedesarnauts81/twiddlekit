@@ -73,6 +73,7 @@ class Paper {
     this.width = source.offsetWidth; this.height = source.offsetHeight;
     const box = source.getBoundingClientRect(), slot = layer.getBoundingClientRect();
     this.x = box.left + box.width / 2 - slot.left; this.y = box.bottom - slot.top;
+    this.start = { x: this.x, y: this.y, tilt: 0 }; // where the hand takes it from
 
     const { width, height } = this, all = `position:absolute;width:${width}px;height:${height}px;`;
     this.cuts = make(`position:absolute;inset:auto 0 0 0;height:0;background:repeating-linear-gradient(90deg,transparent 0 ${STRIP - 1}px,var(--background) ${STRIP - 1}px ${STRIP}px);opacity:.9`);
