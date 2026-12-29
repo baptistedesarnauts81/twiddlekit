@@ -44,6 +44,8 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `notification-bell` | The unread number is the clapper. The number drops and pulls the list out of the bell like a cloth, then stays as the first unread dot. |
 | `empty-state` | A ball of wool searches the empty page, then points at your first action with its thread. |
 | `invite-boat` | Everyone you invite hops into a boat, which lies a little lower with each of them. |
+| `fanfold-invoices` | Past invoices on one long strip of folded paper. Pull it up and the months unfold from the pile. |
+| `team-chairs` | Seats for a team, as chairs around a table. Pull the table longer and more of them come up to it. |
 
 ## With your coding agent
 
@@ -105,6 +107,8 @@ import { Globe } from "@/components/ui/globe";
 | `NotificationBell` | `Button`, `Panel`, `Header`, `Title`, `Action`, `List`, `Item` |
 | `EmptyState` | `Title`, `Description`, `Floor`, `Action` |
 | `InviteBoat` | `Header`, `Title`, `Count`, `Form`, `Input`, `Button`, `Note`, `Water`, `Tooltip` |
+| `FanfoldInvoices` | `Header`, `Title`, `Count`, `Paper` |
+| `TeamChairs` | `Count`, `Price`, `Each`, `Table`, `Footer`, `Remove`, `Note`, `Add` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 

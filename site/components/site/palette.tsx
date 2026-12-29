@@ -45,6 +45,8 @@ const words: Record<string, string[]> = {
   "undo-shredder": ["delete", "remove", "trash", "undo"],
   "upload-pocket": ["file upload", "uploader", "dropzone", "drag and drop", "attachments", "input", "form"],
   "cable-car": ["file upload", "upload status", "progress", "uploads", "loader"],
+  "fanfold-invoices": ["billing", "invoice", "receipts", "payments", "history", "list"],
+  "team-chairs": ["billing", "seats", "team", "members", "quantity", "pricing", "slider"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 

@@ -1087,6 +1087,80 @@
         "everyday"
       ],
       "docs": "In a Next.js server component, use the plain names, such as CableCarLine instead of CableCar.Line. Files go to the address you give sendTo in use-uploads."
+    },
+    {
+      "name": "fanfold-invoices",
+      "type": "registry:ui",
+      "title": "Fanfold invoices",
+      "description": "Past invoices on one long strip of folded paper. Pull it up and the months unfold from the pile, press one to unfold what is on it.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/fanfold-invoices.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "billing"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FanfoldInvoicesPaper instead of FanfoldInvoices.Paper."
+    },
+    {
+      "name": "team-chairs",
+      "type": "registry:ui",
+      "title": "Team chairs",
+      "description": "Seats for a team, as chairs around a table. Pull the table longer and more chairs come up to it, and the price follows.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/team-chairs.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "billing"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as TeamChairsTable instead of TeamChairs.Table."
     }
   ]
 }

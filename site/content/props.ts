@@ -707,6 +707,54 @@ export const notes: Record<string, Notes> = {
     types: "A status is \"ready\", \"waiting\", \"uploading\", \"paused\", \"failed\" or \"done\", and progress goes from 0 to 1. useUploads keeps such a list and uploads it, three at a time: give it send, with sendTo(\"/api/upload\") or your own function. The upload pocket takes the same list, so both can show the same files.",
     colors: "The cabins use --visitor, and the flag at the end --sale.",
   },
+  "fanfold-invoices": {
+    parts: [
+      { part: "FanfoldInvoices", about: "Holds the invoices, the latest first.", props: [
+        ["invoices", "Invoice[]", "required", "From the newest to the oldest. One is as good as a thousand: only what is in sight is on the page."],
+        ["onDownload", "(invoice: Invoice) => unknown", "none", "Called by the button of an invoice. Return a promise and the arrow keeps going until it is there. An invoice with a url gets a link instead, and without either there is no button."],
+        ["dateFormat", "Intl.DateTimeFormatOptions", "the month and the year", "How dates are written, such as { dateStyle: \"medium\" }."],
+        ["format", "Intl.NumberFormatOptions", "US dollars", "How amounts are written, such as { style: \"currency\", currency: \"EUR\" }."],
+        ["locale", "string", "\"en-US\"", "The language of dates and amounts."],
+      ] },
+      { part: "FanfoldInvoices.Header", about: "A row above the paper, for the title and the count." },
+      { part: "FanfoldInvoices.Title", about: "What they are, such as Invoices." },
+      { part: "FanfoldInvoices.Count", about: "How many there are. Children replace the words." },
+      { part: "FanfoldInvoices.Paper", about: "The strip. Scroll it, or pull it with the mouse, and it unfolds from the pile at the bottom. Press an invoice to unfold its lines.", props: [
+        ["rows", "number", "5.5", "How many invoices high it is. With fewer invoices it is only as high as they are."],
+        ["classNames", "{ empty, sheet, row, date, detail, amount, download, line, more }", "none", "The words before the first invoice, a panel of the paper, the button on it, its date, its number and status, its amount, the download button, a line of an open invoice, and the button on the pile."],
+      ] },
+    ],
+    types: "An Invoice is { id: string, date: string, amount: number, status?, lines?, url? }. The date is written as 2026-12-01, a status is \"paid\", \"due\", \"failed\" or \"refunded\", and lines is a list of { label, amount } that shows when someone presses the invoice.",
+    colors: "The paper uses your card colour, with a little of --visitor on every other sheet. Change them with --paper, --bar and --hole on the Paper part. The tick after a download uses --sale.",
+  },
+  "team-chairs": {
+    parts: [
+      { part: "TeamChairs", about: "Holds the number of seats and the price.", props: [
+        ["value", "number", "none", "How many seats, to control it yourself. Use it with onValueChange."],
+        ["defaultValue", "number", "min", "How many there are at the start."],
+        ["onValueChange", "(seats: number) => void", "none", "Called when the number changes, also while someone pulls."],
+        ["min, max", "number", "1, 100", "The fewest and the most. There is always a seat for everyone who sits already, also when they are more than max."],
+        ["price", "number | (seats: number) => number", "0", "The price of one seat, or a function that gives it for a number of seats, for a discount on bigger teams."],
+        ["members", "Member[]", "none", "Who sits already. They take the first chairs and keep them."],
+        ["name", "string", "none", "Sends the number along with a form, under this name."],
+        ["format", "Intl.NumberFormatOptions", "US dollars", "How prices are written, such as { style: \"currency\", currency: \"EUR\" }."],
+        ["locale", "string", "\"en-US\"", "How numbers are written."],
+      ] },
+      { part: "TeamChairs.Count", about: "The number of seats, on wheels. Children replace the word after it.", props: [["classNames", "{ number, digit, symbol }", "none", "The number, a wheel, and what stands between the wheels."]] },
+      { part: "TeamChairs.Price", about: "What they cost together. Put what it is for behind it, such as \"a month\".", props: [["classNames", "{ total, digit, symbol }", "none", "The number, a wheel, and what stands between the wheels."]] },
+      { part: "TeamChairs.Each", about: "The price of one seat. Children replace the words." },
+      { part: "TeamChairs.Table", about: "The table and its chairs. Pull its end, and more tables join when one gets crowded. Point at someone to see their name.", props: [
+        ["classNames", "{ canvas, table, chair, taken, member, tooltip, handle, grip }", "none", "The drawing, then a table, a free chair and a taken one, which take their colours from a bg- and a border- class. A person, the name you see when you point at them, and the end you pull with the bar on it."],
+      ] },
+      { part: "TeamChairs.Footer", about: "A row for the two buttons and the note." },
+      { part: "TeamChairs.Remove", about: "One seat less. Hold it to go on, faster and faster. Children replace the icon." },
+      { part: "TeamChairs.Add", about: "One seat more, in the same way." },
+      { part: "TeamChairs.Note", about: "How many seats are taken and free. Children replace it." },
+    ],
+    types: "A Member is { name: string, src?: string }. src is a picture, and without one the initials are shown. Up to 60 people get a face, the others are a coloured chair. Above 1,500 seats no more chairs are added, and they are as full as the seats are.",
+    colors: "People and their chairs use --visitor. The table and the free chairs are shades of your text colour.",
+    keys: "With the end of the table in focus, the arrow keys add or take away one seat, Page Up and Page Down ten, and Home and End go to the fewest and the most.",
+  },
   "command-palette": {
     parts: [
       { part: "CommandPalette", about: "Holds the trigger and the panel, and listens for the shortcut.", props: [

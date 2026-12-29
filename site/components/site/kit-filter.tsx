@@ -9,7 +9,7 @@ export type KitOption = { id: string; name: string; short: string };
 const hold = (speed: number) => ({ type: "spring" as const, stiffness: speed * speed, damping: 2 * speed, restDelta: 0.05, restSpeed: 1 });
 const FRONT = 24, BACK = 13; // the edges in front set off first, so the highlight stretches on its way
 
-const chip = "flex h-10 grow items-center justify-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium sm:grow-0 sm:px-3.5";
+const chip = "flex h-10 grow items-center justify-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium max-[359px]:px-2 sm:grow-0 sm:px-3.5";
 const row = "flex flex-wrap p-1";
 /** Ends the first row in the middle of the list, so that a small screen gets two even rows. */
 const Break = () => <span aria-hidden className="basis-full sm:hidden" />;
