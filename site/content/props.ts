@@ -755,6 +755,57 @@ export const notes: Record<string, Notes> = {
     colors: "People and their chairs use --visitor. The table and the free chairs are shades of your text colour.",
     keys: "With the end of the table in focus, the arrow keys add or take away one seat, Page Up and Page Down ten, and Home and End go to the fewest and the most.",
   },
+  "usage-runway": {
+    parts: [
+      { part: "UsageRunway", about: "Holds the numbers, and the day it should last until.", props: [
+        ["limit", "number", "required", "How much there is for the whole period."],
+        ["usage", "number[]", "required", "What each day used, from the first day to yesterday."],
+        ["from, to", "string", "required", "The first and the last day, such as \"2026-12-01\" and \"2026-12-31\"."],
+        ["value", "string | null", "none", "The last day it should last, to control it yourself. Use it with onValueChange. With null it goes on at the pace so far."],
+        ["defaultValue", "string", "none", "That day at the start. Without it, it starts at the pace so far."],
+        ["onValueChange", "(day: string, perDay: number) => void", "none", "Called with that day and with how much each day can use until then, also while someone pulls."],
+        ["format", "Intl.NumberFormatOptions", "none", "How amounts are written, such as { style: \"currency\", currency: \"EUR\" }."],
+        ["dateFormat", "Intl.DateTimeFormatOptions", "the month and the day", "How dates are written, such as { dateStyle: \"medium\" }."],
+        ["locale", "string", "\"en-US\"", "The language of dates and amounts."],
+      ] },
+      { part: "UsageRunway.Header", about: "A row for the title and what is left." },
+      { part: "UsageRunway.Title", about: "What is used, such as Emails." },
+      { part: "UsageRunway.Left", about: "How much is left of the limit. Children replace the words." },
+      { part: "UsageRunway.Pace", about: "How much each day can use, on wheels. Put what it is for behind it, such as \"a day\".", props: [["classNames", "{ number, digit, symbol }", "none", "The number, a wheel, and what stands between the wheels."]] },
+      { part: "UsageRunway.Note", about: "Until when it lasts, and how much less or more than now that takes a day." },
+      { part: "UsageRunway.Chart", about: "The days so far, and what is left spread over the next ones. Pull its end to the side, or press a day. The dashed line is the pace so far. Point at a day that is over to see what it used.", props: [
+        ["classNames", "{ past, next, empty, line, handle, grip, tooltip, axis }", "none", "A day that is over, one with something left for it, one without, and the dashed line. The end you pull and the bar on it, what you see when you point at a day, and the dates under them."],
+      ] },
+      { part: "UsageRunway.Action", about: "A button for what someone chose, such as a daily cap. Children replace the text." },
+    ],
+    colors: "What is left uses --visitor. Change it with --runway on UsageRunway. The days that are over are shades of your text colour.",
+    keys: "With the end in focus, the arrow keys move it by a day, Page Up and Page Down by a week, and Home and End go as near and as far as it can.",
+  },
+  "plan-telescope": {
+    parts: [
+      { part: "PlanTelescope", about: "Holds the plans, and the features someone needs.", props: [
+        ["plans", "Plan[]", "required", "From the smallest to the biggest. Each has everything the one before it has. Two to four fit on a phone."],
+        ["plan", "string", "none", "The name of the plan it is pulled out to, to control it yourself. Use it with onPlanChange."],
+        ["defaultPlan", "string", "the first plan", "The one it starts with."],
+        ["onPlanChange", "(plan: string) => void", "none", "Called when it gets to another plan, also while someone pulls."],
+        ["onNeedsChange", "(features: string[]) => void", "none", "Called with the features someone picked."],
+        ["format", "Intl.NumberFormatOptions", "US dollars", "How prices are written, such as { style: \"currency\", currency: \"EUR\" }."],
+        ["locale", "string", "\"en-US\"", "How prices are written in a language."],
+      ] },
+      { part: "PlanTelescope.Price", about: "What the plan costs, on wheels. Put what it is for behind it, such as \"a month\".", props: [["classNames", "{ amount, digit, symbol }", "none", "The price, a wheel, and what stands between the wheels."]] },
+      { part: "PlanTelescope.Note", about: "Whether the plan has everything someone picked, and else which one does." },
+      { part: "PlanTelescope.Tube", about: "The telescope, with a section for each plan. Pull it to the side from anywhere, or press a plan.", props: [
+        ["classNames", "{ plan, section, name, price, grip }", "none", "The place of a plan, the tube that slides over it, the name and the price on both, and the bar at the end."],
+      ] },
+      { part: "PlanTelescope.Features", about: "What each plan adds. The lines tick themselves as the telescope passes them. Tap the ones you need and it comes out just far enough.", props: [
+        ["classNames", "{ group, feature, mark, tag }", "none", "The features of one plan, one of them, its circle, and the name of the plan they come with."],
+      ] },
+      { part: "PlanTelescope.Action", about: "A button for the plan it is pulled out to. Children replace the text." },
+    ],
+    types: "A Plan is { name: string, price: number | string, features: string[] }. A price can be a text, such as \"Let's talk\". List only what a plan adds to the one before it.",
+    colors: "The features someone picks use --visitor. Change it with --plan on PlanTelescope. The telescope is made of shades of your text colour.",
+    keys: "With a plan in focus, the arrow keys go to the next or the previous one, and Home and End to the first and the last.",
+  },
   "code-field": {
     parts: [
       { part: "CodeField", about: "Holds the code, and has it checked once it is complete, also when it comes from a link or from your own state.", props: [

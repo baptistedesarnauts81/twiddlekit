@@ -1163,6 +1163,76 @@
       "docs": "In a Next.js server component, use the plain names, such as TeamChairsTable instead of TeamChairs.Table."
     },
     {
+      "name": "usage-runway",
+      "type": "registry:ui",
+      "title": "Usage runway",
+      "description": "What is left of a plan, spread over the days to come. Pull its end to make it last, and see how much that leaves for each day.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/usage-runway.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "billing"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as UsageRunwayChart instead of UsageRunway.Chart."
+    },
+    {
+      "name": "plan-telescope",
+      "type": "registry:ui",
+      "title": "Plan telescope",
+      "description": "Plans as a telescope that you pull out further for a bigger one. Tap the features you need and it comes out just far enough.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/plan-telescope.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "billing"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as PlanTelescopeTube instead of PlanTelescope.Tube."
+    },
+    {
       "name": "code-field",
       "type": "registry:ui",
       "title": "Code field",
