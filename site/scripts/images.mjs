@@ -152,6 +152,13 @@ const views = {
     await page.waitForTimeout(1200);
     return page.locator('[data-demo="mood-line"] .bg-card').first().screenshot();
   },
+  // On the card it is on, with a bit more above the knot than fits.
+  async "priority-string"(page) {
+    await page.locator('[data-demo="priority-string"] [role=slider]').press("ArrowDown");
+    await page.locator('[data-demo="priority-string"] [role=slider]').blur();
+    await page.waitForTimeout(1200);
+    return page.locator('[data-demo="priority-string"] .bg-card').first().screenshot();
+  },
   // It is only two keys until it opens.
   async "command-palette"(page) {
     const demo = page.locator('[data-demo="command-palette"]');

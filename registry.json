@@ -1355,6 +1355,37 @@
         "ai"
       ],
       "docs": "In a Next.js server component, use the plain names, such as SourceThreadsClaim instead of SourceThreads.Claim."
+    },
+    {
+      "name": "priority-string",
+      "type": "registry:ui",
+      "title": "Priority string",
+      "description": "A priority list threaded on a string. Drag to rank it, then slide a knot to say how far you get. What no longer fits in your time or budget changes colour.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/priority-string.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "forms"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as PriorityStringList instead of PriorityString.List."
     }
   ]
 }

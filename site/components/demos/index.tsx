@@ -72,6 +72,7 @@ export const demos: Record<string, Entry> = {
   "plan-telescope": { ...later(() => import("./plan-telescope")), hint: "Pull it to the side, or tap what you need.", room: "h-[594px] min-[360px]:h-[610px] pointer-coarse:h-[702px] min-[360px]:pointer-coarse:h-[718px]", pageRoom: "h-[658px] min-[360px]:h-[674px] pointer-coarse:h-[766px] min-[360px]:pointer-coarse:h-[782px]" },
   "code-field": { ...later(() => import("./code-field")), hint: "Type a wrong code first, then the right one. The discs turn by hand too.", room: "h-[276px]" },
   "mood-line": { ...later(() => import("./mood-line")), hint: "Take the line anywhere and bend it, then send it.", room: "h-[400px]" },
+  "priority-string": { ...later(() => import("./priority-string")), hint: "Slide the knot, drag a line, or press a bead.", room: "h-[436px]" },
   "approval-punch": { ...later(() => import("./approval-punch")), hint: "Punch the choice you mean, or push the slip back up.", room: "h-[368px] max-[429px]:h-[436px] max-[339px]:h-[460px]", pageRoom: "h-[432px] max-[429px]:h-[500px] max-[339px]:h-[524px]" },
   "source-threads": { ...later(() => import("./source-threads")), hint: "Pull a small tag to see where the words come from.", room: "h-[350px] max-[411px]:h-[404px] max-[350px]:h-[434px] max-[330px]:h-[464px]", pageRoom: "h-[414px] max-[411px]:h-[468px] max-[350px]:h-[498px] max-[330px]:h-[528px]" },
   "command-palette": { ...later(() => import("./command-palette")), hint: "Press these keys, then start typing. The ones on your keyboard search this site.", room: "h-[214px]" },

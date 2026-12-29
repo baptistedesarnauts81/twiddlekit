@@ -87,6 +87,7 @@ const titles: Record<string, string> = {
   "plan-telescope": "Pricing plan picker component for React",
   "code-field": "One-time code (OTP) input for React",
   "mood-line": "Feedback rating component for React",
+  "priority-string": "Drag and drop priority list for React",
   "approval-punch": "AI agent approval component for React",
   "source-threads": "AI citations component for React",
   "command-palette": "Command palette (⌘K) component for React",

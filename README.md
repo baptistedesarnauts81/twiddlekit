@@ -52,6 +52,7 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `plan-telescope` | Plans as a telescope. Pull it out for a bigger one, or tap the features you need and it comes out just far enough. |
 | `code-field` | A one-time code behind two doors. Each digit turns a disc that holds them shut, and the right code lines them all up. |
 | `mood-line` | Feedback with one line. Bend it into a smile or a frown, and it folds into a tick once it is sent. |
+| `priority-string` | A priority list on a string. Slide the knot to say how far you get, and what no longer fits changes colour. |
 
 ## With your coding agent
 
@@ -121,6 +122,7 @@ import { Globe } from "@/components/ui/globe";
 | `PlanTelescope` | `Price`, `Note`, `Tube`, `Features`, `Action` |
 | `CodeField` | `Label`, `Lock`, `Behind`, `Note`, `Resend` |
 | `MoodLine` | `Question`, `Line`, `Word`, `Note`, `Comment`, `Send` |
+| `PriorityString` | `Header`, `List`, `Note` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 

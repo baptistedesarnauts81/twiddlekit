@@ -853,6 +853,28 @@ export const notes: Record<string, Notes> = {
     colors: "The line goes from --mood-frown, an orange, to --mood-smile, which starts as --sale. Change them with className=\"[--mood-smile:var(--visitor)]\".",
     keys: "The arrow keys bend the line. Home and End go to the deepest frown and the widest smile.",
   },
+  "priority-string": {
+    parts: [
+      { part: "PriorityString", about: "Holds the items and their order.", props: [
+        ["items", "PriorityItem[]", "required", "What there is to put in order: { id, name, amount }. The amount is optional, such as hours or money. Without any, each item counts as one."],
+        ["value", "{ now: string[]; later: string[] }", "none", "The ids above the knot and below it, the most important first, to control it yourself. Use it with onValueChange. Items in neither part go to the end, and ids that are not in items right now, such as behind a filter, are kept."],
+        ["defaultValue", "{ now: string[]; later: string[] }", "all below the knot", "The order it starts with."],
+        ["onValueChange", "(value) => void", "none", "Called with both parts when something has a new place."],
+        ["limit", "number", "none", "How much fits above the knot. The items that no longer fit change colour, and so does the string that holds them."],
+        ["format", "Intl.NumberFormatOptions", "none", "How amounts are written, such as { style: \"unit\", unit: \"hour\" } or { style: \"currency\", currency: \"USD\" }."],
+        ["locale", "string", "\"en-US\"", "How numbers are written."],
+        ["disabled", "boolean", "false", "Keeps everything where it is for now."],
+        ["name", "string", "none", "Sends the ids above the knot along with the form around it, one field for each."],
+      ] },
+      { part: "PriorityString.Header", about: "The name of the part above the knot, and how much is in it. Children replace the name.", props: [["classNames", "{ amount }", "none", "How much there is."]] },
+      { part: "PriorityString.List", about: "The items on their string. Drag one, or the knot. A press on a bead sends its item to the other side of the knot. For rows of your own, give it a function that gets the item.", props: [
+        ["classNames", "{ tight, strained, loose, knot, row, bead, content, amount, grip, divider }", "none", "The string above the knot, the part of it that holds too much, the string below, and the knot (all strokes). Then a row, its bead, its text, its amount and its handle, and the row of the knot."],
+      ] },
+      { part: "PriorityString.Note", about: "A line under the list for your hint. It makes room for a warning when there is more than fits." },
+    ],
+    colors: "The string and the beads use --keep, which starts as --visitor, and --over for what no longer fits. Change them with className=\"[--keep:var(--primary)]\".",
+    keys: "On an item, Enter sends it to the other side of the knot, and Space picks it up for the arrow keys to move. Alt and an arrow key moves it at once. On the knot, the arrow keys, Page Up, Page Down, Home and End slide it.",
+  },
   "approval-punch": {
     parts: [
       { part: "ApprovalPunch", about: "Holds what the AI asks, and the answer.", props: [

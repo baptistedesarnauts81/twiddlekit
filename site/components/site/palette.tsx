@@ -51,6 +51,7 @@ const words: Record<string, string[]> = {
   "plan-telescope": ["billing", "pricing", "plans", "tiers", "features", "upgrade", "compare", "slider"],
   "code-field": ["otp", "one-time code", "verification", "two-factor", "2fa", "pin", "log in", "voucher", "input", "form"],
   "mood-line": ["feedback", "rating", "survey", "satisfaction", "review", "smile", "emoji", "form"],
+  "priority-string": ["sortable", "reorder", "drag and drop", "ranking", "backlog", "roadmap", "budget", "todo", "list"],
   "approval-punch": ["ai", "agent", "human in the loop", "in", "permission", "allow", "confirm", "tool call"],
   "source-threads": ["ai", "sources", "references", "footnotes", "inline citation", "chat", "answer"],
 };
