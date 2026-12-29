@@ -9,7 +9,7 @@ bun install
 bun run dev      # work on the site
 bun run build    # static site in out/
 bun run images   # sharing images and phone icon, from the real components
-bun run preview  # one-page version for a private preview, in out-preview/
+bun run preview  # the whole site as one page, in out-preview/
 ```
 
 The library is the folder above. To use another copy, set `TWIDDLEKIT` to its path.
