@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, usePresence, useReducedMotion, useTransform, type MotionValue } from "motion/react";
+import { AnimatePresence, motion, usePresence, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
@@ -32,8 +32,8 @@ type NotificationBellProps = React.ComponentProps<"div"> & {
 };
 
 /**
- * A bell whose clapper is the number of unread news. It swings harder the more there is. When it opens, its rim stretches
- * out into the list, and the clapper rolls along the rim to become the dot of the first unread one.
+ * A bell whose clapper is the number of unread news. It swings harder the more there is. When it opens, the clapper drops
+ * and pulls the list out of the rim like a cloth, then stays behind as the dot of the first unread one.
  * The colour of the clapper is one CSS variable: `className="[--news:var(--destructive)]"`.
  */
 function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false, onOpenChange, className, onBlur, ...props }: NotificationBellProps) {
@@ -212,143 +212,202 @@ function Clapper({ count, away, calm }: { count: number; away: boolean; calm: bo
 
 /* ---------- the list ---------- */
 
-/** A spring that never overshoots. A higher speed means a tighter hold. */
-const hold = (speed: number) => ({ type: "spring" as const, stiffness: speed * speed, damping: 2 * speed });
 const MARGIN = 12; // px kept free at the sides of the window
+const TALLEST = 420; // px, then the list scrolls
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const part = (value: number, from: number, to: number) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 const useIsoLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
+/** A value that glides to where it is sent, and never goes past it. */
+type Soft = { at: number; speed: number };
+const soft = (at = 0): Soft => ({ at, speed: 0 });
+function glide(s: Soft, to: number, hurry: number, dt: number) {
+  const off = s.at - to, pull = (s.speed + hurry * off) * dt, left = Math.exp(-hurry * dt);
+  s.at = to + (off + pull) * left;
+  s.speed = (s.speed - hurry * pull) * left;
+  return Math.abs(s.at - to) + Math.abs(s.speed) * 0.02;
+}
 
 type NotificationBellPanelProps = React.ComponentProps<"div"> & {
   /** The side of the bell it lines up with. It moves over when there is no room. */
   align?: "start" | "center" | "end";
 };
 
-/** What the bell opens. Its rim stretches as wide as the list, then the list rolls down from it. Set its width with `className`. */
+const never = () => () => {};
+
+/** What the bell opens. The clapper drops, and pulls the list out of the rim like a cloth. Set its width with `className`. */
 function NotificationBellPanel(props: NotificationBellPanelProps) {
   const { open } = useNotificationBell();
-  return <AnimatePresence>{open && <Panel key="panel" {...props} />}</AnimatePresence>;
+  // Its place depends on the window, so there is nothing to show before the page runs. Open from the start, it is simply there.
+  const ready = React.useSyncExternalStore(never, () => true, () => false);
+  const [early, setEarly] = React.useState(open);
+  if (early && !open) setEarly(false);
+  return <AnimatePresence>{open && ready && <Panel key="panel" early={early} {...props} />}</AnimatePresence>;
 }
 
+type Place = { left: number; width: number; max: number; room: number };
 /** Where the list goes: in line with the bell, and never outside the window. */
-function placeOf(align: "start" | "center" | "end", button: Element, page: HTMLElement) {
+function placeOf(align: "start" | "center" | "end", button: Element, page: HTMLElement): Place {
   const box = button.getBoundingClientRect(), screen = document.documentElement.clientWidth, room = screen - 2 * MARGIN, width = Math.min(page.offsetWidth, room);
   const wish = align === "start" ? -10 : align === "center" ? (SIZE - width) / 2 : SIZE + 10 - width;
-  return { left: Math.max(MARGIN - box.left, Math.min(screen - MARGIN - width - box.left, wish)), width, room, max: Math.max(220, Math.min(460, window.innerHeight - box.top - RIM.y - 16)) };
+  return { left: Math.max(MARGIN - box.left, Math.min(screen - MARGIN - width - box.left, wish)), width, room, max: Math.max(220, Math.min(TALLEST, window.innerHeight - box.top - RIM.y - 16)) };
 }
 
-type Trip = { text: string; from: { x: number; y: number; width: number }; to: { x: number; y: number } };
+const FOLDS = 24; // places along the lower edge that fall on their own
+const TOP = RIM.y - RIM.thick / 2;
 const DOT = 8, BALL_SIZE = 18;
-const part = (value: number, from: number, to: number) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
+/** The clapper on its way to a dot. Places are in px from the top left of the bell. */
+type Trip = { text: string; from: { x: number; y: number; width: number }; to: { x: number; y: number }; mark: HTMLElement };
+type Cloth = { wide: Soft; falls: Soft[]; ball: Soft; trip: Trip | null; rolling: boolean; tall: number; settled: boolean };
 
-/** The number on its way: it rolls along the rim, loses its number, and drops into the list as a dot. Then all of it backwards. */
-function Rolling({ trip, along, edge, slide }: { trip: Trip; along: MotionValue<number>; /** The left end of the rim. */ edge: MotionValue<number>; slide: MotionValue<number> }) {
-  const { from, to } = trip, rim = RIM.y - RIM.thick / 2;
-  const size = useTransform(along, (t) => mix(BALL_SIZE, DOT, part(t, 0.1, 0.75)));
-  const width = useTransform(along, (t) => mix(mix(from.width, BALL_SIZE, part(t, 0, 0.16)), DOT, part(t, 0.1, 0.75)));
-  const x = useTransform(() => Math.max(edge.get() + 9, mix(from.x, to.x, 1 - (1 - Math.min(1, along.get() / 0.82)) ** 1.6)));
-  const y = useTransform(() => mix(mix(from.y, rim - size.get() / 2, part(along.get(), 0, 0.2)), to.y + slide.get(), part(along.get(), 0.72, 0.99)));
-  // It turns as far as it travels: this is what makes it roll instead of slide.
-  const rotate = useTransform(() => ((x.get() - from.x) / (BALL_SIZE / 2)) * (180 / Math.PI) * part(along.get(), 0.04, 0.2));
-  const number = useTransform(along, [0.22, 0.5], [1, 0]);
-  return (
-    <motion.span aria-hidden className="pointer-events-none absolute left-0 top-0 size-0" style={{ x, y }}>
-      <motion.span className="absolute grid place-items-center rounded-full bg-(--news) text-[11px] font-semibold leading-none tabular-nums text-card" style={{ width, height: size, x: "-50%", y: "-50%", rotate }}>
-        <motion.span style={{ opacity: number }}>{trip.text}</motion.span>
-      </motion.span>
-    </motion.span>
-  );
+/** It rolls to the side first, between the title and the first news, and only then drops into its place. */
+const across = (t: number) => 1 - (1 - Math.min(1, t)) ** 1.5;
+
+/** The outline of the cloth: straight along the rim, and hanging wherever its lower edge is by now. */
+function outline({ wide, falls }: Cloth, { left, width }: Place) {
+  const w = wide.at, l = mix(RIM.left - 1 - left, 0, w), r = mix(RIM.right + 1 - left, width, w), thin = mix(RIM.thick, 1.4, Math.min(1, w));
+  const low = (x: number) => { const at = Math.min(FOLDS, Math.max(0, ((x - l) / (r - l)) * FOLDS)), i = Math.min(FOLDS - 1, Math.floor(at)); return Math.max(thin, mix(falls[i].at, falls[i + 1].at, at - i)); };
+  // The upper corners stay clear of the bell.
+  const corner = (space: number, side: number) => Math.min(side / 2, Math.max(6, Math.min(20, space - 2)));
+  const yl = low(l), yr = low(r), tl = corner(RIM.left - left, yl), tr = corner(left + width - RIM.right, yr), bl = Math.min(22, yl / 2), br = Math.min(22, yr / 2), k = 0.448, n = (v: number) => v.toFixed(2);
+  let d = `M${n(l)} ${n(tl)}A${n(tl)} ${n(tl)} 0 0 1 ${n(l + tl)} 0H${n(r - tr)}A${n(tr)} ${n(tr)} 0 0 1 ${n(r)} ${n(tr)}V${n(yr - br)}C${n(r)} ${n(yr - br * k)} ${n(r - br * k)} ${n(low(r - br * k))} ${n(r - br)} ${n(low(r - br))}`;
+  const step = (r - br - l - bl) / FOLDS;
+  for (let i = 1; i < FOLDS; i++) { const x = r - br - step * i, next = x - step / 2; d += `Q${n(x)} ${n(low(x))} ${n(next)} ${n((low(x) + low(x - step)) / 2)}`; }
+  d += `L${n(l + bl)} ${n(low(l + bl))}C${n(l + bl * k)} ${n(low(l + bl * k))} ${n(l)} ${n(yl - bl * k)} ${n(l)} ${n(yl - bl)}Z`;
+  return { d, low };
 }
 
-function Panel({ align = "end", className, style, children, ...props }: NotificationBellPanelProps) {
+function Panel({ align = "end", early, className, style, children, ...props }: NotificationBellPanelProps & { early: boolean }) {
   const { buttonRef, open, count, setBall } = useNotificationBell();
   const calm = useReducedMotion();
-  const inner = React.useRef<HTMLDivElement>(null);
-  const wide = useMotionValue(0), down = useMotionValue(0), tall = useMotionValue(0), seen = useMotionValue(calm ? 0 : 1);
+  const inner = React.useRef<HTMLDivElement>(null), shape = React.useRef<SVGPathElement>(null), rim = React.useRef<SVGPathElement>(null);
+  const ball = React.useRef<HTMLSpanElement>(null), skin = React.useRef<HTMLSpanElement>(null), number = React.useRef<HTMLSpanElement>(null);
+  const cloth = React.useRef<Cloth | null>(null), frame = React.useRef(0);
   const [here, remove] = usePresence();
-  const leave = React.useRef(remove);
-  React.useEffect(() => { leave.current = remove; });
-  const gone = React.useCallback(() => leave.current?.(), []);
-  const [place, setPlace] = React.useState({ left: 0, width: 0, max: 440, room: 360 });
+  const [place, setPlace] = React.useState<Place>({ left: 0, width: 360, max: TALLEST, room: 360 });
+  const latest = React.useRef({ here, remove, place });
 
+  /** One moment of the fall. True once nothing moves any more. */
+  const fall = React.useCallback((dt: number) => {
+    const c = (cloth.current ??= { wide: soft(), falls: Array.from({ length: FOLDS + 1 }, () => soft()), ball: soft(), trip: null, rolling: false, tall: 0, settled: false });
+    const { here, place } = latest.current, { trip } = c, to = here ? 1 : 0;
+    // The clapper pulls here, so this is where it falls first.
+    const w = c.wide.at, l = mix(RIM.left - 1 - place.left, 0, w), r = mix(RIM.right + 1 - place.left, place.width, w), pulled = ((trip ? mix(trip.from.x, trip.to.x, across(c.ball.at)) : SIZE / 2) - place.left - l) / (r - l);
+    // The longer the cloth, the more even the fall: the belly is never deeper than about 60 px.
+    const uneven = 6 * Math.min(1, 200 / Math.max(1, c.tall));
+    let moving = 0, most = 0;
+    c.falls.forEach((one, i) => {
+      const near = Math.exp(-(((i / FOLDS - pulled) * 2.1) ** 2));
+      moving = Math.max(moving, glide(one, here ? c.tall : 0, c.settled ? 16 : here ? 17 - uneven * (1 - near) : 21 + 8 * (1 - near), dt));
+      most = Math.max(most, one.at);
+    });
+    // The rim goes back once most of the cloth is in.
+    moving = Math.max(moving, glide(c.wide, here || most > c.tall * 0.4 ? 1 : 0, here ? 15 : 24, dt) * 100);
+    moving = Math.max(moving, trip ? glide(c.ball, to, here ? 11.5 : 17, dt) * 100 : 0);
+
+    const page = inner.current!.parentElement!; // found this way, so the panel's own `ref` stays yours
+    const { d, low } = outline(c, place), ink = (1 - part(c.wide.at, 0, 0.8)) * (1 - part(most, 3, 16));
+    shape.current!.setAttribute("d", d); rim.current!.setAttribute("d", d); rim.current!.style.opacity = `${ink}`;
+    page.style.clipPath = here && moving < 0.3 ? "" : `path("${d}")`;
+    page.style.opacity = `${part(most, 16, Math.max(17, Math.min(90, c.tall)))}`; // no words on a cloth that is still too short for them
+    inner.current!.style.transform = `translateY(${mix(-18, 0, Math.min(1, most / Math.max(1, c.tall))).toFixed(2)}px)`;
+    if (trip && c.rolling) {
+      const t = c.ball.at, size = mix(BALL_SIZE, DOT, part(t, 0.15, 0.85)), width = mix(mix(trip.from.width, BALL_SIZE, part(t, 0, 0.2)), DOT, part(t, 0.15, 0.85));
+      const bx = mix(trip.from.x, trip.to.x, across(t)), by = Math.min(mix(trip.from.y, trip.to.y, Math.max(0, t) ** 2.2), Math.max(trip.from.y, TOP + low(bx - place.left) - size / 2 - 3));
+      ball.current!.style.transform = `translate(${bx.toFixed(2)}px, ${by.toFixed(2)}px)`;
+      // It turns as far as it travels: this is what makes it roll instead of slide.
+      Object.assign(skin.current!.style, { width: `${width}px`, height: `${size}px`, transform: `translate(-50%, -50%) rotate(${((bx - trip.from.x) / (BALL_SIZE / 2)) * (180 / Math.PI) * part(t, 0.04, 0.2)}deg)` });
+      number.current!.style.opacity = `${1 - part(t, 0.25, 0.6)}`;
+      if (here && t > 0.992) { c.rolling = false; trip.mark.style.visibility = ""; }
+    }
+    ball.current!.style.visibility = c.rolling ? "visible" : "hidden";
+    return moving < 0.3;
+  }, []);
+  /** Keeps going until the cloth hangs still, then stops by itself. */
+  const wake = React.useCallback(() => {
+    if (frame.current) return;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000)), still = fall(dt), { here, remove } = latest.current;
+      last = now;
+      frame.current = still ? 0 : requestAnimationFrame(tick);
+      if (still && here) cloth.current!.settled = true;
+      if (still && !here) remove?.();
+    };
+    frame.current = requestAnimationFrame(tick);
+  }, [fall]);
+  React.useEffect(() => () => { cancelAnimationFrame(frame.current); frame.current = 0; }, []);
+
+  /** Puts everything where it ends up, for people who prefer less motion. */
+  const settle = React.useCallback(() => {
+    fall(0.001);
+    const c = cloth.current!;
+    c.wide = soft(1); c.falls = c.falls.map(() => soft(c.tall)); c.settled = true;
+    fall(0.001);
+  }, [fall]);
+
+  useIsoLayoutEffect(() => { latest.current = { here, remove, place }; });
   useIsoLayoutEffect(() => {
     const look = () => {
-      const { left, width, max, room } = placeOf(align, buttonRef.current!, inner.current!);
-      setPlace((now) => (now.left === left && now.width === width && now.max === max && now.room === room ? now : { left, width, max, room }));
+      const next = placeOf(align, buttonRef.current!, inner.current!), old = latest.current.place;
+      if ((Object.keys(next) as (keyof Place)[]).some((key) => next[key] !== old[key])) { latest.current.place = next; setPlace(next); }
+      const first = !cloth.current;
+      if (first) fall(0);
+      cloth.current!.tall = Math.min(inner.current!.offsetHeight, next.max);
+      if (calm || (early && first)) settle(); else wake();
     };
     look();
     window.addEventListener("resize", look);
-    const watch = new ResizeObserver(() => {
-      look();
-      const height = inner.current!.offsetHeight;
-      if (down.get() < 0.05 || calm) tall.jump(height); else animate(tall, height, hold(16));
-    });
+    const watch = new ResizeObserver(look);
     watch.observe(inner.current!);
-    tall.jump(inner.current!.offsetHeight);
     return () => { window.removeEventListener("resize", look); watch.disconnect(); };
-  }, [align, buttonRef, calm, down, tall]);
+  }, [align, buttonRef, calm, early, fall, settle, wake]);
 
-  // The number leaves the bell and becomes the dot of the first unread one, if that one is in sight.
-  const along = useMotionValue(0);
-  const [trip, setTrip] = React.useState<Trip | null>(null), [rolling, setRolling] = React.useState(false);
-  const dot = React.useRef<HTMLElement | null>(null);
+  // The clapper leaves the bell and becomes the dot of the first unread one, if that one is in sight.
   const text = textOf(count), some = count > 0;
+  const [shown, setShown] = React.useState(text);
   useIsoLayoutEffect(() => {
+    if (here && early) return;
+    const c = cloth.current!, button = buttonRef.current!, sheet = inner.current!.getBoundingClientRect(), list = inner.current!.querySelector("[data-slot=notification-bell-scroll]")?.getBoundingClientRect();
+    c.settled = false;
     if (calm) return;
-    const button = buttonRef.current!, home = button.getBoundingClientRect(), page = inner.current!, sheet = page.getBoundingClientRect(), list = page.querySelector("[data-slot=notification-bell-list]")?.getBoundingClientRect();
-    const mark = page.querySelector<HTMLElement>("[data-unread] i"), at = mark?.parentElement?.getBoundingClientRect(), high = at && at.top + at.height / 2 - sheet.top;
-    if (!some || !mark || !at || !list || high! < list.top - sheet.top + 6 || high! > page.offsetHeight - 12) { if (!here) setBall("bell"); return; }
-    const ball = button.querySelector<HTMLElement>("[data-ball]")!, now = ball.parentElement!.getBoundingClientRect(); // where it hangs right now, even in mid-swing
-    const from = here ? { x: now.left - home.left, y: now.top - home.top, width: ball.offsetWidth } : { x: SIZE / 2, y: HANG + 31.5, width: 11 + 7 * text.length };
-    setTrip((last) => ({ text, from: last && here ? last.from : from, to: { x: placeOf(align, button, page).left + at.left + at.width / 2 - sheet.left, y: RIM.y - RIM.thick / 2 + high! } }));
-    setRolling(true); setBall("list");
-    dot.current = mark; mark.style.visibility = "hidden";
-    const run = animate(along, here ? 1 : 0, here ? hold(14) : hold(19));
-    return () => { run.stop(); mark.style.visibility = ""; };
+    wake();
+    const mark = inner.current!.querySelector<HTMLElement>("[data-unread] i"), at = mark?.parentElement?.getBoundingClientRect(), high = at && at.top + at.height / 2 - sheet.top;
+    if (!some || !mark || !at || !list || high! < list.top - sheet.top + 6 || high! > Math.min(c.tall, sheet.height) - 12) { c.trip = null; c.rolling = false; if (!here) setBall("bell"); return; }
+    const home = button.getBoundingClientRect(), bob = button.querySelector<HTMLElement>("[data-ball]")!, now = bob.parentElement!.getBoundingClientRect(); // where it hangs right now, even in mid-swing
+    const from = !here ? { x: SIZE / 2, y: HANG + 31.5, width: 11 + 7 * text.length } : c.trip?.from ?? { x: now.left - home.left, y: now.top - home.top, width: bob.offsetWidth };
+    if (!here && !c.trip) c.ball = soft(1);
+    c.trip = { text, from, mark, to: { x: latest.current.place.left + at.left + at.width / 2 - sheet.left, y: TOP + high! } };
+    c.rolling = true;
+    setShown(text); setBall("list");
+    mark.style.visibility = "hidden";
+    return () => { mark.style.visibility = ""; };
     // Only when it opens and closes: what happens to the news in between changes nothing on the way.
   }, [here, calm]);
-  useMotionValueEvent(along, "change", (t) => { if (here && t > 0.99 && dot.current) { dot.current.style.visibility = ""; dot.current = null; setRolling(false); } });
   React.useEffect(() => () => setBall("back"), [setBall]);
 
-  // First as wide as the list, then down. Closing goes the other way round, and quicker.
   React.useEffect(() => {
-    if (calm) {
-      wide.jump(1); down.jump(1);
-      const run = animate(seen, here ? 1 : 0, { duration: 0.15, onComplete: () => { if (!here) gone(); } });
-      return () => run.stop();
-    }
-    seen.jump(1);
-    const runs = here
-      ? [animate(wide, 1, hold(20)), animate(down, 1, { ...hold(13), delay: 0.14 * (1 - wide.get()) })]
-      : [animate(down, 0, hold(24)), animate(wide, 0, { ...hold(22), delay: 0.12, onComplete: gone })];
-    return () => runs.forEach((run) => run.stop());
-  }, [calm, here, gone, seen, wide, down]);
+    if (!calm || here) return;
+    const wait = setTimeout(() => latest.current.remove?.(), 150);
+    return () => clearTimeout(wait);
+  }, [calm, here]);
   // Someone who opened it with the keyboard goes on inside.
-  React.useEffect(() => { if (buttonRef.current?.matches(":focus-visible")) inner.current?.closest<HTMLElement>("[role=dialog]")?.focus({ preventScroll: true }); }, [buttonRef]);
+  React.useEffect(() => { if (buttonRef.current?.matches(":focus-visible")) inner.current?.parentElement?.focus({ preventScroll: true }); }, [buttonRef]);
 
-  const left = useTransform(() => mix(RIM.left - 1, place.left, wide.get())), width = useTransform(() => mix(RIM.right - RIM.left + 2, place.width, wide.get()));
-  const height = useTransform(() => mix(mix(RIM.thick, 1.4, wide.get()), Math.min(tall.get(), place.max), down.get()));
-  const shift = useTransform(() => place.left - left.get()), slide = useTransform(down, [0, 1], [-28, 0]);
-  const words = useTransform(wide, [0.9, 1], [0, 1]);
-  const ink = useTransform(() => (1 - wide.get() * 0.75) * Math.max(0, 1 - down.get() * 14));
-  // The corners stay clear of the bell.
-  const topLeft = useTransform(() => Math.min(height.get() / 2, Math.max(6, Math.min(20, RIM.left - place.left - 2)))), topRight = useTransform(() => Math.min(height.get() / 2, Math.max(6, Math.min(20, place.left + place.width - RIM.right - 2))));
-  const bottom = useTransform(() => Math.min(height.get() / 2, 22));
   return (
-    <>
-    <motion.div
-      role="dialog" aria-label="Notifications" tabIndex={-1} data-slot="notification-bell-panel" inert={!open}
-      className="absolute overflow-clip bg-card text-card-foreground shadow-[0_12px_32px_rgb(0_0_0/.1)] outline-none"
-      style={{ top: RIM.y - RIM.thick / 2, opacity: seen, left, width, height, borderTopLeftRadius: topLeft, borderTopRightRadius: topRight, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom }}
-      {...(props as object)}
+    <div
+      className={cn("absolute", calm && "transition-opacity duration-150 starting:opacity-0", calm && !here && "opacity-0")}
+      style={{ top: TOP, left: place.left, width: place.width }}
     >
-      <motion.div style={{ x: shift, y: slide, opacity: words }} className="absolute left-0 top-0">
+      <svg aria-hidden className="pointer-events-none absolute left-0 top-0 size-px overflow-visible drop-shadow-[0_12px_16px_rgb(0_0_0/.1)]"><path ref={shape} className="fill-card stroke-border" /></svg>
+      <div role="dialog" aria-label="Notifications" tabIndex={-1} data-slot="notification-bell-panel" inert={!open} className="relative text-card-foreground outline-none" {...props}>
         <div ref={inner} className={cn("flex w-[360px] flex-col", className)} style={{ maxHeight: place.max, maxWidth: place.room, ...style }}>{children}</div>
-      </motion.div>
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] border" />
-      <motion.span aria-hidden style={{ opacity: ink }} className="pointer-events-none absolute inset-0 bg-foreground" />
-    </motion.div>
-    {trip && rolling && <Rolling trip={trip} along={along} edge={left} slide={slide} />}
-    </>
+      </div>
+      <svg aria-hidden className="pointer-events-none absolute left-0 top-0 size-px overflow-visible"><path ref={rim} className="fill-foreground" /></svg>
+      <span ref={ball} aria-hidden className="pointer-events-none invisible absolute size-0" style={{ left: -place.left, top: -TOP }}>
+        <span ref={skin} className="absolute grid place-items-center rounded-full bg-(--news) text-[11px] font-semibold leading-none tabular-nums text-card"><span ref={number}>{shown}</span></span>
+      </span>
+    </div>
   );
 }
 
@@ -384,21 +443,74 @@ function NotificationBellList({ empty = "Nothing new", className, children, ...p
   const smooth = { duration: calm ? 0 : 0.42, ease: [0.3, 0, 0.1, 1] as [number, number, number, number] };
   const folded = { height: 0, opacity: 0 };
   return (
-    <ul
-      data-slot="notification-bell-list"
-      className={cn(
-        "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:color-mix(in_oklab,var(--foreground)_22%,transparent)_transparent]",
-        "[mask-image:linear-gradient(transparent,#000_8px,#000_calc(100%-14px),transparent)]", className,
-      )}
-      {...props}
-    >
-      <AnimatePresence initial={false}>
-        {items.map((item) => (
-          <motion.li key={item.key} className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}>{item}</motion.li>
-        ))}
-        {!items.length && <motion.li key="empty" className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}><p className="px-3 pt-3 pb-6 text-center text-[15px] text-muted-foreground">{empty}</p></motion.li>}
-      </AnimatePresence>
-    </ul>
+    <Scroll>
+      <ul data-slot="notification-bell-list" className={cn("px-2 pb-2", className)} {...props}>
+        <AnimatePresence initial={false}>
+          {items.map((item) => (
+            <motion.li key={item.key} className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}>{item}</motion.li>
+          ))}
+          {!items.length && <motion.li key="empty" className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}><p className="px-3 pt-3 pb-6 text-center text-[15px] text-muted-foreground">{empty}</p></motion.li>}
+        </AnimatePresence>
+      </ul>
+    </Scroll>
+  );
+}
+
+const GAP = 6; // px between the scrollbar and the ends of the list
+
+/** Scrolls, and shows it: a slim bar that is there as long as there is more to see. It stretches when you go fast, and you can drag it. */
+function Scroll({ children }: { children: React.ReactNode }) {
+  const calm = useReducedMotion();
+  const box = React.useRef<HTMLDivElement>(null), bar = React.useRef<HTMLSpanElement>(null), frame = React.useRef(0);
+  const tail = React.useRef<Soft>(soft()), grip = React.useRef<{ y: number; top: number } | null>(null);
+
+  const wake = React.useCallback(() => {
+    if (frame.current) return;
+    let last = performance.now();
+    const tick = (now: number) => {
+      frame.current = 0;
+      const view = box.current, thumb = bar.current;
+      if (!view || !thumb) return;
+      const { scrollTop, scrollHeight, clientHeight } = view, more = scrollHeight - clientHeight, track = clientHeight - 2 * GAP, dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      const size = Math.max(36, (clientHeight / Math.max(1, scrollHeight)) * track), at = more > 1 ? Math.min(1, Math.max(0, scrollTop / more)) * (track - size) : 0;
+      // Its far end comes along a little later, so it gets longer the faster you go.
+      const off = calm ? 0 : glide(tail.current, at, 16, dt);
+      if (calm) tail.current = soft(at);
+      const from = Math.max(Math.min(at, tail.current.at), at - 48), to = Math.min(Math.max(at, tail.current.at), at + 48) + size;
+      thumb.style.transform = `translateY(${(GAP + from).toFixed(2)}px)`; thumb.style.height = `${(to - from).toFixed(2)}px`;
+      thumb.toggleAttribute("data-more", more > 1);
+      // The news fades out only at an end where there is more.
+      view.style.setProperty("--above", `${Math.min(20, Math.max(0, scrollTop))}px`); view.style.setProperty("--below", `${Math.min(36, Math.max(0, more - scrollTop))}px`);
+      if (off > 0.2) frame.current = requestAnimationFrame(tick);
+    };
+    frame.current = requestAnimationFrame(tick);
+  }, [calm]);
+  React.useEffect(() => {
+    const watch = new ResizeObserver(wake);
+    watch.observe(box.current!); watch.observe(box.current!.firstElementChild!);
+    return () => { watch.disconnect(); cancelAnimationFrame(frame.current); frame.current = 0; };
+  }, [wake]);
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={box} data-slot="notification-bell-scroll" onScroll={wake}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,#000_var(--above,0px),#000_calc(100%-var(--below,0px)),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >{children}</div>
+      <span
+        ref={bar} aria-hidden
+        className="group/bar pointer-events-none absolute right-0 top-0 w-3.5 cursor-grab touch-none opacity-0 transition-opacity duration-200 active:cursor-grabbing data-more:pointer-events-auto data-more:opacity-100"
+        onPointerDown={(e) => { if (e.button) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); grip.current = { y: e.clientY, top: box.current!.scrollTop }; }}
+        onPointerMove={(e) => {
+          const view = box.current!, track = view.clientHeight - 2 * GAP, size = Math.max(36, (view.clientHeight / view.scrollHeight) * track);
+          if (grip.current) view.scrollTop = grip.current.top + ((e.clientY - grip.current.y) * (view.scrollHeight - view.clientHeight)) / Math.max(1, track - size);
+        }}
+        onPointerUp={() => { grip.current = null; }} onPointerCancel={() => { grip.current = null; }}
+      >
+        <span className="absolute inset-y-0 right-1 w-1 rounded-full bg-foreground/20 transition-[width,background-color] duration-150 group-hover/bar:w-1.5 group-hover/bar:bg-foreground/35 group-active/bar:w-1.5 group-active/bar:bg-foreground/50" />
+      </span>
+    </div>
   );
 }
 

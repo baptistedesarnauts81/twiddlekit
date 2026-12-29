@@ -33,7 +33,7 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `file-tray` | Uploads that land with the weight they have, and sort themselves when there are many. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
 | `date-picker` | Months slide under your finger, and a range is an elastic you pull. |
-| `notification-bell` | The unread number is the clapper. The rim stretches into the list, and the number rolls along it to become the first unread dot. |
+| `notification-bell` | The unread number is the clapper. The number drops and pulls the list out of the bell like a cloth, then stays as the first unread dot. |
 | `empty-state` | A ball of wool searches the empty page, then points at your first action with its thread. |
 | `invite-boat` | Everyone you invite hops into a boat, which lies a little lower with each of them. |
 

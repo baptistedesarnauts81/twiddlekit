@@ -633,7 +633,7 @@
       "name": "notification-bell",
       "type": "registry:ui",
       "title": "Notification bell",
-      "description": "The unread number is the bell's clapper. The rim stretches into the list, and the number rolls along it to become the first unread dot.",
+      "description": "The unread number is the bell's clapper. The number drops and pulls the list out of the bell like a cloth, then stays as the first unread dot.",
       "dependencies": [
         "motion"
       ],
