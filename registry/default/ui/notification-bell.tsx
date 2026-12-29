@@ -4,9 +4,30 @@ import * as React from "react";
 import { AnimatePresence, motion, usePresence, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
+
+/** What it writes by itself. Pass your own to `labels`, all or a few. */
+type NotificationBellLabels = {
+  /** Read out for the bell. */
+  button: Label<{ count: number }>;
+  /** Written on the clapper. Keep it short, such as "99+". */
+  count: Label<{ count: number }>;
+  /** Read out for the list. */
+  panel: string;
+  /** Read out before an unread item. */
+  unread: string;
+  /** Shown when there are no items. */
+  empty: string;
+};
+const LABELS: NotificationBellLabels = {
+  button: ({ count }) => (count ? `Notifications, ${count} unread` : "Notifications"),
+  count: ({ count }) => (count > 99 ? "99+" : `${count}`),
+  panel: "Notifications", unread: "Unread:", empty: "Nothing new",
+};
 
 type NotificationBellContextValue = {
   count: number;
+  labels: NotificationBellLabels;
   open: boolean;
   setOpen: (open: boolean) => void;
   buttonRef: React.RefObject<HTMLButtonElement | null>;
@@ -29,6 +50,7 @@ type NotificationBellProps = React.ComponentProps<"div"> & {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  labels?: Partial<NotificationBellLabels>;
 };
 
 /**
@@ -36,7 +58,7 @@ type NotificationBellProps = React.ComponentProps<"div"> & {
  * and pulls the list out of the rim like a cloth, then stays behind as the dot of the first unread one.
  * The colour of the clapper is one CSS variable: `className="[--news:var(--destructive)]"`.
  */
-function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false, onOpenChange, className, onBlur, ...props }: NotificationBellProps) {
+function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false, onOpenChange, labels, className, onBlur, ...props }: NotificationBellProps) {
   const [own, setOwn] = React.useState(defaultOpen);
   const open = controlled ?? own;
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -57,7 +79,7 @@ function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", escape); };
   }, [open, setOpen]);
 
-  const context = React.useMemo(() => ({ count, open, setOpen, buttonRef, ball, setBall }), [count, open, setOpen, ball, setBall]);
+  const context = React.useMemo(() => ({ count, open, setOpen, buttonRef, ball, setBall, labels: withLabels(LABELS, labels) }), [count, open, setOpen, ball, setBall, labels]);
   return (
     <NotificationBellContext.Provider value={context}>
       <div
@@ -100,11 +122,14 @@ function swing(s: Swing, h: number, heavy: number, open: boolean) {
 /** How far one piece of news swings the bell, when this many are unread. */
 const reachOf = (count: number) => rad(11 + 34 * (1 - Math.exp(-count / 9)));
 
-const textOf = (count: number) => (count > 99 ? "99+" : `${count}`);
+type NotificationBellButtonProps = Omit<React.ComponentProps<"button">, "children"> & {
+  /** For what is inside. `icon` is the drawing, `count` the clapper. */
+  classNames?: ClassNames<"icon" | "count">;
+};
 
 /** The bell. Its clapper is the number of unread ones. */
-function NotificationBellButton({ className, onClick, onPointerMove, onPointerLeave, ...props }: Omit<React.ComponentProps<"button">, "children">) {
-  const { count, open, setOpen, buttonRef, ball: whereabouts, setBall } = useNotificationBell();
+function NotificationBellButton({ className, classNames, onClick, onPointerMove, onPointerLeave, ...props }: NotificationBellButtonProps) {
+  const { count, open, setOpen, buttonRef, ball: whereabouts, setBall, labels } = useNotificationBell();
   const calm = useReducedMotion();
   const bell = React.useRef<SVGGElement>(null), ball = React.useRef<HTMLSpanElement>(null);
   const state = React.useRef<Swing>({ bell: 0, bellV: 0, ball: 0, ballV: 0, push: 0, long: count ? 31.5 : 28 });
@@ -157,7 +182,7 @@ function NotificationBellButton({ className, onClick, onPointerMove, onPointerLe
   return (
     <button
       type="button" data-slot="notification-bell-button"
-      aria-label={count ? `Notifications, ${count} unread` : "Notifications"} aria-expanded={open} aria-haspopup="dialog"
+      aria-label={write(labels.button, { count })} aria-expanded={open} aria-haspopup="dialog"
       className={cn("relative block size-12 cursor-pointer select-none rounded-2xl outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) setOpen(!open); }}
       onPointerMove={(e) => {
@@ -172,31 +197,30 @@ function NotificationBellButton({ className, onClick, onPointerMove, onPointerLe
       onPointerLeave={(e) => { onPointerLeave?.(e); hand.current = null; }}
       {...props}
     >
-      <svg ref={found} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 size-full overflow-visible" fill="none" stroke="currentColor" strokeWidth={RIM.thick} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg ref={found} viewBox={`0 0 ${SIZE} ${SIZE}`} data-slot="notification-bell-icon" className={cn("absolute inset-0 size-full overflow-visible", classNames?.icon)} fill="none" stroke="currentColor" strokeWidth={RIM.thick} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <g ref={bell}>
           <path d={`M24 ${HANG}v3M24 10c-5.6 0-9.1 4.1-9.1 9.4 0 6-1.2 9.4-3 ${RIM.y - 19.4}M24 10c5.6 0 9.1 4.1 9.1 9.4 0 6 1.2 9.4 3 ${RIM.y - 19.4}M${RIM.left} ${RIM.y}H${RIM.right}`} />
         </g>
       </svg>
       <span ref={ball} aria-hidden className="absolute left-1/2 size-0" style={{ top: HANG, transform: `translateY(${count ? 31.5 : 28}px)` }}>
-        <Clapper count={count} away={open || whereabouts === "list"} calm={!!calm || whereabouts !== "bell"} />
+        <Clapper count={count} text={write(labels.count, { count })} className={classNames?.count} away={open || whereabouts === "list"} calm={!!calm || whereabouts !== "bell"} />
       </span>
     </button>
   );
 }
 
 /** A plain little ball while there is no news. It grows into the number, and is gone while the list is open. */
-function Clapper({ count, away, calm }: { count: number; away: boolean; calm: boolean }) {
-  const text = textOf(count);
+function Clapper({ count, text, away, calm, className }: { count: number; text: string; away: boolean; calm: boolean; className?: string }) {
   const [shown, setShown] = React.useState(text); // the number stays on the ball while it shrinks
   if (count && shown !== text) setShown(text);
   return (
     <span
-      data-ball
+      data-slot="notification-bell-count"
       className={cn(
         "absolute grid -translate-1/2 place-items-center overflow-hidden rounded-full text-[11px] font-semibold leading-none tabular-nums text-card ease-[cubic-bezier(.3,0,.1,1)]",
         calm ? "transition-none" : "transition-[width,height,background-color,translate,scale,opacity] duration-400",
         count ? "h-[18px] bg-(--news)" : "size-[7px] bg-foreground",
-        away && "-translate-y-[20px] scale-30 opacity-0",
+        className, away && "-translate-y-[20px] scale-30 opacity-0",
       )}
       style={count ? { width: 11 + 7 * text.length } : undefined}
     >
@@ -213,7 +237,6 @@ function Clapper({ count, away, calm }: { count: number; away: boolean; calm: bo
 /* ---------- the list ---------- */
 
 const MARGIN = 12; // px kept free at the sides of the window
-const TALLEST = 420; // px, then the list scrolls
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const part = (value: number, from: number, to: number) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 const useIsoLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
@@ -231,11 +254,13 @@ function glide(s: Soft, to: number, hurry: number, dt: number) {
 type NotificationBellPanelProps = React.ComponentProps<"div"> & {
   /** The side of the bell it lines up with. It moves over when there is no room. */
   align?: "start" | "center" | "end";
+  /** For what is inside. `frame` is the shape that is pulled out: fill it, and give it a stroke. `shadow` lies around it. */
+  classNames?: ClassNames<"frame" | "shadow">;
 };
 
 const never = () => () => {};
 
-/** What the bell opens. The clapper drops, and pulls the list out of the rim like a cloth. Set its width with `className`. */
+/** What the bell opens. The clapper drops, and pulls the list out of the rim like a cloth. Set its width and height with `className`, such as `w-80 max-h-[600px]`. */
 function NotificationBellPanel(props: NotificationBellPanelProps) {
   const { open } = useNotificationBell();
   // Its place depends on the window, so there is nothing to show before the page runs. Open from the start, it is simply there.
@@ -245,19 +270,20 @@ function NotificationBellPanel(props: NotificationBellPanelProps) {
   return <AnimatePresence>{open && ready && <Panel key="panel" early={early} {...props} />}</AnimatePresence>;
 }
 
+/** `max` and `room` are the height and the width that the window leaves. */
 type Place = { left: number; width: number; max: number; room: number };
 /** Where the list goes: in line with the bell, and never outside the window. */
 function placeOf(align: "start" | "center" | "end", button: Element, page: HTMLElement): Place {
   const box = button.getBoundingClientRect(), screen = document.documentElement.clientWidth, room = screen - 2 * MARGIN, width = Math.min(page.offsetWidth, room);
   const wish = align === "start" ? -10 : align === "center" ? (SIZE - width) / 2 : SIZE + 10 - width;
-  return { left: Math.max(MARGIN - box.left, Math.min(screen - MARGIN - width - box.left, wish)), width, room, max: Math.max(220, Math.min(TALLEST, window.innerHeight - box.top - RIM.y - 16)) };
+  return { left: Math.max(MARGIN - box.left, Math.min(screen - MARGIN - width - box.left, wish)), width, room, max: Math.max(220, window.innerHeight - box.top - RIM.y - 16) };
 }
 
 const FOLDS = 24; // places along the lower edge that fall on their own
 const TOP = RIM.y - RIM.thick / 2;
 const DOT = 8, BALL_SIZE = 18;
 /** The clapper on its way to a dot. Places are in px from the top left of the bell. */
-type Trip = { text: string; from: { x: number; y: number; width: number }; to: { x: number; y: number }; mark: HTMLElement };
+type Trip = { text: string; from: { x: number; y: number; width: number }; to: { x: number; y: number }; mark: HTMLElement; /** Its colour in the bell and in the list, and the colour of the number. */ colors: [string, string, string] };
 type Cloth = { wide: Soft; falls: Soft[]; ball: Soft; trip: Trip | null; rolling: boolean; tall: number; settled: boolean };
 
 /** It rolls to the side first, between the title and the first news, and only then drops into its place. */
@@ -277,14 +303,14 @@ function outline({ wide, falls }: Cloth, { left, width }: Place) {
   return { d, low };
 }
 
-function Panel({ align = "end", early, className, style, children, ...props }: NotificationBellPanelProps & { early: boolean }) {
-  const { buttonRef, open, count, setBall } = useNotificationBell();
+function Panel({ align = "end", early, className, classNames, style, children, ...props }: NotificationBellPanelProps & { early: boolean }) {
+  const { buttonRef, open, count, setBall, labels } = useNotificationBell();
   const calm = useReducedMotion();
   const inner = React.useRef<HTMLDivElement>(null), shape = React.useRef<SVGPathElement>(null), rim = React.useRef<SVGPathElement>(null);
   const ball = React.useRef<HTMLSpanElement>(null), skin = React.useRef<HTMLSpanElement>(null), number = React.useRef<HTMLSpanElement>(null);
   const cloth = React.useRef<Cloth | null>(null), frame = React.useRef(0);
   const [here, remove] = usePresence();
-  const [place, setPlace] = React.useState<Place>({ left: 0, width: 360, max: TALLEST, room: 360 });
+  const [place, setPlace] = React.useState<Place>({ left: 0, width: 360, max: 420, room: 360 });
   const latest = React.useRef({ here, remove, place });
 
   /** One moment of the fall. True once nothing moves any more. */
@@ -316,7 +342,7 @@ function Panel({ align = "end", early, className, style, children, ...props }: N
       const bx = mix(trip.from.x, trip.to.x, across(t)), by = Math.min(mix(trip.from.y, trip.to.y, Math.max(0, t) ** 2.2), Math.max(trip.from.y, TOP + low(bx - place.left) - size / 2 - 3));
       ball.current!.style.transform = `translate(${bx.toFixed(2)}px, ${by.toFixed(2)}px)`;
       // It turns as far as it travels: this is what makes it roll instead of slide.
-      Object.assign(skin.current!.style, { width: `${width}px`, height: `${size}px`, transform: `translate(-50%, -50%) rotate(${((bx - trip.from.x) / (BALL_SIZE / 2)) * (180 / Math.PI) * part(t, 0.04, 0.2)}deg)` });
+      Object.assign(skin.current!.style, { color: trip.colors[2], width: `${width}px`, height: `${size}px`, backgroundColor: `color-mix(in oklab, ${trip.colors[1]} ${(part(t, 0.2, 0.9) * 100).toFixed(1)}%, ${trip.colors[0]})`, transform: `translate(-50%, -50%) rotate(${((bx - trip.from.x) / (BALL_SIZE / 2)) * (180 / Math.PI) * part(t, 0.04, 0.2)}deg)` });
       number.current!.style.opacity = `${1 - part(t, 0.25, 0.6)}`;
       if (here && t > 0.992) { c.rolling = false; trip.mark.style.visibility = ""; }
     }
@@ -364,7 +390,7 @@ function Panel({ align = "end", early, className, style, children, ...props }: N
   }, [align, buttonRef, calm, early, fall, settle, wake]);
 
   // The clapper leaves the bell and becomes the dot of the first unread one, if that one is in sight.
-  const text = textOf(count), some = count > 0;
+  const text = write(labels.count, { count }), some = count > 0;
   const [shown, setShown] = React.useState(text);
   useIsoLayoutEffect(() => {
     if (here && early) return;
@@ -374,10 +400,10 @@ function Panel({ align = "end", early, className, style, children, ...props }: N
     wake();
     const mark = inner.current!.querySelector<HTMLElement>("[data-unread] i"), at = mark?.parentElement?.getBoundingClientRect(), high = at && at.top + at.height / 2 - sheet.top;
     if (!some || !mark || !at || !list || high! < list.top - sheet.top + 6 || high! > Math.min(c.tall, sheet.height) - 12) { c.trip = null; c.rolling = false; if (!here) setBall("bell"); return; }
-    const home = button.getBoundingClientRect(), bob = button.querySelector<HTMLElement>("[data-ball]")!, now = bob.parentElement!.getBoundingClientRect(); // where it hangs right now, even in mid-swing
+    const home = button.getBoundingClientRect(), bob = button.querySelector<HTMLElement>("[data-slot=notification-bell-count]")!, now = bob.parentElement!.getBoundingClientRect(); // where it hangs right now, even in mid-swing
     const from = !here ? { x: SIZE / 2, y: HANG + 31.5, width: 11 + 7 * text.length } : c.trip?.from ?? { x: now.left - home.left, y: now.top - home.top, width: bob.offsetWidth };
     if (!here && !c.trip) c.ball = soft(1);
-    c.trip = { text, from, mark, to: { x: latest.current.place.left + at.left + at.width / 2 - sheet.left, y: TOP + high! } };
+    c.trip = { text, from, mark, colors: [getComputedStyle(bob).backgroundColor, getComputedStyle(mark).backgroundColor, getComputedStyle(bob).color], to: { x: latest.current.place.left + at.left + at.width / 2 - sheet.left, y: TOP + high! } };
     c.rolling = true;
     setShown(text); setBall("list");
     mark.style.visibility = "hidden";
@@ -399,13 +425,13 @@ function Panel({ align = "end", early, className, style, children, ...props }: N
       className={cn("absolute", calm && "transition-opacity duration-150 starting:opacity-0", calm && !here && "opacity-0")}
       style={{ top: TOP, left: place.left, width: place.width }}
     >
-      <svg aria-hidden className="pointer-events-none absolute left-0 top-0 size-px overflow-visible drop-shadow-[0_12px_16px_rgb(0_0_0/.1)]"><path ref={shape} className="fill-card stroke-border" /></svg>
-      <div role="dialog" aria-label="Notifications" tabIndex={-1} data-slot="notification-bell-panel" inert={!open} className="relative text-card-foreground outline-none" {...props}>
-        <div ref={inner} className={cn("flex w-[360px] flex-col", className)} style={{ maxHeight: place.max, maxWidth: place.room, ...style }}>{children}</div>
+      <svg aria-hidden data-slot="notification-bell-shadow" className={cn("pointer-events-none absolute left-0 top-0 size-px overflow-visible drop-shadow-[0_12px_16px_rgb(0_0_0/.1)]", classNames?.shadow)}><path ref={shape} data-slot="notification-bell-frame" className={cn("fill-card stroke-border", classNames?.frame)} /></svg>
+      <div role="dialog" aria-label={labels.panel} tabIndex={-1} data-slot="notification-bell-panel" inert={!open} className="relative flex flex-col text-card-foreground outline-none" style={{ maxHeight: place.max }} {...props}>
+        <div ref={inner} className={cn("flex max-h-[420px] min-h-0 w-[360px] flex-col", className)} style={{ maxWidth: place.room, ...style }}>{children}</div>
       </div>
       <svg aria-hidden className="pointer-events-none absolute left-0 top-0 size-px overflow-visible"><path ref={rim} className="fill-foreground" /></svg>
       <span ref={ball} aria-hidden className="pointer-events-none invisible absolute size-0" style={{ left: -place.left, top: -TOP }}>
-        <span ref={skin} className="absolute grid place-items-center rounded-full bg-(--news) text-[11px] font-semibold leading-none tabular-nums text-card"><span ref={number}>{shown}</span></span>
+        <span ref={skin} className="absolute grid place-items-center rounded-full text-[11px] font-semibold leading-none tabular-nums"><span ref={number}>{shown}</span></span>
       </span>
     </div>
   );
@@ -432,24 +458,27 @@ function NotificationBellAction({ className, ...props }: React.ComponentProps<"b
 }
 
 type NotificationBellListProps = React.ComponentProps<"ul"> & {
-  /** Shown when there are no items. */
+  /** Shown when there are no items, instead of `labels.empty`. */
   empty?: React.ReactNode;
+  /** For what is around it. `scroll` is the box that scrolls, `scrollbar` its bar, `empty` the line for an empty list. */
+  classNames?: ClassNames<"scroll" | "scrollbar" | "empty">;
 };
 
 /** The news, newest first. Give each item a `key`: a new one comes out from under the bell and moves the others down. */
-function NotificationBellList({ empty = "Nothing new", className, children, ...props }: NotificationBellListProps) {
+function NotificationBellList({ empty, className, classNames, children, ...props }: NotificationBellListProps) {
   const calm = useReducedMotion();
+  const { labels } = useNotificationBell();
   const items = React.Children.toArray(children).filter(React.isValidElement);
   const smooth = { duration: calm ? 0 : 0.42, ease: [0.3, 0, 0.1, 1] as [number, number, number, number] };
   const folded = { height: 0, opacity: 0 };
   return (
-    <Scroll>
+    <Scroll classNames={classNames}>
       <ul data-slot="notification-bell-list" className={cn("px-2 pb-2", className)} {...props}>
         <AnimatePresence initial={false}>
           {items.map((item) => (
             <motion.li key={item.key} className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}>{item}</motion.li>
           ))}
-          {!items.length && <motion.li key="empty" className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}><p className="px-3 pt-3 pb-6 text-center text-[15px] text-muted-foreground">{empty}</p></motion.li>}
+          {!items.length && <motion.li key="empty" className="overflow-clip" initial={folded} animate={{ height: "auto", opacity: 1 }} exit={folded} transition={smooth}><div data-slot="notification-bell-empty" className={cn("px-3 pt-3 pb-6 text-center text-[15px] text-muted-foreground", classNames?.empty)}>{empty ?? labels.empty}</div></motion.li>}
         </AnimatePresence>
       </ul>
     </Scroll>
@@ -459,7 +488,7 @@ function NotificationBellList({ empty = "Nothing new", className, children, ...p
 const GAP = 6; // px between the scrollbar and the ends of the list
 
 /** Scrolls, and shows it: a slim bar that is there as long as there is more to see. It stretches when you go fast, and you can drag it. */
-function Scroll({ children }: { children: React.ReactNode }) {
+function Scroll({ classNames, children }: Pick<NotificationBellListProps, "classNames" | "children">) {
   const calm = useReducedMotion();
   const box = React.useRef<HTMLDivElement>(null), bar = React.useRef<HTMLSpanElement>(null), frame = React.useRef(0);
   const tail = React.useRef<Soft>(soft()), grip = React.useRef<{ y: number; top: number } | null>(null);
@@ -508,7 +537,7 @@ function Scroll({ children }: { children: React.ReactNode }) {
         }}
         onPointerUp={() => { grip.current = null; }} onPointerCancel={() => { grip.current = null; }}
       >
-        <span className="absolute inset-y-0 right-1 w-1 rounded-full bg-foreground/20 transition-[width,background-color] duration-150 group-hover/bar:w-1.5 group-hover/bar:bg-foreground/35 group-active/bar:w-1.5 group-active/bar:bg-foreground/50" />
+        <span data-slot="notification-bell-scrollbar" className={cn("absolute inset-y-0 right-1 w-1 rounded-full bg-foreground/20 transition-[width,background-color] duration-150 group-hover/bar:w-1.5 group-hover/bar:bg-foreground/35 group-active/bar:w-1.5 group-active/bar:bg-foreground/50", classNames?.scrollbar)} />
       </span>
     </div>
   );
@@ -518,10 +547,12 @@ type NotificationBellItemProps = Omit<React.ComponentProps<"button">, "title"> &
   unread?: boolean;
   /** When it happened, in your own words, such as "2 min". */
   time?: React.ReactNode;
+  classNames?: ClassNames<"dot" | "text" | "time">;
 };
 
 /** One piece of news. Its children are the text. */
-function NotificationBellItem({ unread = false, time, className, children, ...props }: NotificationBellItemProps) {
+function NotificationBellItem({ unread = false, time, className, classNames, children, ...props }: NotificationBellItemProps) {
+  const { labels } = useNotificationBell();
   return (
     <button
       type="button" data-slot="notification-bell-item" data-unread={unread || undefined}
@@ -529,10 +560,10 @@ function NotificationBellItem({ unread = false, time, className, children, ...pr
       {...props}
     >
       <span className="grid h-5 w-2 shrink-0 place-items-center">
-        <i aria-hidden className={cn("size-2 rounded-full bg-(--news) transition-transform duration-300", !unread && "scale-0")} />
+        <i aria-hidden data-slot="notification-bell-dot" className={cn("size-2 rounded-full bg-(--news) transition-transform duration-300", classNames?.dot, !unread && "scale-0")} />
       </span>
-      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{unread && <span className="sr-only">Unread: </span>}{children}</span>
-      {time && <span className="shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums">{time}</span>}
+      <span data-slot="notification-bell-text" className={cn("min-w-0 flex-1 [overflow-wrap:anywhere]", classNames?.text)}>{unread && <span className="sr-only">{labels.unread} </span>}{children}</span>
+      {time && <span data-slot="notification-bell-time" className={cn("shrink-0 text-[13px] leading-5 text-muted-foreground tabular-nums", classNames?.time)}>{time}</span>}
     </button>
   );
 }
@@ -544,4 +575,5 @@ const NotificationBell = Object.assign(NotificationBellRoot, {
 
 export {
   NotificationBell, NotificationBellButton, NotificationBellPanel, NotificationBellHeader, NotificationBellTitle, NotificationBellAction, NotificationBellList, NotificationBellItem,
+  type NotificationBellLabels,
 };

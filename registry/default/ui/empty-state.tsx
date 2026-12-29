@@ -9,6 +9,8 @@ import { draw, makeScout, step, tell, touches, type Look, type Room, type Scout 
 
 /** The slot name of the button that the character points at. */
 const ACTION = "empty-state-action";
+/** The button it points at. Your own button, or a link, works too. */
+const buttonIn = (floor: Element) => floor.querySelector<HTMLElement>(`[data-slot=${ACTION}]`) ?? floor.querySelector<HTMLElement>("button, a");
 
 /**
  * For a page with nothing on it yet. A ball of wool looks around, finds nothing, and points at your button with its loose end.
@@ -37,7 +39,7 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
   const mouse = React.useRef<{ x: number; y: number } | null>(null);
 
   const measure = (width: number, height: number) => {
-    const floor = canvas.current!.parentElement!, button = floor.querySelector<HTMLElement>(`[data-slot=${ACTION}]`) ?? floor.querySelector<HTMLElement>("button, a");
+    const floor = canvas.current!.parentElement!, button = buttonIn(floor);
     const css = getComputedStyle(canvas.current!);
     look.current = { color: css.color, line: css.caretColor }; // the caret colour is only a way to read a second one
     const box = canvas.current!.getBoundingClientRect(), b = button?.getBoundingClientRect();
@@ -74,7 +76,7 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
   }, [here, remove, calm, where]);
 
   const say = (what: "day" | "cheer" | "hide") => { if (scout.current && !calm) tell(scout.current, what, where); };
-  const onAction = (e: React.SyntheticEvent) => !!(e.target as Element).closest(`[data-slot=${ACTION}]`);
+  const onAction = (e: React.SyntheticEvent) => !!buttonIn(e.currentTarget)?.contains(e.target as Node);
   return (
     <div
       data-slot="empty-state-floor"

@@ -4,6 +4,7 @@ import * as React from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 /* ---------- dates: plain day numbers, so time zones can't move a day ---------- */
 
@@ -32,6 +33,36 @@ const localToday = () => { const now = new Date(); return dateOf(Date.UTC(now.ge
 
 /* ---------- the picker ---------- */
 
+/** What it writes by itself. Pass your own to `labels`, all or a few. */
+type DatePickerLabels = {
+  /** Read out for the arrows. */
+  previous: string;
+  next: string;
+  /** Shown until something is picked. */
+  placeholder: string;
+  /** Both ends of a range, already written out. */
+  range: Label<{ from: string; to: string }>;
+  days: Label<{ days: number }>;
+};
+const LABELS: DatePickerLabels = {
+  previous: "Previous month", next: "Next month", placeholder: "Pick a date", range: "{from} – {to}",
+  days: ({ days }) => `${days} ${days === 1 ? "day" : "days"}`,
+};
+
+/** `Intl.DateTimeFormat` options, such as `{ dateStyle: "medium" }`, or a function that gets a date, such as "2026-12-29". */
+type DateFormat<T = string> = Intl.DateTimeFormatOptions | ((date: string) => T);
+function writer<T>(locale: string, format: DateFormat<T>) {
+  if (typeof format === "function") return (day: number) => format(dateOf(day));
+  const print = new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" });
+  return (day: number) => print.format(day * DAY);
+}
+/** Writes a month and its year in the order of the locale, with your own name for the month if there is one. */
+function monthWriter(locale: string, names: "long" | "short" | string[]) {
+  const print = new Intl.DateTimeFormat(locale, { month: typeof names === "string" ? names : "long", year: "numeric", timeZone: "UTC" });
+  return (day: number) => typeof names === "string" ? print.format(day * DAY)
+    : print.formatToParts(day * DAY).map(({ type, value }) => (type === "month" ? names[mod(monthOf(day), 12)] ?? value : value)).join("");
+}
+
 /** What is picked, or being picked. `from` is the end that is held, so while someone stretches it `to` can be earlier. */
 type Span = { from: number; to: number };
 
@@ -56,6 +87,12 @@ type DatePickerContextValue = {
   today: number | null;
   weekStart: number;
   locale: string;
+  /** Seven, starting with `weekStart`. */
+  weekdays: string[];
+  /** The month a day is in, and the day itself, in words. */
+  sayMonth: (day: number) => string;
+  sayDay: (day: number) => string;
+  labels: DatePickerLabels;
 };
 const DatePickerContext = React.createContext<DatePickerContextValue | null>(null);
 
@@ -77,7 +114,15 @@ type DatePickerProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   defaultMonth?: string;
   /** 0 for Sunday, 1 for Monday. */
   weekStart?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** Writes every date and weekday, such as "fr-FR". */
   locale?: string;
+  /** How the weekdays are written, or seven names of your own, starting with Sunday. */
+  weekdayNames?: "narrow" | "short" | "long" | string[];
+  /** How the months are written, or twelve names of your own, starting with January. */
+  monthNames?: "long" | "short" | string[];
+  /** How a day is read out. In full by default, such as "Tuesday, December 29, 2026". */
+  dayFormat?: DateFormat;
+  labels?: Partial<DatePickerLabels>;
   /** Sends the date along with a form. For a range, the names end in `-from` and `-to`. */
   name?: string;
 } & ({
@@ -97,6 +142,7 @@ type DatePickerProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   maxDays?: number;
 });
 
+const FULL: Intl.DateTimeFormatOptions = { dateStyle: "full" };
 const read = (value: string | DateRange | null | undefined): Span | null =>
   !value ? null : typeof value === "string" ? { from: dayOf(value), to: dayOf(value) } : { from: dayOf(value.from), to: dayOf(value.to) };
 
@@ -105,7 +151,7 @@ const read = (value: string | DateRange | null | undefined): Span | null =>
  * Its colour is one CSS variable: `className="[--dates:var(--primary)]"`.
  */
 function DatePickerRoot({
-  mode = "single", value, defaultValue, onValueChange, min, max, disabled, maxDays, today: todayDate, defaultMonth, weekStart = 1, locale = "en-US", name, className, children, ...props
+  mode = "single", value, defaultValue, onValueChange, min, max, disabled, maxDays, today: todayDate, defaultMonth, weekStart = 1, locale = "en-US", weekdayNames = "narrow", monthNames = "long", dayFormat = FULL, labels, name, className, children, ...props
 }: DatePickerProps) {
   const range = mode === "range";
   const now = React.useSyncExternalStore(never, localToday, () => ""); // the server can't know what day it is for a visitor
@@ -129,10 +175,17 @@ function DatePickerRoot({
     if (from !== undefined && to !== undefined && view !== monthOf(from) && view !== monthOf(to)) setMoved(monthOf(from));
   }
 
+  const weekdays = React.useMemo(() => Array.from({ length: 7 }, (_, i) => {
+    const day = (weekStart + i) % 7;
+    return typeof weekdayNames === "string" ? writer<string>(locale, { weekday: weekdayNames })(3 + day) : weekdayNames[day] ?? ""; // day 3 was a Sunday
+  }), [locale, weekStart, weekdayNames]);
+  const sayMonth = React.useMemo(() => monthWriter(locale, monthNames), [locale, monthNames]);
+  const sayDay = React.useMemo(() => writer(locale, dayFormat), [locale, dayFormat]);
+
   const context = React.useMemo<DatePickerContextValue>(() => {
     const isTaken = (day: number) => !!disabled?.(dateOf(day)), isOff = (day: number) => day < bounds[0] || day > bounds[1] || isTaken(day);
     return {
-      range, view, setView: setMoved, slide, bounds, isOff, isTaken, today, weekStart, locale,
+      range, view, setView: setMoved, slide, bounds, isOff, isTaken, today, weekStart, locale, weekdays, sayMonth, sayDay, labels: withLabels(LABELS, labels),
       span: pending ?? (from === undefined || to === undefined ? null : { from, to }),
       choosing: pending !== null, choose: setPending,
       reach: (start, end) => {
@@ -149,7 +202,7 @@ function DatePickerRoot({
         (onValueChange as ((value: string | DateRange) => void) | undefined)?.(range ? dates : dates.from);
       },
     };
-  }, [range, view, slide, bounds, disabled, today, weekStart, locale, pending, from, to, maxDays, onValueChange, setMoved, setPending, setOwn]);
+  }, [range, view, slide, bounds, disabled, today, weekStart, locale, weekdays, sayMonth, sayDay, labels, pending, from, to, maxDays, onValueChange, setMoved, setPending, setOwn]);
   return (
     <DatePickerContext.Provider value={context}>
       <div
@@ -172,31 +225,34 @@ function DatePickerHeader({ className, ...props }: React.ComponentProps<"div">) 
 }
 
 /** The name of the month. It moves along when the months slide. */
-function DatePickerTitle({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { view, slide, locale } = useDatePicker();
+function DatePickerTitle({ format, className, ...props }: Omit<React.ComponentProps<"div">, "children"> & {
+  /** `Intl.DateTimeFormat` options, or a function that gets the first day of the month, such as "2026-12-01". */
+  format?: DateFormat<React.ReactNode>;
+}) {
+  const { view, slide, locale, sayMonth } = useDatePicker();
   const near = useNear(slide, view);
-  const names = React.useMemo(() => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
+  const say = format ? writer(locale, format) : sayMonth;
   return (
     <div data-slot="date-picker-title" className={cn("relative mr-auto h-11 min-w-0 flex-1 pl-2 text-[19px] font-semibold leading-[44px] tracking-tight", className)} {...props}>
       {view !== null && [near - 1, near, near + 1].map((month) => (
-        <TitleName key={month} month={month} slide={slide} shown={month === view}>{names.format(firstOf(month) * DAY)}</TitleName>
+        <TitleName key={month} month={month} slide={slide} shown={month === view}>{say(firstOf(month))}</TitleName>
       ))}
     </div>
   );
 }
 function TitleName({ month, slide, shown, children }: { month: number; slide: MotionValue<number>; shown: boolean; children: React.ReactNode }) {
   const x = useTransform(slide, (at) => (month - at) * 56), opacity = useTransform(slide, (at) => clamp(1 - Math.abs(month - at) * 2.1, 0, 1));
-  return <motion.span aria-hidden={!shown} style={{ x, opacity }} className="absolute whitespace-nowrap capitalize">{children}</motion.span>;
+  return <motion.span aria-hidden={!shown} style={{ x, opacity }} className="absolute inset-x-0 whitespace-nowrap p-[inherit] capitalize">{children}</motion.span>;
 }
 
 type ArrowProps = React.ComponentProps<"button">;
 /** Goes one month back. Hold it to keep going. */
-const DatePickerPrevious = (props: ArrowProps) => <Arrow by={-1} data-slot="date-picker-previous" aria-label="Previous month" {...props} />;
+const DatePickerPrevious = (props: ArrowProps) => <Arrow by={-1} data-slot="date-picker-previous" {...props} />;
 /** Goes one month ahead. Hold it to keep going. */
-const DatePickerNext = (props: ArrowProps) => <Arrow by={1} data-slot="date-picker-next" aria-label="Next month" {...props} />;
+const DatePickerNext = (props: ArrowProps) => <Arrow by={1} data-slot="date-picker-next" {...props} />;
 
 function Arrow({ by, className, children, onClick, ...props }: ArrowProps & { by: 1 | -1 }) {
-  const { view, setView, bounds } = useDatePicker();
+  const { view, setView, bounds, labels } = useDatePicker();
   const timer = React.useRef(0), ran = React.useRef(false);
   const go = () => {
     if (view === null) return false;
@@ -212,7 +268,7 @@ function Arrow({ by, className, children, onClick, ...props }: ArrowProps & { by
   const end = view === null || firstOf(view + by) > bounds[1] || firstOf(view + by + 1) - 1 < bounds[0];
   return (
     <button
-      type="button" aria-disabled={end}
+      type="button" aria-label={by < 0 ? labels.previous : labels.next} aria-disabled={end}
       className={cn("grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-muted-foreground outline-none transition-[color,opacity] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-disabled:cursor-default aria-disabled:opacity-30", className)}
       {...props}
       onPointerDown={(e) => {
@@ -411,8 +467,12 @@ const EDGE = 16; // px from the side where a pulled elastic turns the page
 type Grip = { kind: "slide" | "pull"; x: number; y: number; at: number; from: number; moved: boolean; last: { x: number; time: number }; speed: number };
 
 /** The days. Swipe to slide the months, and drag from one day to another to pick a range. */
-function DatePickerMonths({ className, onKeyDown, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { range, span, choosing, choose, commit, view, setView, slide, bounds, isOff, isTaken, reach, today, weekStart, locale } = useDatePicker();
+type DatePickerMonthsProps = Omit<React.ComponentProps<"div">, "children"> & {
+  /** For what is inside. `band` is the elastic, `picked` the dots at its ends, `today` the small mark under today. */
+  classNames?: ClassNames<"weekdays" | "weekday" | "day" | "band" | "picked" | "today">;
+};
+function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePickerMonthsProps) {
+  const { range, span, choosing, choose, commit, view, setView, slide, bounds, isOff, isTaken, reach, today, weekStart, weekdays, sayMonth, sayDay } = useDatePicker();
   const box = React.useRef<HTMLDivElement>(null);
   const grip = React.useRef<Grip | null>(null);
   const handRef = React.useRef(false), dragged = React.useRef(false);
@@ -609,15 +669,9 @@ function DatePickerMonths({ className, onKeyDown, ...props }: Omit<React.Compone
     if (choosing && span) choose({ from: span.from, to: reach(span.from, day) });
   };
 
-  const weekdays = React.useMemo(() => {
-    const name = new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" });
-    return Array.from({ length: 7 }, (_, i) => name.format((3 + weekStart + i + 7) * DAY)); // day 3 was a Sunday
-  }, [locale, weekStart]);
-  const long = React.useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }), [locale]);
-  const title = React.useMemo(() => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
   return (
     <div data-slot="date-picker-months" className={cn("relative", className)} onKeyDown={keys} {...props}>
-      <div aria-hidden className="grid grid-cols-7 pb-1 text-center text-[13px] leading-6 text-muted-foreground">{weekdays.map((day, i) => <span key={i}>{day}</span>)}</div>
+      <div aria-hidden data-slot="date-picker-weekdays" className={cn("grid grid-cols-7 pb-1 text-center text-[13px] leading-6 text-muted-foreground", classNames?.weekdays)}>{weekdays.map((day, i) => <span key={i} data-slot="date-picker-weekday" className={cn("truncate", classNames?.weekday)}>{day}</span>)}</div>
       <div
         className={cn("touch-pan-y overflow-clip", held && "cursor-grabbing")}
         style={{ height: HEIGHT, marginInline: -GAP, paddingInline: GAP, maskImage: `linear-gradient(to right, transparent, #000 ${GAP}px, #000 calc(100% - ${GAP}px), transparent)` }}
@@ -631,21 +685,21 @@ function DatePickerMonths({ className, onKeyDown, ...props }: Omit<React.Compone
         <div ref={box} className="relative h-full">{months.map((at) => (
           <Month
             key={at} at={at} sheet={sheetOf(stand?.at === at ? stand.month : at, weekStart)} front={at === view} width={width} slide={slide} elastic={elastic} drop={drop}
-            range={range} span={span} today={today} stop={stop} isOff={isOff} isTaken={isTaken} label={title} long={long}
+            range={range} span={span} today={today} stop={stop} isOff={isOff} isTaken={isTaken} sayMonth={sayMonth} sayDay={sayDay} classNames={classNames}
           />
         ))}</div>
       </div>
-      <span role="status" className="sr-only">{view !== null && title.format(firstOf(view) * DAY)}</span>
+      <span role="status" className="sr-only">{view !== null && sayMonth(firstOf(view))}</span>
     </div>
   );
 }
 
 type MonthProps = {
   at: number; sheet: Sheet; front: boolean; width: number; slide: MotionValue<number>; elastic: Elastic; drop: Drop; range: boolean; span: Span | null;
-  today: number | null; stop: number; isOff: (day: number) => boolean; isTaken: (day: number) => boolean; label: Intl.DateTimeFormat; long: Intl.DateTimeFormat;
+  today: number | null; stop: number; isOff: (day: number) => boolean; isTaken: (day: number) => boolean; sayMonth: (day: number) => string; sayDay: (day: number) => string; classNames: DatePickerMonthsProps["classNames"];
 };
 /** One month. Its numbers are drawn twice: the second copy only shows through the beads. */
-function Month({ at, sheet, front, width, slide, elastic, drop, range, span, today, stop, isOff, isTaken, label, long }: MonthProps) {
+function Month({ at, sheet, front, width, slide, elastic, drop, range, span, today, stop, isOff, isTaken, sayMonth, sayDay, classNames }: MonthProps) {
   const x = useTransform(slide, (now) => `calc(${(at - now) * 100}% + ${(at - now) * GAP * 2}px)`);
   const cell = width / 7, { held, pulled, rest, size, old } = elastic;
   const shape = useTransform(() => {
@@ -659,20 +713,20 @@ function Month({ at, sheet, front, width, slide, elastic, drop, range, span, tod
   const low = span ? Math.min(span.from, span.to) : 0, high = span ? Math.max(span.from, span.to) : -1;
   const days = Array.from({ length: sheet.last - sheet.first + 1 }, (_, i) => sheet.first + i);
   const spot = (day: number): React.CSSProperties => ({ left: `${(mod(day - sheet.start, 7) / 7) * 100}%`, top: sheet.top + Math.floor((day - sheet.start) / 7) * sheet.pitch, height: sheet.pitch });
-  const number = "absolute grid w-[14.2857%] place-items-center text-[15px] font-medium tabular-nums";
+  const number = cn("absolute grid w-[14.2857%] place-items-center text-[15px] font-medium tabular-nums", classNames?.day);
   const weeks = Array.from({ length: sheet.rows }, (_, row) => days.filter((day) => Math.floor((day - sheet.start) / 7) === row));
   return (
     <motion.div data-month={sheet.month} inert={!front} style={{ x }} className="absolute inset-0">
-      {width > 0 && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible"><motion.path d={line} className="fill-(--dates) opacity-15 dark:opacity-25" /></svg>}
-      <div role="grid" aria-label={label.format(sheet.first * DAY)} aria-multiselectable={range || undefined}>
+      {width > 0 && <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible"><motion.path d={line} data-slot="date-picker-band" className={cn("fill-(--dates) opacity-15 dark:opacity-25", classNames?.band)} /></svg>}
+      <div role="grid" aria-label={sayMonth(sheet.first)} aria-multiselectable={range || undefined}>
         {weeks.map((week) => (
           <div key={week[0]} role="row">
             {week.map((day) => {
               const off = isOff(day), inside = day >= low && day <= high, end = day === low || day === high;
               return (
-                <div key={day} role="gridcell" aria-selected={inside} className={number} style={spot(day)}>
+                <div key={day} role="gridcell" data-slot="date-picker-day" aria-selected={inside} className={number} style={spot(day)}>
                   <button
-                    type="button" data-day={day} tabIndex={day === stop ? 0 : -1} aria-disabled={off || undefined} aria-label={long.format(day * DAY)} aria-current={day === today ? "date" : undefined}
+                    type="button" data-day={day} tabIndex={day === stop ? 0 : -1} aria-disabled={off || undefined} aria-label={sayDay(day)} aria-current={day === today ? "date" : undefined}
                     className={cn(
                       "group relative grid size-full cursor-pointer place-items-center outline-none aria-disabled:cursor-default aria-disabled:text-muted-foreground/45",
                       off && isTaken(day) && "line-through",
@@ -683,7 +737,7 @@ function Month({ at, sheet, front, width, slide, elastic, drop, range, span, tod
                   >
                     <i aria-hidden className={cn("absolute size-10 max-w-full rounded-full transition-[background-color,box-shadow] group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50", !off && !(inside && end) && "group-hover:bg-foreground/6")} />
                     <span className="relative">{day - sheet.first + 1}</span>
-                    {day === today && <Today className="bg-(--dates)" />}
+                    {day === today && <Today className={cn("bg-(--dates)", classNames?.today)} />}
                   </button>
                 </div>
               );
@@ -692,14 +746,14 @@ function Month({ at, sheet, front, width, slide, elastic, drop, range, span, tod
         ))}
       </div>
       {width > 0 && (
-        <motion.div aria-hidden style={{ clipPath: beads }} className="pointer-events-none absolute inset-0 bg-(--dates) text-card">
-          {days.map((day) => <span key={day} className={number} style={spot(day)}>{day - sheet.first + 1}{day === today && <Today className="bg-current" />}</span>)}
+        <motion.div aria-hidden data-slot="date-picker-picked" style={{ clipPath: beads }} className={cn("pointer-events-none absolute inset-0 bg-(--dates) text-card", classNames?.picked)}>
+          {days.map((day) => <span key={day} className={number} style={spot(day)}>{day - sheet.first + 1}{day === today && <Today className={cn(classNames?.today, "bg-current")} />}</span>)}
         </motion.div>
       )}
     </motion.div>
   );
 }
-const Today = ({ className }: { className?: string }) => <i aria-hidden className={cn("absolute left-1/2 top-[calc(50%+10px)] size-1 -translate-x-1/2 rounded-full", className)} />;
+const Today = ({ className }: { className?: string }) => <i aria-hidden data-slot="date-picker-today" className={cn("absolute left-1/2 top-[calc(50%+10px)] size-1 -translate-x-1/2 rounded-full", className)} />;
 
 /* ---------- words ---------- */
 
@@ -709,27 +763,26 @@ function DatePickerFooter({ className, ...props }: React.ComponentProps<"div">) 
 }
 
 type DatePickerValueProps = React.ComponentProps<"span"> & {
-  /** Any `Intl.DateTimeFormat` options, such as `{ dateStyle: "medium" }`. */
-  format?: Intl.DateTimeFormatOptions;
+  /** `Intl.DateTimeFormat` options, such as `{ dateStyle: "medium" }`, or a function that gets a date, such as "2026-12-29". */
+  format?: DateFormat;
 };
 /** The picked dates in words. Its children show until something is picked. */
-function DatePickerValue({ format, className, children = "Pick a date", ...props }: DatePickerValueProps) {
-  const { span, range, locale } = useDatePicker();
-  const print = new Intl.DateTimeFormat(locale, { ...(format ?? { month: "short", day: "numeric" }), timeZone: "UTC" });
-  const low = span && print.format(Math.min(span.from, span.to) * DAY), high = span && print.format(Math.max(span.from, span.to) * DAY);
+function DatePickerValue({ format = { month: "short", day: "numeric" }, className, children, ...props }: DatePickerValueProps) {
+  const { span, range, locale, labels } = useDatePicker(), say = writer(locale, format);
+  const low = span && say(Math.min(span.from, span.to)), high = span && say(Math.max(span.from, span.to));
   return (
     <span data-slot="date-picker-value" className={cn("font-medium tabular-nums", !span && "font-normal text-muted-foreground", className)} {...props}>
-      {!span ? children : range && low !== high ? `${low} – ${high}` : low}
+      {!low || !high ? children ?? labels.placeholder : range && low !== high ? write(labels.range, { from: low, to: high }) : low}
     </span>
   );
 }
 
 /** How many days the range has. Its children can write it another way, such as `{(days) => `${days - 1} nights`}`. */
 function DatePickerLength({ className, children, ...props }: Omit<React.ComponentProps<"span">, "children"> & { children?: (days: number) => React.ReactNode }) {
-  const { span } = useDatePicker();
+  const { span, labels } = useDatePicker();
   if (!span) return null;
   const days = Math.abs(span.to - span.from) + 1;
-  return <span data-slot="date-picker-length" className={cn("tabular-nums text-muted-foreground", className)} {...props}>{children ? children(days) : `${days} ${days === 1 ? "day" : "days"}`}</span>;
+  return <span data-slot="date-picker-length" className={cn("tabular-nums text-muted-foreground", className)} {...props}>{children ? children(days) : write(labels.days, { days })}</span>;
 }
 
 const DatePicker = Object.assign(DatePickerRoot, {
@@ -739,5 +792,5 @@ const DatePicker = Object.assign(DatePickerRoot, {
 
 export {
   DatePicker, DatePickerHeader, DatePickerTitle, DatePickerPrevious, DatePickerNext, DatePickerMonths, DatePickerFooter, DatePickerValue, DatePickerLength,
-  type DateRange,
+  type DateRange, type DatePickerLabels,
 };

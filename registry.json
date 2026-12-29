@@ -614,6 +614,10 @@
         {
           "path": "registry/default/ui/date-picker.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -641,6 +645,10 @@
         {
           "path": "registry/default/ui/notification-bell.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -707,6 +715,10 @@
         {
           "path": "registry/default/ui/invite-boat.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         },
         {
           "path": "registry/default/lib/invite-boat.ts",

@@ -4,30 +4,43 @@ import * as React from "react";
 import { animate, motion, usePresence, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 import { useCanvas } from "@/registry/default/hooks/use-canvas";
 import { draw, greet, makeBoat, MOST, muster, step, stir, whoIsAt, type Boat, type Look, type Passenger, type Teammate } from "@/registry/default/lib/invite-boat";
 
-/** Everything it can say by itself. Pass your own to `words`, all or a few. */
-const WORDS = {
-  joined: "Joined",
-  invited: "Invited",
-  remove: "Remove",
-  people: (people: number) => (people === 1 ? "1 person" : `${people.toLocaleString("en-US")} people`),
-  seats: (taken: number, seats: number) => `${taken.toLocaleString("en-US")} of ${seats.toLocaleString("en-US")} seats`,
-  empty: "Type an email first.",
-  invalid: (text: string) => `“${text}” doesn’t look like an email.`,
-  aboard: (name: string) => `${name} is already in the boat.`,
-  room: (left: number) => (left === 1 ? "There is only 1 seat left." : `There are only ${left} seats left.`),
-  full: "Every seat is taken.",
-  failed: "That didn’t work. Try again.",
+/** What it writes by itself. Pass your own to `labels`, all or a few. */
+type InviteBoatLabels = {
+  joined: string;
+  invited: string;
+  remove: string;
+  /** On the field, and read out for it. */
+  input: string;
+  button: string;
+  people: Label<{ people: number }>;
+  seats: Label<{ taken: number; total: number }>;
+  empty: string;
+  invalid: Label<{ text: string }>;
+  aboard: Label<{ name: string }>;
+  /** More emails than seats. */
+  room: Label<{ left: number }>;
+  full: string;
+  failed: string;
+  /** Read out after the last people, when there are very many. */
+  more: Label<{ people: number }>;
 };
-type Words = typeof WORDS;
+const LABELS: InviteBoatLabels = {
+  joined: "Joined", invited: "Invited", remove: "Remove", input: "Email addresses", button: "Invite",
+  people: ({ people }) => (people === 1 ? "1 person" : `${people.toLocaleString("en-US")} people`), seats: "{taken} of {total} seats", more: "+{people}",
+  empty: "Type an email first.", invalid: "“{text}” doesn’t look like an email.", aboard: "{name} is already in the boat.",
+  room: ({ left }) => (left === 1 ? "There is only 1 seat left." : `There are only ${left} seats left.`),
+  full: "Every seat is taken.", failed: "That didn’t work. Try again.",
+};
 
 /** Who the tooltip is about: one person, or a group of `people`. */
 type InviteBoatTip = { person?: Teammate; people: number };
 
 type InviteBoatContextValue = {
-  people: Teammate[]; seats: number | undefined; left: number; words: Words;
+  people: Teammate[]; seats: number | undefined; left: number; labels: InviteBoatLabels; /** Writes a number. */ count: (value: number) => string;
   text: string; setText: (text: string) => void; error: string | null; sending: boolean; submit: () => void;
   onRemove: ((person: Teammate) => void) | undefined;
   noteId: string; inputRef: React.RefObject<HTMLInputElement | null>;
@@ -53,7 +66,9 @@ type InviteBoatProps = React.ComponentProps<"div"> & {
   onInvite: (emails: string[]) => void | Promise<void>;
   /** Adds a remove button to the tooltip. Take the person out of `people`. */
   onRemove?: (person: Teammate) => void;
-  words?: Partial<Words>;
+  labels?: Partial<InviteBoatLabels>;
+  /** Writes the numbers in the labels, such as "fr-FR". */
+  locale?: string;
 };
 
 /**
@@ -61,7 +76,7 @@ type InviteBoatProps = React.ComponentProps<"div"> & {
  * They sleep until they join. Its colours are two CSS variables: `--crew` for people and `--sea` for the water.
  * Inside an `AnimatePresence`, the boat sails off before the next step takes its place.
  */
-function InviteBoatRoot({ people, seats, onInvite, onRemove, words, className, ...props }: InviteBoatProps) {
+function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "en-US", className, ...props }: InviteBoatProps) {
   const [text, setText] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [sending, setSending] = React.useState(false);
@@ -70,22 +85,22 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, words, className, .
   if (boatRef.current === null) boatRef.current = makeBoat();
   const bubbleRef = React.useRef<HTMLDivElement>(null), inputRef = React.useRef<HTMLInputElement>(null);
   const noteId = React.useId();
-  const say = { ...WORDS, ...words }, left = seats === undefined ? Infinity : Math.max(0, seats - people.length);
+  const say = withLabels(LABELS, labels), count = (value: number) => value.toLocaleString(locale), left = seats === undefined ? Infinity : Math.max(0, seats - people.length);
 
   const submit = async () => {
     if (sending) return;
     const refuse = (why: string) => { setError(why); inputRef.current?.focus({ preventScroll: true }); };
     if (!left) return refuse(say.full);
     const { emails, wrong } = readEmails(text);
-    if (wrong) return refuse(say.invalid(wrong));
+    if (wrong) return refuse(write(say.invalid, { text: wrong }));
     if (!emails.length) return refuse(say.empty);
     const fresh = emails.filter((email) => !people.some((one) => one.email.toLowerCase() === email.toLowerCase()));
     if (!fresh.length) {
       const known = people.find((one) => one.email.toLowerCase() === emails[0].toLowerCase())!;
       greet(boatRef.current, known.email);
-      return refuse(say.aboard(known.name ?? known.email));
+      return refuse(write(say.aboard, { name: known.name ?? known.email }));
     }
-    if (fresh.length > left) return refuse(say.room(left));
+    if (fresh.length > left) return refuse(write(say.room, { left }, count));
     setError(null); setSending(true);
     try {
       await onInvite(fresh);
@@ -99,7 +114,7 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, words, className, .
   const person = typeof open?.about === "string" ? people.find((one) => one.email === open.about) : undefined;
   const tip = !open || (typeof open.about === "string" && !person) ? null : { person, people: person ? 1 : Number(open.about), pinned: open.pinned };
   const context: InviteBoatContextValue = {
-    people, seats, left, words: say, text, error, sending, submit, onRemove, noteId, inputRef, boatRef, bubbleRef, tip, setTip,
+    people, seats, left, labels: say, count, text, error, sending, submit, onRemove, noteId, inputRef, boatRef, bubbleRef, tip, setTip,
     setText: (next) => { setText(next); setError(null); },
   };
   return (
@@ -137,10 +152,10 @@ function InviteBoatTitle({ className, ...props }: React.ComponentProps<"h2">) {
 
 /** How many seats are taken, or how many people there are when `seats` isn't set. */
 function InviteBoatCount({ className, children, ...props }: React.ComponentProps<"p">) {
-  const { people, seats, words } = useInviteBoat();
+  const { people, seats, labels, count } = useInviteBoat();
   return (
     <p role="status" data-slot="invite-boat-count" className={cn("shrink-0 text-[15px] leading-7 text-muted-foreground tabular-nums @max-[340px]:text-sm", className)} {...props}>
-      {children ?? (seats === undefined ? words.people(people.length) : words.seats(people.length, seats))}
+      {children ?? (seats === undefined ? write(labels.people, { people: people.length }, count) : write(labels.seats, { taken: people.length, total: seats }, count))}
     </p>
   );
 }
@@ -159,7 +174,7 @@ function InviteBoatForm({ className, onSubmit, ...props }: React.ComponentProps<
 
 /** Takes one email, or a whole list pasted from anywhere. */
 function InviteBoatInput({ className, onChange, onPaste, ref, ...props }: Omit<React.ComponentProps<"input">, "value">) {
-  const { text, setText, inputRef, error, noteId, sending, left } = useInviteBoat();
+  const { text, setText, inputRef, error, noteId, sending, left, labels } = useInviteBoat();
   const both = React.useCallback((el: HTMLInputElement | null) => {
     inputRef.current = el;
     if (typeof ref === "function") return ref(el);
@@ -168,7 +183,7 @@ function InviteBoatInput({ className, onChange, onPaste, ref, ...props }: Omit<R
   return (
     <input
       ref={both} type="text" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-      aria-label="Email addresses" placeholder="Email addresses" aria-invalid={error !== null} aria-describedby={noteId} readOnly={sending || !left}
+      aria-label={labels.input} placeholder={labels.input} aria-invalid={error !== null} aria-describedby={noteId} readOnly={sending || !left}
       data-slot="invite-boat-input" value={text}
       onChange={(e) => { setText(e.target.value); onChange?.(e); }}
       onPaste={(e) => {
@@ -187,8 +202,8 @@ function InviteBoatInput({ className, onChange, onPaste, ref, ...props }: Omit<R
 }
 
 /** The submit button. A light passes over it while the invites are being sent. */
-function InviteBoatButton({ className, children = "Invite", ...props }: React.ComponentProps<"button">) {
-  const { sending, left } = useInviteBoat();
+function InviteBoatButton({ className, children, ...props }: React.ComponentProps<"button">) {
+  const { sending, left, labels } = useInviteBoat();
   const calm = useReducedMotion();
   return (
     <button
@@ -196,7 +211,7 @@ function InviteBoatButton({ className, children = "Invite", ...props }: React.Co
       className={cn("relative h-full shrink-0 cursor-pointer overflow-hidden rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", sending && calm && "opacity-60", className)}
       {...props}
     >
-      {children}
+      {children ?? labels.button}
       {sending && !calm && (
         <motion.span
           aria-hidden className="absolute inset-y-0 left-0 w-full bg-linear-to-r from-transparent via-primary-foreground/45 to-transparent"
@@ -208,14 +223,14 @@ function InviteBoatButton({ className, children = "Invite", ...props }: React.Co
 }
 
 /** The line under the form. Shows its children, then an error, or `full` once every seat is taken, in the same place. */
-function InviteBoatNote({ full, className, children, ...props }: React.ComponentProps<"div"> & { full?: React.ReactNode }) {
-  const { error, left, noteId, words } = useInviteBoat();
+function InviteBoatNote({ full, className, classNames, children, ...props }: React.ComponentProps<"div"> & { full?: React.ReactNode; classNames?: ClassNames<"error"> }) {
+  const { error, left, noteId, labels } = useInviteBoat();
   const key = !left ? "full" : error ? "error" : "idle";
   const [first] = React.useState(key); // what is there from the start doesn't fade in
   return (
     <div role="status" data-slot="invite-boat-note" className={cn("relative z-10 mx-6 mt-2 @max-[340px]:mx-5 min-h-6 text-[15px] leading-6 text-muted-foreground", className)} {...props}>
-      <motion.div id={noteId} key={key} initial={key === first ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className={cn("wrap-anywhere", key === "error" && "text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))]")}>
-        {key === "full" ? (full ?? words.full) : key === "error" ? error : children}
+      <motion.div id={noteId} key={key} data-slot={`invite-boat-${key}`} initial={key === first ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className={cn("wrap-anywhere", key === "error" && cn("text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))]", classNames?.error))}>
+        {key === "full" ? (full ?? labels.full) : key === "error" ? error : children}
       </motion.div>
     </div>
   );
@@ -223,7 +238,7 @@ function InviteBoatNote({ full, className, children, ...props }: React.Component
 
 /** The boat on the water. Put the tooltip inside. Give it a height with `className`. */
 function InviteBoatWater({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { people, seats, boatRef, bubbleRef, tip, setTip, words } = useInviteBoat();
+  const { people, seats, boatRef, bubbleRef, tip, setTip, labels, count } = useInviteBoat();
   const canvas = React.useRef<HTMLCanvasElement>(null), list = React.useRef<HTMLUListElement>(null);
   const look = React.useRef<Look | null>(null), finish = React.useRef<(() => void) | null>(null);
   const calm = !!useReducedMotion();
@@ -321,11 +336,11 @@ function InviteBoatWater({ className, children, ...props }: React.ComponentProps
               onFocus={() => { const { crew } = boatRef.current; const p = crew.find((c) => c.who?.email === one.email && c.stage !== "ashore" && c.stage !== "away") ?? crew.find((c) => !c.who); if (p) { pick(p, true, one.email); boatRef.current.focused = p; } }}
               onBlur={() => { boatRef.current.focused = null; }}
             >
-              {one.name ?? one.email}, {one.joined ? words.joined : words.invited}
+              {one.name ?? one.email}, {one.joined ? labels.joined : labels.invited}
             </button>
           </li>
         ))}
-        {people.length > listed.length && <li>+{(people.length - listed.length).toLocaleString("en-US")}</li>}
+        {people.length > listed.length && <li>{write(labels.more, { people: people.length - listed.length }, count)}</li>}
       </ul>
       {children}
     </div>
@@ -333,8 +348,11 @@ function InviteBoatWater({ className, children, ...props }: React.ComponentProps
 }
 
 /** Says who is under the pointer. A click keeps it open, to remove them. Pass a function as its child to write your own. */
-function InviteBoatTooltip({ className, children, ...props }: Omit<React.ComponentProps<"div">, "children"> & { children?: (tip: InviteBoatTip) => React.ReactNode }) {
-  const { tip, bubbleRef, words, onRemove, inputRef } = useInviteBoat();
+function InviteBoatTooltip({ className, classNames, children, ...props }: Omit<React.ComponentProps<"div">, "children"> & {
+  children?: (tip: InviteBoatTip) => React.ReactNode;
+  classNames?: ClassNames<"name" | "status" | "remove">;
+}) {
+  const { tip, bubbleRef, labels, count, onRemove, inputRef } = useInviteBoat();
   const person = tip?.person;
   return (
     <div ref={bubbleRef} data-slot="invite-boat-tooltip" className={cn("absolute left-0 top-0 z-20 w-max max-w-[calc(100%-16px)] opacity-0 transition-opacity duration-150", !tip?.pinned && "pointer-events-none")}>
@@ -343,8 +361,8 @@ function InviteBoatTooltip({ className, children, ...props }: Omit<React.Compone
           <div className="min-w-0">
             {children ? children(tip) : (
               <>
-                <b className="block truncate font-medium">{person ? (person.name ?? person.email) : words.people(tip.people)}</b>
-                {person && <span className="block opacity-70">{person.joined ? words.joined : words.invited}</span>}
+                <b data-slot="invite-boat-name" className={cn("block truncate font-medium", classNames?.name)}>{person ? (person.name ?? person.email) : write(labels.people, { people: tip.people }, count)}</b>
+                {person && <span data-slot="invite-boat-status" className={cn("block opacity-70", classNames?.status)}>{person.joined ? labels.joined : labels.invited}</span>}
               </>
             )}
           </div>
@@ -352,9 +370,9 @@ function InviteBoatTooltip({ className, children, ...props }: Omit<React.Compone
             <button
               type="button" data-slot="invite-boat-remove"
               onClick={(e) => { onRemove(person); if (e.detail === 0) inputRef.current?.focus({ preventScroll: true }); }}
-              className="-my-0.5 -mr-1.5 min-h-9 shrink-0 cursor-pointer rounded-lg bg-background/15 px-3 font-medium outline-none transition-colors hover:bg-background/25 focus-visible:ring-2 focus-visible:ring-background"
+              className={cn("-my-0.5 -mr-1.5 min-h-9 shrink-0 cursor-pointer rounded-lg bg-background/15 px-3 font-medium outline-none transition-colors hover:bg-background/25 focus-visible:ring-2 focus-visible:ring-background", classNames?.remove)}
             >
-              {words.remove}
+              {labels.remove}
             </button>
           )}
         </div>
@@ -369,4 +387,4 @@ const InviteBoat = Object.assign(InviteBoatRoot, {
 });
 
 export { InviteBoat, InviteBoatHeader, InviteBoatTitle, InviteBoatCount, InviteBoatForm, InviteBoatInput, InviteBoatButton, InviteBoatNote, InviteBoatWater, InviteBoatTooltip };
-export type { Teammate, InviteBoatTip };
+export type { Teammate, InviteBoatLabels, InviteBoatTip };
