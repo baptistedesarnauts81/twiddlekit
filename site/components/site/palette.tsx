@@ -47,10 +47,16 @@ const pages: { name: string; href: string; about: string; words: string[] }[] = 
 const github = `https://github.com/${site.repo}`;
 const alternate = (e: CommandPaletteEvent) => e.metaKey || e.ctrlKey;
 
-/** The same component in the preview as on its page. Its own page is a better place for a tour of the page. */
+/** Components that need the whole page, so they can't be played in here. */
+const elsewhere: Record<string, string> = {
+  "command-palette": "You're using it right now. On its page you can try it in a shop, with music and with emoji.",
+  spotlight: "It darkens the whole page around the thing it explains. Take the tour on its page.",
+};
+
+/** The same component in the preview as on its page. */
 function Play({ name }: { name: string }) {
   const { Demo, wide } = demos[name];
-  return <div inert={name === "spotlight"} className={cn("w-full", !wide && "max-w-[440px]")}><React.Suspense fallback={null}><div className="grid w-full place-items-center"><Demo /></div></React.Suspense></div>;
+  return <div className={cn("w-full", !wide && "max-w-[440px]")}><React.Suspense fallback={null}><div className="grid w-full place-items-center"><Demo /></div></React.Suspense></div>;
 }
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="w-full max-w-[340px]"><p className="text-3xl font-semibold leading-tight tracking-tight">{title}</p><p className="mt-2 text-muted-foreground">{children}</p></div>
@@ -75,7 +81,7 @@ export function Palette() {
 
   const preview = (value: string) => {
     const item = items.find((one) => one.title === value), page = pages.find((one) => one.name === value);
-    if (item) return <Play name={item.name} />;
+    if (item) return elsewhere[item.name] ? <Card title={item.title}>{elsewhere[item.name]}</Card> : <Play name={item.name} />;
     if (page) return <Card title={page.name}>{page.about}</Card>;
     if (here && value === thisOne) return <Card title={here.title}><code className="font-mono text-sm">{addCommand("npm", here.name)}</code></Card>;
     if (value === "GitHub") return <Card title="GitHub">The source of every component, free under the MIT licence.</Card>;

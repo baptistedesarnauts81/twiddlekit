@@ -115,9 +115,11 @@ function GlobeRoot({
     if (next !== active) setActive(next);
   });
 
-  const local = (e: React.PointerEvent) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - box.left, y: e.clientY - box.top, until: e.pointerType === "mouse" ? Infinity : performance.now() + 2000 };
+  const local = (e: React.PointerEvent<HTMLElement>) => {
+    const el = e.currentTarget, box = el.getBoundingClientRect();
+    // It may be in something that is made smaller.
+    const x = ((e.clientX - box.left) * el.offsetWidth) / box.width, y = ((e.clientY - box.top) * el.offsetHeight) / box.height;
+    return { x, y, until: e.pointerType === "mouse" ? Infinity : performance.now() + 2000 };
   };
   const drop = () => { world.current.held = false; };
 

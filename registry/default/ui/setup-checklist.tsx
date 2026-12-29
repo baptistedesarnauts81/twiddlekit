@@ -80,8 +80,10 @@ function SetupChecklistRoot({ steps, done: controlled, defaultDone, onDoneChange
   const before = React.useRef<{ done: string[]; current: string | null; paper: HTMLElement | null; box: Box | null }>({ done, current, paper: null, box: null });
 
   const boxOf = (element: HTMLElement): Box => {
-    const a = element.getBoundingClientRect(), b = root.current!.getBoundingClientRect();
-    return { left: a.left - b.left - root.current!.clientLeft, top: a.top - b.top - root.current!.clientTop, width: a.width, height: a.height };
+    const el = root.current!, a = element.getBoundingClientRect(), b = el.getBoundingClientRect();
+    // It may be in something that is made smaller.
+    const across = b.width / el.offsetWidth || 1, down = b.height / el.offsetHeight || 1;
+    return { left: (a.left - b.left) / across - el.clientLeft, top: (a.top - b.top) / down - el.clientTop, width: a.width / across, height: a.height / down };
   };
   const copyCard = () => {
     const paper = card.current!.cloneNode(true) as HTMLElement;

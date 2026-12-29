@@ -205,16 +205,15 @@ function VisitorJarRoot({
     const el = canvas.current;
     if (!el) return;
     const hold = (e: TouchEvent) => {
-      const box = el.getBoundingClientRect(), t = e.touches[0];
-      if (e.cancelable && personAt(people.current, t.clientX - box.left, t.clientY - box.top)) e.preventDefault();
+      const { x, y } = within(el, e.touches[0]);
+      if (e.cancelable && personAt(people.current, x, y)) e.preventDefault();
     };
     el.addEventListener("touchstart", hold, { passive: false });
     return () => el.removeEventListener("touchstart", hold);
   }, []);
 
-  const point = (e: React.PointerEvent) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    return Object.assign(hand.current, { x: e.clientX - box.left, y: e.clientY - box.top, near: true, touch: e.pointerType !== "mouse" });
+  const point = (e: React.PointerEvent<HTMLElement>) => {
+    return Object.assign(hand.current, { ...within(e.currentTarget, e), near: true, touch: e.pointerType !== "mouse" });
   };
   const release = (e: React.PointerEvent) => {
     hand.current.held = null;
@@ -297,6 +296,11 @@ const describe = ({ people, bought, visitor }: VisitorJarTip) => (
 
 const shape = (width: number, height: number): Jar => ({ left: 5, right: width - 5, floor: height - 5, rim: HEAD, corner: width * 0.17 });
 
+/** Where a pointer is in an element, also when that is in something that is made smaller. */
+const within = (el: HTMLElement, at: { clientX: number; clientY: number }) => {
+  const box = el.getBoundingClientRect();
+  return { x: ((at.clientX - box.left) * el.offsetWidth) / box.width, y: ((at.clientY - box.top) * el.offsetHeight) / box.height };
+};
 const personAt = (people: Person[], x: number, y: number, reach = 7) =>
   people.find((p) => p.grown >= 1 && !p.out && Math.hypot(p.x - x, p.y - y) < p.r + reach) ?? null;
 
