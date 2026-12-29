@@ -196,7 +196,7 @@ export const notes: Record<string, Notes> = {
     parts: [
       { part: "StreakCalendar", about: "Holds a year of days and finds the streaks in it.", props: [
         ["days", "StreakDay[]", "required", "One entry for each day with something on it. Days you leave out are empty."],
-        ["today", "string", "today in UTC", "The last day shown, such as \"2026-12-29\". Pass the date where your visitor is."],
+        ["today", "string", "today in UTC", "The last day shown, such as \"2026-12-29\". Pass the date where your visitor is. Without it, the total and the streaks stay blank until the browser knows the date."],
         ["unit", "[string, string]", "[\"entry\", \"entries\"]", "What is being counted, for one and for many."],
         ["weekStart", "0 | 1", "1", "0 for Sunday, 1 for Monday."],
         ["weekdays", "\"all\" | number[]", "[1, 3, 5]", "The weekdays named beside the rows, from 0 for Sunday to 6 for Saturday. An empty list hides the names."],

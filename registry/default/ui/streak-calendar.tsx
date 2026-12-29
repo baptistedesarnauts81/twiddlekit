@@ -76,7 +76,10 @@ const lengthOf = (run: Cell["run"]) => (run ? run[1] - run[0] + 1 : 0);
 
 type StreakCalendarProps = React.ComponentProps<"div"> & {
   days: StreakDay[];
-  /** The last day shown, such as "2026-12-29". Today in UTC when left out, so pass the date where your visitor is. */
+  /**
+   * The last day shown, such as "2026-12-29". Today in UTC when left out, so pass the date where your visitor is.
+   * It also puts the total and the streaks in the server's HTML. Without it, they stay blank until the browser knows the date.
+   */
   today?: string;
   /** What is being counted, for one and for many. */
   unit?: [one: string, many: string];
@@ -125,26 +128,26 @@ function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entrie
 
 /** A row for the title and the total. */
 function StreakCalendarHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="streak-calendar-header" className={cn("flex justify-between gap-4 text-[15px] leading-7 text-muted-foreground", className)} {...props} />;
+  return <div data-slot="streak-calendar-header" className={cn("flex justify-between gap-4 text-[15px] leading-7 text-muted-foreground max-[359px]:gap-2 max-[359px]:text-sm/7", className)} {...props} />;
 }
 
 /** The title. It names the day instead while someone points at one. */
 function StreakCalendarTitle({ className, children, ...props }: React.ComponentProps<"span">) {
   const { cells, spot } = useStreakCalendar();
-  return <span data-slot="streak-calendar-title" className={className} {...props}>{spot === null ? children : cells[spot].label}</span>;
+  return <span data-slot="streak-calendar-title" className={cn("min-w-0 truncate", className)} {...props}>{spot === null ? children : cells[spot].label}</span>;
 }
 
 /** Everything in the year, added up. */
 function StreakCalendarTotal({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
   const { cells, count, ready } = useStreakCalendar();
-  return <span data-slot="streak-calendar-total" className={cn("tabular-nums", className)} {...props}>{ready ? count(cells.reduce((a, c) => a + c.value, 0)) : BLANK}</span>;
+  return <span data-slot="streak-calendar-total" className={cn("shrink-0 tabular-nums", className)} {...props}>{ready ? count(cells.reduce((a, c) => a + c.value, 0)) : BLANK}</span>;
 }
 
 /** The current streak, or what happened on the day someone points at. */
 function StreakCalendarCount({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
   const { cells, spot, current, count, ready } = useStreakCalendar();
   return (
-    <p data-slot="streak-calendar-count" className={cn("text-[32px] font-semibold leading-tight tracking-tight tabular-nums", className)} {...props}>
+    <p data-slot="streak-calendar-count" className={cn("text-[32px] font-semibold leading-tight tracking-tight tabular-nums max-[359px]:text-[26px]", className)} {...props}>
       {!ready ? BLANK : spot === null ? `${daysOf(current)} in a row` : count(cells[spot].value)}
     </p>
   );
