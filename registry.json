@@ -139,7 +139,7 @@
       "name": "theme-switch",
       "type": "registry:ui",
       "title": "Theme switch",
-      "description": "A dark mode switch with a sun that rolls over and falls asleep as the moon. The new theme spreads across the page from the switch.",
+      "description": "A dark mode switch where the sun goes into eclipse until a crescent moon is left. The new theme sweeps across the page like a shadow.",
       "dependencies": [
         "motion"
       ],
