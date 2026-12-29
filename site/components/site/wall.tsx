@@ -35,6 +35,7 @@ const loadKit = (kit: string) => Promise.allSettled(inKit(kit).slice(0, IN_VIEW)
 
 function Tile({ item, width, now }: { item: Item; width: string; now: boolean }) {
   const { Demo, hint, room = "h-[360px]" } = demos[item.name];
+  const more = site.github ? "Get the code" : "See details";
   return (
     <article data-demo={item.name} className={cn("flex min-w-0 flex-col rounded-[28px] bg-muted p-4 sm:p-6", width)}>
       <Near room={room} now={now} className="grid flex-1 place-items-center py-6 lg:py-10"><Demo /></Near>
@@ -44,7 +45,7 @@ function Tile({ item, width, now }: { item: Item; width: string; now: boolean })
           <p className="text-[15px] text-muted-foreground">{hint}</p>
         </div>
         <div className="flex">
-          <Link href={`/components/${item.name}`} aria-label={`${item.title}: code and options`} className={cn("inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium", focus)}>{site.github ? "Get the code" : "See details"}</Link>
+          <Link href={`/components/${item.name}`} aria-label={`${more}: ${item.title}`} className={cn("inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium", focus)}>{more}</Link>
           {site.github && <Copy text={addCommand("npm", item.name)} className="hover:bg-card">Copy command</Copy>}
         </div>
       </div>
