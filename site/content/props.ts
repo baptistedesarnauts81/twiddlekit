@@ -459,6 +459,46 @@ export const notes: Record<string, Notes> = {
     ],
     colors: "The character is --guide, which starts as --visitor. Change it on WelcomeGuide.Character with className=\"[--guide:var(--primary)]\".",
   },
+  "empty-state": {
+    parts: [
+      { part: "EmptyState", about: "Holds the words and the ball of wool. Put it in an AnimatePresence, and its thread is pulled until nothing is left before the first thing takes its place." },
+      { part: "EmptyState.Title", about: "What is missing." },
+      { part: "EmptyState.Description", about: "What will be here." },
+      { part: "EmptyState.Floor", about: "Where the ball of wool lives. It looks around, finds nothing, and points at the button inside with its loose thread. Set the height with className." },
+      { part: "EmptyState.Action", about: "The first thing to do. Your own button or a link inside the floor works too." },
+    ],
+    colors: "The wool is --scout, which starts as --visitor. Change it with className=\"[--scout:var(--sale)]\".",
+  },
+  "invite-boat": {
+    parts: [
+      { part: "InviteBoat", about: "Holds the team and the form.", props: [
+        ["people", "Teammate[]", "required", "Everyone on the team, in the order they were invited."],
+        ["onInvite", "(emails: string[]) => void | Promise<void>", "required", "Send the invites, then add these emails to people. Throw an Error to show its message instead."],
+        ["seats", "number", "none", "How many fit. The boat is at its lowest when they are all taken."],
+        ["onRemove", "(person: Teammate) => void", "none", "Adds a remove button to the tooltip. Take the person out of people."],
+        ["labels", "Partial<InviteBoatLabels>", "English", "Every text it writes: joined, invited, remove, input, button, people, seats, more, empty, invalid, aboard, room, full and failed."],
+        ["locale", "string", "\"en-US\"", "How the numbers are written."],
+      ] },
+      { part: "InviteBoat.Header", about: "A row for the title and the seats." },
+      { part: "InviteBoat.Title", about: "The title." },
+      { part: "InviteBoat.Count", about: "How many seats are taken, or how many people there are without seats.", props: [["children", "ReactNode", "\"3 of 8 seats\"", "Your own words."]] },
+      { part: "InviteBoat.Form", about: "Holds the field and its button." },
+      { part: "InviteBoat.Input", about: "Takes one email, or a whole list pasted from anywhere." },
+      { part: "InviteBoat.Button", about: "Sends the invites.", props: [["children", "ReactNode", "\"Invite\"", "What it says."]] },
+      { part: "InviteBoat.Note", about: "The line under the form. An error takes its place.", props: [
+        ["full", "ReactNode", "\"Every seat is taken.\"", "Shown once the boat is full, such as a link to add seats."],
+        ["classNames", "object", "none", "Classes for what is inside: error."],
+      ] },
+      { part: "InviteBoat.Water", about: "The boat. Everyone you invite hops in from the dock and sleeps until they join. Many people stand together as 10, 100 or 1k." },
+      { part: "InviteBoat.Tooltip", about: "Says who is under the pointer. A click keeps it open.", props: [
+        ["children", "(tip) => ReactNode", "name and status", "A function that writes your own."],
+        ["classNames", "object", "none", "Classes for what is inside: name, status and remove."],
+      ] },
+    ],
+    types: "A Teammate is { email: string, name?: string, joined?: boolean, owner?: boolean }. A label is a string with its values in braces, such as \"{taken} of {total} seats\", or a function that gets them.",
+    colors: "People are --crew and the water is --sea. Both start as --visitor.",
+    keys: "Tab to the boat, then use the arrow keys to go from person to person.",
+  },
   "flow-tabs": {
     parts: [
       { part: "FlowTabs", about: "Holds the tabs and their panels.", props: [
@@ -506,6 +546,73 @@ export const notes: Record<string, Notes> = {
       { part: "UndoShredder.Slot", about: "The slot. It opens a little when a sheet comes near. Leave room below it for the strips, which can be pulled back up by hand." },
       { part: "UndoShredder.Undo", about: "Pulls the strips back together. It shows while they hang, and always keeps its space." },
     ],
+  },
+  "date-picker": {
+    parts: [
+      { part: "DatePicker", about: "Holds the date, or both ends of a range. In range mode an elastic runs between them, and you can pull either end.", props: [
+        ["mode", "\"single\" | \"range\"", "\"single\"", "One day, or a first and a last day."],
+        ["defaultValue", "string | DateRange", "none", "What is picked at the start, such as \"2026-12-29\"."],
+        ["value", "string | DateRange | null", "none", "Set it with onValueChange to control it yourself."],
+        ["onValueChange", "(value) => void", "none", "Called when a day is picked, or both ends of a range."],
+        ["min, max", "string", "none", "The first and the last day that can be picked."],
+        ["maxDays", "number", "none", "The most days in a range. The elastic won't stretch further."],
+        ["disabled", "(date: string) => boolean", "none", "Return true for days that are taken. A range can't run across them."],
+        ["today", "string", "today, where your visitor is", "The day with the small dot."],
+        ["defaultMonth", "string", "the picked month, or this one", "Any day of the month to start on."],
+        ["weekStart", "0 to 6", "1", "The first day of the week. 0 is Sunday."],
+        ["locale", "string", "\"en-US\"", "Writes every date, month and weekday."],
+        ["weekdayNames", "\"narrow\" | \"short\" | \"long\" | string[]", "\"narrow\"", "How the weekdays are written, or seven names of your own, starting with Sunday."],
+        ["monthNames", "\"long\" | \"short\" | string[]", "\"long\"", "How the months are written, or twelve names of your own, starting with January."],
+        ["dayFormat", "Intl.DateTimeFormatOptions | (date: string) => string", "in full", "How a day is read out by screen readers."],
+        ["labels", "Partial<DatePickerLabels>", "English", "Every other text it writes: previous, next, placeholder, range and days."],
+        ["name", "string", "none", "Sends the date along with a form. For a range, the names end in -from and -to."],
+      ] },
+      { part: "DatePicker.Header", about: "A row for the month and the arrows." },
+      { part: "DatePicker.Title", about: "The name of the month. It moves along when the months slide.", props: [["format", "Intl.DateTimeFormatOptions | (date: string) => ReactNode", "month and year", "Another way to write it. A function gets the first day of the month."]] },
+      { part: "DatePicker.Previous", about: "One month back. Hold it to keep going.", props: [["children", "ReactNode", "an arrow", "Your own icon."]] },
+      { part: "DatePicker.Next", about: "One month ahead. Hold it to keep going.", props: [["children", "ReactNode", "an arrow", "Your own icon."]] },
+      { part: "DatePicker.Months", about: "The days. Slide them with a finger, a trackpad or the arrows. It keeps the same height for every month.", props: [["classNames", "object", "none", "Classes for what is inside: weekdays, weekday, day, today, band (the elastic) and picked (the dots at its ends)."]] },
+      { part: "DatePicker.Footer", about: "A row for what is picked." },
+      { part: "DatePicker.Value", about: "The picked dates in words.", props: [
+        ["format", "Intl.DateTimeFormatOptions | (date: string) => string", "such as Dec 29", "How each date is written."],
+        ["children", "ReactNode", "\"Pick a date\"", "Shown until something is picked."],
+      ] },
+      { part: "DatePicker.Length", about: "How many days the range has.", props: [["children", "(days: number) => ReactNode", "\"10 days\"", "Another way to say it, such as the number of nights."]] },
+    ],
+    types: "Dates are strings such as \"2026-12-29\", so time zones can't move them by a day. A DateRange is { from: string, to: string }. A label is a string with its values in braces, such as \"{from} to {to}\", or a function that gets them.",
+    colors: "The elastic and its ends are --dates, which starts as --visitor. Change it with className=\"[--dates:var(--primary)]\".",
+    keys: "Tab to the days, then use the arrow keys. Home and End go to the ends of the week, Page Up and Page Down to the next month, and with Shift to the next year. Enter picks, and Escape lets go of a range you have started.",
+  },
+  "notification-bell": {
+    parts: [
+      { part: "NotificationBell", about: "Holds the bell and its list.", props: [
+        ["count", "number", "0", "How many are unread. When it goes up the bell swings, and harder the higher it is."],
+        ["defaultOpen", "boolean", "false", "Open from the start."],
+        ["open", "boolean", "none", "Set it with onOpenChange to control it yourself."],
+        ["onOpenChange", "(open: boolean) => void", "none", "Called when it opens or closes."],
+        ["labels", "Partial<NotificationBellLabels>", "English", "Every text it writes: button, count, panel, unread and empty."],
+      ] },
+      { part: "NotificationBell.Button", about: "The bell. Its clapper is the unread number. Brush past it with the pointer and it swings.", props: [["classNames", "object", "none", "Classes for what is inside: icon (the drawing) and count (the clapper)."]] },
+      { part: "NotificationBell.Panel", about: "What the bell opens. The number pulls it out like a cloth, then stays as the first unread dot. Set its size with className, such as w-80 max-h-[600px]. It never leaves the window.", props: [
+        ["align", "\"start\" | \"center\" | \"end\"", "\"end\"", "The side of the bell it lines up with."],
+        ["classNames", "object", "none", "Classes for what is inside: frame (its fill and stroke) and shadow."],
+      ] },
+      { part: "NotificationBell.Header", about: "A row for the title and a button." },
+      { part: "NotificationBell.Title", about: "The title." },
+      { part: "NotificationBell.Action", about: "A quiet button, such as Mark all read. Turn it off with disabled and it hides." },
+      { part: "NotificationBell.List", about: "The news, newest first. Give each item a key. When there are many it scrolls, with a slim bar you can drag.", props: [
+        ["empty", "ReactNode", "\"Nothing new\"", "Shown when there are no items."],
+        ["classNames", "object", "none", "Classes for what is around it: scroll, scrollbar and empty."],
+      ] },
+      { part: "NotificationBell.Item", about: "One piece of news. It is a button, so give it an onClick.", props: [
+        ["unread", "boolean", "false", "Shows the dot."],
+        ["time", "ReactNode", "none", "When it happened, in your own words, such as \"2 min\"."],
+        ["classNames", "object", "none", "Classes for what is inside: dot, text and time."],
+      ] },
+    ],
+    types: "A label is a string with its values in braces, such as \"{count} new messages\", or a function that gets them, such as ({ count }) => count === 1 ? \"1 new message\" : `${count} new messages`.",
+    colors: "The clapper and the dots are --news, which starts as --visitor. Change it with className=\"[--news:var(--destructive)]\".",
+    keys: "Enter or Space opens it, Tab goes through the news, and Escape closes it.",
   },
   "command-palette": {
     parts: [

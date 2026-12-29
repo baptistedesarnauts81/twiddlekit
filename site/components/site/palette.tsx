@@ -36,8 +36,12 @@ const words: Record<string, string[]> = {
   "step-form": ["wizard", "survey", "questions", "input"],
   spotlight: ["tour", "walkthrough", "tips", "popover"],
   "welcome-guide": ["login", "password", "mascot", "character", "sign in"],
+  "empty-state": ["blank slate", "no results", "zero", "placeholder", "mascot", "wool"],
+  "invite-boat": ["team", "members", "seats", "email", "collaborators"],
   "flow-tabs": ["segmented", "navigation", "menu"],
   "toast-stack": ["notifications", "alerts", "snackbar", "sonner"],
+  "date-picker": ["calendar", "range", "booking", "schedule", "deadline", "month"],
+  "notification-bell": ["inbox", "alerts", "unread", "badge", "popover", "news"],
   "undo-shredder": ["delete", "remove", "trash", "undo"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];

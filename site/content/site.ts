@@ -72,9 +72,13 @@ const titles: Record<string, string> = {
   "step-form": "Multi-step form component for React",
   spotlight: "Product tour component for React",
   "welcome-guide": "Animated login form character for React",
+  "empty-state": "Animated empty state component for React",
+  "invite-boat": "Invite team members form for React",
   "flow-tabs": "Animated tabs component for React",
   "toast-stack": "Stacked toast notifications for React",
   "undo-shredder": "Delete animation with undo for React",
+  "date-picker": "Date range picker component for React",
+  "notification-bell": "Notification bell dropdown for React",
   "command-palette": "Command palette (⌘K) component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;

@@ -42,11 +42,12 @@ type DatePickerLabels = {
   placeholder: string;
   /** Both ends of a range, already written out. */
   range: Label<{ from: string; to: string }>;
-  days: Label<{ days: number }>;
+  /** The number comes along twice: as it is written, and plain as `count`, for plurals. */
+  days: Label<{ days: string; count: number }>;
 };
 const LABELS: DatePickerLabels = {
   previous: "Previous month", next: "Next month", placeholder: "Pick a date", range: "{from} – {to}",
-  days: ({ days }) => `${days} ${days === 1 ? "day" : "days"}`,
+  days: ({ days, count }) => `${days} ${count === 1 ? "day" : "days"}`,
 };
 
 /** `Intl.DateTimeFormat` options, such as `{ dateStyle: "medium" }`, or a function that gets a date, such as "2026-12-29". */
@@ -548,10 +549,10 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
   /* the days */
 
   const place = (x: number, y: number) => {
-    const area = box.current!.getBoundingClientRect(), s = sheetOf(view!, weekStart);
-    const row = clamp(Math.floor((y - area.top - s.top) / s.pitch), 0, s.rows - 1);
+    const area = box.current!.getBoundingClientRect(), s = sheetOf(view!, weekStart), scale = area.width / width || 1; // not 1 where the page shows it smaller
+    const row = clamp(Math.floor(((y - area.top) / scale - s.top) / s.pitch), 0, s.rows - 1);
     const at = clamp(s.start + row * 7 + clamp(((x - area.left) / area.width) * 7 - 0.5, 0, 6), s.first, s.last);
-    return { at, day: Math.round(at), left: x - area.left, right: area.right - x };
+    return { at, day: Math.round(at), left: (x - area.left) / scale, right: (area.right - x) / scale };
   };
   const pointer = React.useRef({ x: 0, y: 0 });
   const turning = React.useRef(0), turned = React.useRef(false); // the first page turns soon, the next ones wait a little longer
@@ -610,10 +611,10 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
       } else g.x = e.clientX;
     }
     if (g.kind === "pull") { pointer.current = { x: e.clientX, y: e.clientY }; pull(); return; }
-    const time = Math.max(1, e.timeStamp - g.last.time);
-    g.speed = g.speed * 0.5 - (((e.clientX - g.last.x) / Math.max(1, width)) * 1000 * 0.5) / time;
+    const time = Math.max(1, e.timeStamp - g.last.time), wide = Math.max(1, box.current!.getBoundingClientRect().width);
+    g.speed = g.speed * 0.5 - (((e.clientX - g.last.x) / wide) * 1000 * 0.5) / time;
     g.last = { x: e.clientX, time: e.timeStamp };
-    if (!calm) drag(g.at - clamp((e.clientX - g.x) / Math.max(1, width), -0.98, 0.98));
+    if (!calm) drag(g.at - clamp((e.clientX - g.x) / wide, -0.98, 0.98));
   };
   const up = (e: React.PointerEvent) => {
     const g = grip.current;
@@ -779,10 +780,10 @@ function DatePickerValue({ format = { month: "short", day: "numeric" }, classNam
 
 /** How many days the range has. Its children can write it another way, such as `{(days) => `${days - 1} nights`}`. */
 function DatePickerLength({ className, children, ...props }: Omit<React.ComponentProps<"span">, "children"> & { children?: (days: number) => React.ReactNode }) {
-  const { span, labels } = useDatePicker();
+  const { span, labels, locale } = useDatePicker();
   if (!span) return null;
   const days = Math.abs(span.to - span.from) + 1;
-  return <span data-slot="date-picker-length" className={cn("tabular-nums text-muted-foreground", className)} {...props}>{children ? children(days) : write(labels.days, { days })}</span>;
+  return <span data-slot="date-picker-length" className={cn("tabular-nums text-muted-foreground", className)} {...props}>{children ? children(days) : write(labels.days, { days: days.toLocaleString(locale), count: days })}</span>;
 }
 
 const DatePicker = Object.assign(DatePickerRoot, {

@@ -57,8 +57,12 @@ export const demos: Record<string, Entry> = {
   "step-form": { ...later(() => import("./step-form")), hint: "Answer, and the line stretches. Nothing is sent.", room: "h-[353px]" },
   spotlight: { ...later(() => import("./spotlight")), hint: "Take the tour. The right arrow key goes on, and Escape skips it.", room: "h-[399px]" },
   "welcome-guide": { ...later(() => import("./welcome-guide")), hint: "Type a password and see if it behaves. Nothing is sent.", room: "h-[321px]" },
+  "empty-state": { ...later(() => import("./empty-state")), hint: "Watch it look around, then press the button.", room: "h-[320px]", pageRoom: "h-[388px]" },
+  "invite-boat": { ...later(() => import("./invite-boat")), hint: "Invite any made-up email. Nothing is sent.", room: "h-[494px] min-[344px]:h-[442px] min-[361px]:h-[418px]", pageRoom: "h-[562px] min-[344px]:h-[510px] min-[361px]:h-[486px]" },
   "flow-tabs": { ...later(() => import("./flow-tabs")), hint: "Pick a tab, or slide the drop there.", room: "h-[196px]" },
   "toast-stack": { ...later(() => import("./toast-stack")), hint: "Send a few, then flick them away or point at the pile.", room: "h-[380px]" },
   "undo-shredder": { ...later(() => import("./undo-shredder")), hint: "Drag a letter into the slot, then pull it back out.", room: "h-[424px]" },
+  "date-picker": { ...later(() => import("./date-picker")), hint: "Pull an end of the range, or slide to another month.", room: "h-[430px]", pageRoom: "h-[498px]" },
+  "notification-bell": { ...later(() => import("./notification-bell")), hint: "Ring it with a few more, then open it.", room: "h-[436px]", pageRoom: "h-[488px] min-[354px]:h-[436px]" },
   "command-palette": { ...later(() => import("./command-palette")), hint: "Press these keys, then start typing. The ones on your keyboard search this site.", room: "h-[214px]" },
 };

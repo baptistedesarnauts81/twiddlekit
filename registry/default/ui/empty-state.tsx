@@ -42,10 +42,10 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
     const floor = canvas.current!.parentElement!, button = buttonIn(floor);
     const css = getComputedStyle(canvas.current!);
     look.current = { color: css.color, line: css.caretColor }; // the caret colour is only a way to read a second one
-    const box = canvas.current!.getBoundingClientRect(), b = button?.getBoundingClientRect();
+    const box = canvas.current!.getBoundingClientRect(), b = button?.getBoundingClientRect(), scale = box.width / width || 1; // not 1 where the page shows it smaller
     room.current = {
       width, floor: height - 3,
-      button: b ? { left: b.left - box.left, right: b.right - box.left, top: b.top - box.top, bottom: b.bottom - box.top, radius: Math.min(b.height / 2, parseFloat(getComputedStyle(button!).borderTopLeftRadius) || 0) } : null,
+      button: b ? { left: (b.left - box.left) / scale, right: (b.right - box.left) / scale, top: (b.top - box.top) / scale, bottom: (b.bottom - box.top) / scale, radius: Math.min(b.height / scale / 2, parseFloat(getComputedStyle(button!).borderTopLeftRadius) || 0) } : null,
     };
   };
   const where = React.useCallback(() => room.current, []);
@@ -76,6 +76,7 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
   }, [here, remove, calm, where]);
 
   const say = (what: "day" | "cheer" | "hide") => { if (scout.current && !calm) tell(scout.current, what, where); };
+  const spot = (e: React.PointerEvent) => { const el = canvas.current!, box = el.getBoundingClientRect(); return { x: ((e.clientX - box.left) * el.offsetWidth) / box.width, y: ((e.clientY - box.top) * el.offsetHeight) / box.height }; };
   const onAction = (e: React.SyntheticEvent) => !!buttonIn(e.currentTarget)?.contains(e.target as Node);
   return (
     <div
@@ -84,14 +85,13 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
       {...props}
       onPointerMove={(e) => {
         props.onPointerMove?.(e);
-        const box = canvas.current!.getBoundingClientRect();
-        mouse.current = e.pointerType === "mouse" ? { x: e.clientX - box.left, y: e.clientY - box.top } : null;
+        mouse.current = e.pointerType === "mouse" ? spot(e) : null;
       }}
       onPointerLeave={(e) => { props.onPointerLeave?.(e); mouse.current = null; }}
       onPointerDown={(e) => {
         props.onPointerDown?.(e);
-        const box = canvas.current!.getBoundingClientRect();
-        if (scout.current && !onAction(e) && touches(scout.current, room.current, e.clientX - box.left, e.clientY - box.top)) say("hide");
+        const at = spot(e);
+        if (scout.current && !onAction(e) && touches(scout.current, room.current, at.x, at.y)) say("hide");
       }}
       onPointerOver={(e) => { props.onPointerOver?.(e); if (e.pointerType === "mouse" && onAction(e)) say("cheer"); }}
       onPointerOut={(e) => { props.onPointerOut?.(e); if (e.pointerType === "mouse" && onAction(e) && scout.current?.doing === "cheer") say("day"); }}

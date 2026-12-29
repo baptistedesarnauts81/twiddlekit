@@ -16,23 +16,24 @@ type InviteBoatLabels = {
   /** On the field, and read out for it. */
   input: string;
   button: string;
-  people: Label<{ people: number }>;
-  seats: Label<{ taken: number; total: number }>;
+  /** A number comes along twice: as it is written, and plain as `count`, for plurals. */
+  people: Label<{ people: string; count: number }>;
+  seats: Label<{ taken: string; total: string; count: number }>;
   empty: string;
   invalid: Label<{ text: string }>;
   aboard: Label<{ name: string }>;
   /** More emails than seats. */
-  room: Label<{ left: number }>;
+  room: Label<{ left: string; count: number }>;
   full: string;
   failed: string;
   /** Read out after the last people, when there are very many. */
-  more: Label<{ people: number }>;
+  more: Label<{ people: string; count: number }>;
 };
 const LABELS: InviteBoatLabels = {
   joined: "Joined", invited: "Invited", remove: "Remove", input: "Email addresses", button: "Invite",
-  people: ({ people }) => (people === 1 ? "1 person" : `${people.toLocaleString("en-US")} people`), seats: "{taken} of {total} seats", more: "+{people}",
+  people: ({ people, count }) => `${people} ${count === 1 ? "person" : "people"}`, seats: "{taken} of {total} seats", more: "+{people}",
   empty: "Type an email first.", invalid: "“{text}” doesn’t look like an email.", aboard: "{name} is already in the boat.",
-  room: ({ left }) => (left === 1 ? "There is only 1 seat left." : `There are only ${left} seats left.`),
+  room: ({ left, count }) => `There ${count === 1 ? "is" : "are"} only ${left} ${count === 1 ? "seat" : "seats"} left.`,
   full: "Every seat is taken.", failed: "That didn’t work. Try again.",
 };
 
@@ -40,7 +41,7 @@ const LABELS: InviteBoatLabels = {
 type InviteBoatTip = { person?: Teammate; people: number };
 
 type InviteBoatContextValue = {
-  people: Teammate[]; seats: number | undefined; left: number; labels: InviteBoatLabels; /** Writes a number. */ count: (value: number) => string;
+  people: Teammate[]; seats: number | undefined; left: number; labels: InviteBoatLabels; /** Writes a number. */ say: (value: number) => string;
   text: string; setText: (text: string) => void; error: string | null; sending: boolean; submit: () => void;
   onRemove: ((person: Teammate) => void) | undefined;
   noteId: string; inputRef: React.RefObject<HTMLInputElement | null>;
@@ -85,28 +86,28 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "e
   if (boatRef.current === null) boatRef.current = makeBoat();
   const bubbleRef = React.useRef<HTMLDivElement>(null), inputRef = React.useRef<HTMLInputElement>(null);
   const noteId = React.useId();
-  const say = withLabels(LABELS, labels), count = (value: number) => value.toLocaleString(locale), left = seats === undefined ? Infinity : Math.max(0, seats - people.length);
+  const own = withLabels(LABELS, labels), say = (value: number) => value.toLocaleString(locale), left = seats === undefined ? Infinity : Math.max(0, seats - people.length);
 
   const submit = async () => {
     if (sending) return;
     const refuse = (why: string) => { setError(why); inputRef.current?.focus({ preventScroll: true }); };
-    if (!left) return refuse(say.full);
+    if (!left) return refuse(own.full);
     const { emails, wrong } = readEmails(text);
-    if (wrong) return refuse(write(say.invalid, { text: wrong }));
-    if (!emails.length) return refuse(say.empty);
+    if (wrong) return refuse(write(own.invalid, { text: wrong }));
+    if (!emails.length) return refuse(own.empty);
     const fresh = emails.filter((email) => !people.some((one) => one.email.toLowerCase() === email.toLowerCase()));
     if (!fresh.length) {
       const known = people.find((one) => one.email.toLowerCase() === emails[0].toLowerCase())!;
       greet(boatRef.current, known.email);
-      return refuse(write(say.aboard, { name: known.name ?? known.email }));
+      return refuse(write(own.aboard, { name: known.name ?? known.email }));
     }
-    if (fresh.length > left) return refuse(write(say.room, { left }, count));
+    if (fresh.length > left) return refuse(write(own.room, { left: say(left), count: left }));
     setError(null); setSending(true);
     try {
       await onInvite(fresh);
       setText("");
     } catch (reason) {
-      setError(reason instanceof Error && reason.message ? reason.message : say.failed);
+      setError(reason instanceof Error && reason.message ? reason.message : own.failed);
     }
     setSending(false);
   };
@@ -114,7 +115,7 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "e
   const person = typeof open?.about === "string" ? people.find((one) => one.email === open.about) : undefined;
   const tip = !open || (typeof open.about === "string" && !person) ? null : { person, people: person ? 1 : Number(open.about), pinned: open.pinned };
   const context: InviteBoatContextValue = {
-    people, seats, left, labels: say, count, text, error, sending, submit, onRemove, noteId, inputRef, boatRef, bubbleRef, tip, setTip,
+    people, seats, left, labels: own, say, text, error, sending, submit, onRemove, noteId, inputRef, boatRef, bubbleRef, tip, setTip,
     setText: (next) => { setText(next); setError(null); },
   };
   return (
@@ -152,10 +153,10 @@ function InviteBoatTitle({ className, ...props }: React.ComponentProps<"h2">) {
 
 /** How many seats are taken, or how many people there are when `seats` isn't set. */
 function InviteBoatCount({ className, children, ...props }: React.ComponentProps<"p">) {
-  const { people, seats, labels, count } = useInviteBoat();
+  const { people, seats, labels, say } = useInviteBoat();
   return (
     <p role="status" data-slot="invite-boat-count" className={cn("shrink-0 text-[15px] leading-7 text-muted-foreground tabular-nums @max-[340px]:text-sm", className)} {...props}>
-      {children ?? (seats === undefined ? write(labels.people, { people: people.length }, count) : write(labels.seats, { taken: people.length, total: seats }, count))}
+      {children ?? (seats === undefined ? write(labels.people, { people: say(people.length), count: people.length }) : write(labels.seats, { taken: say(people.length), total: say(seats), count: seats }))}
     </p>
   );
 }
@@ -166,7 +167,7 @@ function InviteBoatForm({ className, onSubmit, ...props }: React.ComponentProps<
     <form
       noValidate data-slot="invite-boat-form"
       onSubmit={(e) => { e.preventDefault(); onSubmit?.(e); submit(); }}
-      className={cn("mx-4 mt-3 flex h-14 items-center gap-2 rounded-2xl border bg-background/40 p-1.5 pl-4 transition-[box-shadow,opacity] has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50", !left && "opacity-55", className)}
+      className={cn("mx-4 mt-3 flex h-14 items-center gap-2 rounded-2xl border bg-background/40 p-1.5 pl-4 @max-[340px]:gap-1 @max-[340px]:pl-3.5 transition-[box-shadow,opacity] has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50", !left && "opacity-55", className)}
       {...props}
     />
   );
@@ -195,7 +196,7 @@ function InviteBoatInput({ className, onChange, onPaste, ref, ...props }: Omit<R
         el.setRangeText(pasted.replace(/\s*[\n\t]\s*/g, ", "), el.selectionStart ?? 0, el.selectionEnd ?? 0, "end");
         setText(el.value);
       }}
-      className={cn("h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground", className)}
+      className={cn("h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none placeholder:text-muted-foreground", className)}
       {...props}
     />
   );
@@ -208,7 +209,7 @@ function InviteBoatButton({ className, children, ...props }: React.ComponentProp
   return (
     <button
       type="submit" aria-disabled={sending || !left} data-slot="invite-boat-button"
-      className={cn("relative h-full shrink-0 cursor-pointer overflow-hidden rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", sending && calm && "opacity-60", className)}
+      className={cn("relative h-full shrink-0 cursor-pointer overflow-hidden rounded-xl bg-primary px-5 @max-[340px]:px-3.5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", sending && calm && "opacity-60", className)}
       {...props}
     >
       {children ?? labels.button}
@@ -238,7 +239,7 @@ function InviteBoatNote({ full, className, classNames, children, ...props }: Rea
 
 /** The boat on the water. Put the tooltip inside. Give it a height with `className`. */
 function InviteBoatWater({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { people, seats, boatRef, bubbleRef, tip, setTip, labels, count } = useInviteBoat();
+  const { people, seats, boatRef, bubbleRef, tip, setTip, labels, say } = useInviteBoat();
   const canvas = React.useRef<HTMLCanvasElement>(null), list = React.useRef<HTMLUListElement>(null);
   const look = React.useRef<Look | null>(null), finish = React.useRef<(() => void) | null>(null);
   const calm = !!useReducedMotion();
@@ -283,16 +284,16 @@ function InviteBoatWater({ className, children, ...props }: React.ComponentProps
     setTip(p ? { about: about ?? p.who?.email ?? 10 ** p.level, pinned } : null);
   }, [boatRef, setTip]);
 
-  // A click anywhere else, or Esc, puts the tooltip away.
+  // A click anywhere else, or Esc, puts the tooltip away. It is the first to hear it, so a dialog around it stays open.
   React.useEffect(() => {
     if (!pinned) return;
     const down = (e: PointerEvent) => { if (!canvas.current?.parentElement?.contains(e.target as Node)) pick(null); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") pick(null); };
-    document.addEventListener("pointerdown", down); document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+    const key = (e: KeyboardEvent) => { if (e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); pick(null); };
+    document.addEventListener("pointerdown", down); document.addEventListener("keydown", key, true);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key, true); };
   }, [pinned, pick]);
 
-  const at = (e: React.MouseEvent) => { const box = canvas.current!.getBoundingClientRect(); return { x: e.clientX - box.left, y: e.clientY - box.top }; };
+  const at = (e: React.MouseEvent) => { const el = canvas.current!, box = el.getBoundingClientRect(); return { x: ((e.clientX - box.left) * el.offsetWidth) / box.width, y: ((e.clientY - box.top) * el.offsetHeight) / box.height }; };
   const listed = people.slice(-MOST);
   const move = (e: React.KeyboardEvent) => {
     const all = [...list.current!.querySelectorAll("button")], from = all.indexOf(e.target as HTMLButtonElement);
@@ -340,7 +341,7 @@ function InviteBoatWater({ className, children, ...props }: React.ComponentProps
             </button>
           </li>
         ))}
-        {people.length > listed.length && <li>{write(labels.more, { people: people.length - listed.length }, count)}</li>}
+        {people.length > listed.length && <li>{write(labels.more, { people: say(people.length - listed.length), count: people.length - listed.length })}</li>}
       </ul>
       {children}
     </div>
@@ -352,7 +353,7 @@ function InviteBoatTooltip({ className, classNames, children, ...props }: Omit<R
   children?: (tip: InviteBoatTip) => React.ReactNode;
   classNames?: ClassNames<"name" | "status" | "remove">;
 }) {
-  const { tip, bubbleRef, labels, count, onRemove, inputRef } = useInviteBoat();
+  const { tip, bubbleRef, labels, say, onRemove, inputRef } = useInviteBoat();
   const person = tip?.person;
   return (
     <div ref={bubbleRef} data-slot="invite-boat-tooltip" className={cn("absolute left-0 top-0 z-20 w-max max-w-[calc(100%-16px)] opacity-0 transition-opacity duration-150", !tip?.pinned && "pointer-events-none")}>
@@ -361,7 +362,7 @@ function InviteBoatTooltip({ className, classNames, children, ...props }: Omit<R
           <div className="min-w-0">
             {children ? children(tip) : (
               <>
-                <b data-slot="invite-boat-name" className={cn("block truncate font-medium", classNames?.name)}>{person ? (person.name ?? person.email) : write(labels.people, { people: tip.people }, count)}</b>
+                <b data-slot="invite-boat-name" className={cn("block truncate font-medium", classNames?.name)}>{person ? (person.name ?? person.email) : write(labels.people, { people: say(tip.people), count: tip.people })}</b>
                 {person && <span data-slot="invite-boat-status" className={cn("block opacity-70", classNames?.status)}>{person.joined ? labels.joined : labels.invited}</span>}
               </>
             )}

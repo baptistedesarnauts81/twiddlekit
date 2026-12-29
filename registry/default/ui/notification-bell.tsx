@@ -58,7 +58,7 @@ type NotificationBellProps = React.ComponentProps<"div"> & {
  * and pulls the list out of the rim like a cloth, then stays behind as the dot of the first unread one.
  * The colour of the clapper is one CSS variable: `className="[--news:var(--destructive)]"`.
  */
-function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false, onOpenChange, labels, className, onBlur, ...props }: NotificationBellProps) {
+function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false, onOpenChange, labels, className, onBlur, onKeyDown, ...props }: NotificationBellProps) {
   const [own, setOwn] = React.useState(defaultOpen);
   const open = controlled ?? own;
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -70,13 +70,14 @@ function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false
     const within = (el: Node | null) => !!buttonRef.current?.closest("[data-slot=notification-bell]")?.contains(el);
     const away = (e: PointerEvent) => { if (!within(e.target as Node)) setOpen(false); };
     // On the whole page, because a button that was just used up, such as "Mark all read", loses the focus.
+    // It is the first to hear it, so a dialog around it stays open.
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      setOpen(false);
-      if (!document.activeElement || document.activeElement === document.body || within(document.activeElement)) buttonRef.current?.focus({ preventScroll: true });
+      if (e.key !== "Escape" || within(e.target as Node)) return;
+      e.preventDefault(); e.stopPropagation();
+      setOpen(false); buttonRef.current?.focus({ preventScroll: true });
     };
-    document.addEventListener("pointerdown", away); document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", escape); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", escape, true);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", escape, true); };
   }, [open, setOpen]);
 
   const context = React.useMemo(() => ({ count, open, setOpen, buttonRef, ball, setBall, labels: withLabels(LABELS, labels) }), [count, open, setOpen, ball, setBall, labels]);
@@ -85,6 +86,12 @@ function NotificationBellRoot({ count = 0, open: controlled, defaultOpen = false
       <div
         data-slot="notification-bell" data-open={open || undefined}
         className={cn("relative inline-block text-foreground [--news:var(--visitor)]", open && "z-50", className)}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          if (!open || e.key !== "Escape" || e.defaultPrevented) return;
+          e.preventDefault(); e.stopPropagation();
+          setOpen(false); buttonRef.current?.focus({ preventScroll: true });
+        }}
         onBlur={(e) => { onBlur?.(e); if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
         {...props}
       />
@@ -272,11 +279,14 @@ function NotificationBellPanel(props: NotificationBellPanelProps) {
 
 /** `max` and `room` are the height and the width that the window leaves. */
 type Place = { left: number; width: number; max: number; room: number };
+/** How big it is on screen: not 1 where the page shows it smaller. */
+const scaleOf = (el: HTMLElement) => el.getBoundingClientRect().width / el.offsetWidth || 1;
+
 /** Where the list goes: in line with the bell, and never outside the window. */
-function placeOf(align: "start" | "center" | "end", button: Element, page: HTMLElement): Place {
-  const box = button.getBoundingClientRect(), screen = document.documentElement.clientWidth, room = screen - 2 * MARGIN, width = Math.min(page.offsetWidth, room);
+function placeOf(align: "start" | "center" | "end", button: HTMLElement, page: HTMLElement): Place {
+  const box = button.getBoundingClientRect(), scale = scaleOf(button), start = MARGIN - box.left / scale, end = (document.documentElement.clientWidth - box.left) / scale - MARGIN, room = end - start, width = Math.min(page.offsetWidth, room);
   const wish = align === "start" ? -10 : align === "center" ? (SIZE - width) / 2 : SIZE + 10 - width;
-  return { left: Math.max(MARGIN - box.left, Math.min(screen - MARGIN - width - box.left, wish)), width, room, max: Math.max(220, window.innerHeight - box.top - RIM.y - 16) };
+  return { left: Math.max(start, Math.min(end - width, wish)), width, room, max: Math.max(220, (window.innerHeight - box.top) / scale - RIM.y - 16) };
 }
 
 const FOLDS = 24; // places along the lower edge that fall on their own
@@ -394,16 +404,16 @@ function Panel({ align = "end", early, className, classNames, style, children, .
   const [shown, setShown] = React.useState(text);
   useIsoLayoutEffect(() => {
     if (here && early) return;
-    const c = cloth.current!, button = buttonRef.current!, sheet = inner.current!.getBoundingClientRect(), list = inner.current!.querySelector("[data-slot=notification-bell-scroll]")?.getBoundingClientRect();
+    const c = cloth.current!, button = buttonRef.current!, scale = scaleOf(button), sheet = inner.current!.getBoundingClientRect(), list = inner.current!.querySelector("[data-slot=notification-bell-scroll]")?.getBoundingClientRect();
     c.settled = false;
     if (calm) return;
     wake();
-    const mark = inner.current!.querySelector<HTMLElement>("[data-unread] i"), at = mark?.parentElement?.getBoundingClientRect(), high = at && at.top + at.height / 2 - sheet.top;
-    if (!some || !mark || !at || !list || high! < list.top - sheet.top + 6 || high! > Math.min(c.tall, sheet.height) - 12) { c.trip = null; c.rolling = false; if (!here) setBall("bell"); return; }
+    const mark = inner.current!.querySelector<HTMLElement>("[data-unread] i"), at = mark?.parentElement?.getBoundingClientRect(), high = at && (at.top + at.height / 2 - sheet.top) / scale;
+    if (!some || !mark || !at || !list || high! < (list.top - sheet.top) / scale + 6 || high! > Math.min(c.tall, sheet.height / scale) - 12) { c.trip = null; c.rolling = false; if (!here) setBall("bell"); return; }
     const home = button.getBoundingClientRect(), bob = button.querySelector<HTMLElement>("[data-slot=notification-bell-count]")!, now = bob.parentElement!.getBoundingClientRect(); // where it hangs right now, even in mid-swing
-    const from = !here ? { x: SIZE / 2, y: HANG + 31.5, width: 11 + 7 * text.length } : c.trip?.from ?? { x: now.left - home.left, y: now.top - home.top, width: bob.offsetWidth };
+    const from = !here ? { x: SIZE / 2, y: HANG + 31.5, width: 11 + 7 * text.length } : c.trip?.from ?? { x: (now.left - home.left) / scale, y: (now.top - home.top) / scale, width: bob.offsetWidth };
     if (!here && !c.trip) c.ball = soft(1);
-    c.trip = { text, from, mark, colors: [getComputedStyle(bob).backgroundColor, getComputedStyle(mark).backgroundColor, getComputedStyle(bob).color], to: { x: latest.current.place.left + at.left + at.width / 2 - sheet.left, y: TOP + high! } };
+    c.trip = { text, from, mark, colors: [getComputedStyle(bob).backgroundColor, getComputedStyle(mark).backgroundColor, getComputedStyle(bob).color], to: { x: latest.current.place.left + (at.left + at.width / 2 - sheet.left) / scale, y: TOP + high! } };
     c.rolling = true;
     setShown(text); setBall("list");
     mark.style.visibility = "hidden";
@@ -533,7 +543,7 @@ function Scroll({ classNames, children }: Pick<NotificationBellListProps, "class
         onPointerDown={(e) => { if (e.button) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); grip.current = { y: e.clientY, top: box.current!.scrollTop }; }}
         onPointerMove={(e) => {
           const view = box.current!, track = view.clientHeight - 2 * GAP, size = Math.max(36, (view.clientHeight / view.scrollHeight) * track);
-          if (grip.current) view.scrollTop = grip.current.top + ((e.clientY - grip.current.y) * (view.scrollHeight - view.clientHeight)) / Math.max(1, track - size);
+          if (grip.current) view.scrollTop = grip.current.top + ((e.clientY - grip.current.y) * (view.scrollHeight - view.clientHeight)) / Math.max(1, track - size) / scaleOf(view);
         }}
         onPointerUp={() => { grip.current = null; }} onPointerCancel={() => { grip.current = null; }}
       >
