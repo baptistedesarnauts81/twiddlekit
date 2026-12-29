@@ -448,14 +448,15 @@ function UndoShredderList({ className, ...props }: React.ComponentProps<"div">) 
 
 const SheetContext = React.createContext<string | null>(null);
 
-type UndoShredderSheetProps = Omit<React.ComponentProps<"div">, "ref"> & {
+type UndoShredderSheetProps = React.ComponentProps<"div"> & {
   /** Its id. You get it back in `onShred`, `onUndo` and `onDelete`. */
   value: string;
 };
 
 /** Something that can be shredded. Drag it into the slot, or put a `Button` in it. On a touch screen, hold it first. */
-function UndoShredderSheet({ value, className, children, ...props }: UndoShredderSheetProps) {
+function UndoShredderSheet({ ref, value, className, children, ...props }: UndoShredderSheetProps) {
   const { places, sheets, take } = useUndoShredder();
+  React.useImperativeHandle(ref, () => sheets.current.get(value) as HTMLDivElement, [sheets, value]);
   const calm = useReducedMotion();
   const state = places[value];
   const frame = React.useRef<HTMLDivElement>(null);

@@ -111,9 +111,10 @@ const FLIP = 0.36; // seconds a disc takes to turn over
 type Disc = { side: number; wait: number; brushed: number };
 type Memory = { discs: Disc[]; lit: boolean[] | null; on: string; off: string };
 
-function Line({ lit, label, className, style, ...props }: LineProps & { lit: boolean[]; label: string }) {
+function Line({ ref, lit, label, className, style, ...props }: LineProps & { lit: boolean[]; label: string }) {
   const { columns, hand } = useBoard();
   const canvas = React.useRef<HTMLCanvasElement>(null);
+  React.useImperativeHandle(ref, () => canvas.current!, []);
   const memory = React.useRef<Memory>({ discs: [], lit: null, on: "", off: "" });
   const calm = useReducedMotion();
   useCanvas(canvas, (frame) => {

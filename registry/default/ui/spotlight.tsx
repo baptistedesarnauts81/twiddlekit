@@ -225,8 +225,9 @@ function Room({ onLit, children }: { onLit: () => void; children: React.ReactNod
 }
 
 /** The dark, with a soft pool of light in it. The text colour sets how dark: `className="text-black/80"`. */
-function SpotlightLight({ className, ...props }: Omit<React.ComponentProps<"canvas">, "children">) {
+function SpotlightLight({ ref, className, ...props }: Omit<React.ComponentProps<"canvas">, "children">) {
   const { light } = useSpotlight();
+  React.useImperativeHandle(ref, () => light.current!, [light]);
   return (
     <canvas
       ref={light} aria-hidden data-slot="spotlight-light"

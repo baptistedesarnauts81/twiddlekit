@@ -44,13 +44,14 @@ type StepFormProps = Omit<React.ComponentProps<"form">, "onSubmit"> & {
  * and the browser's own rules, such as `required` and `type="email"`, are checked at each step.
  * The line's colour is one CSS variable: `className="[--step:var(--primary)]"`.
  */
-function StepFormRoot({ onComplete, onStepChange, className, children, onInput, ...props }: StepFormProps) {
+function StepFormRoot({ ref, onComplete, onStepChange, className, children, onInput, ...props }: StepFormProps) {
   const [at, setAt] = React.useState(0);
   const [count, setCount] = React.useState(0);
   const [answered, setAnswered] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const calm = useReducedMotion();
   const form = React.useRef<HTMLFormElement>(null);
+  React.useImperativeHandle(ref, () => form.current!, []);
   const steps = React.useRef<HTMLDivElement>(null);
   const slide = useMotionValue(0);
   const moved = React.useRef(false);
@@ -103,11 +104,12 @@ function StepFormRoot({ onComplete, onStepChange, className, children, onInput, 
  * An elastic line from one mark to the next. A good answer stretches it most of the way, thinner as it gets longer,
  * and "next" lets it slide home. After the last answer it bends into a tick.
  */
-function StepFormProgress({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+function StepFormProgress({ ref, className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
   const { at, count, answered } = useStepForm();
   const calm = useReducedMotion();
   const finished = count > 0 && at >= count;
   const box = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => box.current!, []);
   const [width, setWidth] = React.useState(0);
   React.useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
@@ -163,8 +165,9 @@ function StepFormProgress({ className, ...props }: Omit<React.ComponentProps<"di
 const PlaceContext = React.createContext(0);
 
 /** Holds the questions, each in a `Step`, and at the end `Done`. As high as the tallest one, so nothing around it moves. */
-function StepFormSteps({ className, children, ...props }: React.ComponentProps<"div">) {
+function StepFormSteps({ ref, className, children, ...props }: React.ComponentProps<"div">) {
   const { steps, setCount } = useStepForm();
+  React.useImperativeHandle(ref, () => steps.current!, [steps]);
   const all = React.Children.toArray(children);
   // Done has no fields of its own to ask for, so it is counted out by what is on the page.
   React.useLayoutEffect(() => { setCount(steps.current!.querySelectorAll(":scope > [data-slot=step-form-step]").length); }, [all.length, setCount, steps]);

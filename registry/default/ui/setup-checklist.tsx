@@ -62,12 +62,13 @@ let sheetKeys = 0;
  * A setup checklist where a finished step folds up like a sheet of paper and is filed in the progress row.
  * The back of the paper is one CSS variable: `className="[--setup:var(--primary)]"`.
  */
-function SetupChecklistRoot({ steps, done: controlled, defaultDone, onDoneChange, className, children, ...props }: SetupChecklistProps) {
+function SetupChecklistRoot({ ref, steps, done: controlled, defaultDone, onDoneChange, className, children, ...props }: SetupChecklistProps) {
   const [own, setOwn] = React.useState(defaultDone ?? []);
   const [picked, setPicked] = React.useState<string | null>(null);
   const [sheets, setSheets] = React.useState<Sheet[]>([]);
   const calm = useReducedMotion();
   const root = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => root.current!, []);
   const card = React.useRef<HTMLDivElement>(null);
   const slots = React.useRef(new Map<string, HTMLElement>());
 
@@ -230,8 +231,9 @@ function SetupChecklistProgress({ className, ...props }: Omit<React.ComponentPro
 const StepContext = React.createContext<string | null>(null);
 
 /** The card for the step to do now. Put every `Step` inside, and `Done` for when there are none left. */
-function SetupChecklistCard({ className, children, ...props }: React.ComponentProps<"div">) {
+function SetupChecklistCard({ ref, className, children, ...props }: React.ComponentProps<"div">) {
   const { card, current, sheets } = useSetupChecklist();
+  React.useImperativeHandle(ref, () => card.current!, [card]);
   const inside = React.useRef<HTMLDivElement>(null);
   const [height, setHeight] = React.useState<number | "auto">("auto");
   const [ready, setReady] = React.useState(false);

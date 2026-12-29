@@ -90,7 +90,7 @@ type ToastStackProps = Omit<React.ComponentProps<"div">, "children"> & {
 
 /** Notifications on sheets of paper. They settle on each other in a loose pile, which spreads out when you point at it. */
 function ToastStackRoot({
-  side = "bottom", align = "center", duration = 5000, children, clearLabel = (count) => `Clear all ${count}`, className,
+  ref, side = "bottom", align = "center", duration = 5000, children, clearLabel = (count) => `Clear all ${count}`, className,
   onPointerEnter, onPointerLeave, onFocus, onBlur, ...props
 }: ToastStackProps) {
   const all = React.useSyncExternalStore(store.subscribe, store.now, store.server);
@@ -101,6 +101,7 @@ function ToastStackRoot({
   const [focused, setFocused] = React.useState(false);
   const [hidden, setHidden] = React.useState(false); // another browser tab is open
   const root = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => root.current!, []);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const looking = over || tapped || focused;
