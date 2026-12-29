@@ -7,7 +7,7 @@
       "name": "globe",
       "type": "registry:ui",
       "title": "Globe",
-      "description": "A globe of dots that turns to each new sale and sets down a pin. Fill countries, add pins and pulses.",
+      "description": "A globe of dots that turns to each new sale and marks it with a beam of light. Fill countries, add pins and pulses.",
       "dependencies": [
         "motion"
       ],

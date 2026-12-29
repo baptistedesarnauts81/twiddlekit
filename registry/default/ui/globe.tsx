@@ -18,10 +18,8 @@ type Marker = {
   size: number; // 0 to 1: how far it has appeared, or gone away again
   gone: boolean;
   age: number;
-  landed: number; // seconds since it touched the ground, below 0 before that
-  height: number; // pins start above the ground and glide down
-  falling: boolean;
-  big: number; // the latest pin is a little bigger
+  shown: number; // seconds since it came up, below 0 while the globe still turns to it
+  tall: number; // the latest pin stands tall, and older ones shrink back
   dots: Vec[]; // countries only
   covers: number[]; // which land dots a country takes the place of
 };
@@ -61,7 +59,7 @@ const WAVE = 1.5; // seconds a ripple lasts
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** Turn the globe so that a point faces the viewer, slightly below the middle to leave room for a pin. */
+/** Turn the globe so that a point faces the viewer, slightly above the middle so a pin is seen from the side. */
 const facing = ([x, y, z]: Vec) => ({ yaw: -Math.atan2(x, z), pitch: clamp(Math.asin(y) - 0.22, -0.6, 0.8) });
 
 /**
@@ -89,10 +87,9 @@ function GlobeRoot({
       const w = world.current, at = middle(dots);
       if (!at) return () => {};
       if (!w.dots.length) w.dots = landDots();
-      const drops = kind === "pin" && !calm;
       const marker: Marker = {
         kind, at, dots, label, swatch, order: w.made++, color: getComputedStyle(swatch).color,
-        size: kind === "pin" || calm ? 1 : 0, gone: false, age: 0, landed: drops ? -1 : 0, height: drops ? 0.35 : 0, falling: false, big: 1,
+        size: kind === "pin" || calm ? 1 : 0, gone: false, age: 0, shown: kind === "pin" && !calm ? -1 : 0, tall: 1,
         covers: kind === "country" ? w.dots.flatMap((v, i) => (dots.some((d) => dot(v, d) > 0.99989) ? [i] : [])) : [],
       };
       w.markers.set(id, marker);
@@ -211,7 +208,7 @@ function countryName(code: string) {
   }
 }
 
-/** A pin for something that just happened, such as a sale. The globe turns to it, then it glides down and sends a ripple. */
+/** A pin for something that just happened, such as a sale. The globe turns to it, then a beam of light grows out of the ground and sends a ripple. */
 function GlobePin({ lat, lng, label, focus = true, className, ...props }: PlaceProps) {
   const swatch = useMarker("pin", `${lat},${lng}`, label, focus);
   return <span ref={swatch} data-slot="globe-pin" className={cn("sr-only text-sale", className)} {...props}>{label}</span>;
@@ -279,16 +276,14 @@ function drawGlobe(w: World, { g, width, height, dt }: Frame, active: Marker | n
     m.size = clamp(m.size + (m.gone ? -dt / 0.25 : dt / 0.5), 0, 1);
     if (m.gone && !m.size) { w.markers.delete(id); continue; }
     if (m.kind === "pin" && !m.gone) latest = m;
-    if (m.landed < 0) {
-      // Wait until the globe has nearly turned to the spot, then glide down without a bounce.
-      if (!m.falling && w.aim && m.age < 3 && spin(m.at)[2] < 0.86) continue;
-      m.falling = true;
-      m.height -= Math.max(0.05, m.height * 5) * dt;
-      if (m.height <= 0.004) { m.height = 0; m.landed = 0; }
+    if (m.shown < 0) {
+      // Wait until the globe has nearly turned to the spot.
+      if (w.aim && m.age < 3 && spin(m.at)[2] < 0.86) continue;
+      m.shown = 0;
     } else {
-      m.landed += dt;
-      if (m.landed < WAVE && !calm && m.kind !== "country") ripples.push(m);
+      m.shown += dt;
     }
+    if (m.shown < WAVE && !calm && m.kind !== "country") ripples.push(m);
     for (const i of m.covers) hidden[i] = Math.max(hidden[i], m.size);
   }
 
@@ -305,7 +300,7 @@ function drawGlobe(w: World, { g, width, height, dt }: Frame, active: Marker | n
     if (z < 0.02) return null;
     let lift = 0, tint = color;
     for (const m of ripples) {
-      const away = Math.acos(Math.min(1, dot(v, m.at))), t = m.landed / WAVE;
+      const away = Math.acos(Math.min(1, dot(v, m.at))), t = m.shown / WAVE;
       const near = Math.max(0, 1 - Math.abs(away - t * (m.kind === "pin" ? 0.75 : 0.22)) / 0.1) * (1 - t);
       if (near > lift) { lift = near; if (near > 0.12) tint = m.color; }
     }
@@ -330,7 +325,7 @@ function drawGlobe(w: World, { g, width, height, dt }: Frame, active: Marker | n
   const front = markers.filter(([, m]) => m.kind !== "country").map(([, m]) => ({ m, at: spin(m.at) })).sort((a, b) => a.at[2] - b.at[2]);
   const spots = new Map<Marker, { x: number; y: number; z: number }>();
   for (const { m, at: [x, y, z] } of front) {
-    if (m.landed < 0 && !m.falling) continue;
+    if (m.shown < 0) continue;
     g.fillStyle = g.strokeStyle = m.color;
     if (m.kind === "pulse") {
       if (z < 0.05) continue;
@@ -341,22 +336,16 @@ function drawGlobe(w: World, { g, width, height, dt }: Frame, active: Marker | n
       probe(m, px, py);
       continue;
     }
-    const foot = 1 + m.height, head = foot + 0.17 * m.size;
-    if (z < 0 && Math.hypot(x, y) * head < 1.03) continue; // behind the globe
-    const hx = midX + x * R * head, hy = midY - y * R * head - size * 0.012;
-    m.big += ((m === latest ? 1 : 0) - m.big) * Math.min(1, dt * 6);
-    g.globalAlpha = m.landed < 0 ? clamp(1 - m.height / 0.35, 0, 1) : 1;
-    g.lineWidth = size * 0.008; g.lineCap = "round";
-    g.beginPath(); g.moveTo(midX + x * R * foot, midY - y * R * foot); g.lineTo(hx, hy); g.stroke();
-    disc(hx, hy, size * (0.019 + 0.008 * m.big) * m.size);
-    g.fillStyle = "#fff"; disc(hx, hy, size * (0.007 + 0.003 * m.big) * m.size);
-    spots.set(m, { x: hx, y: hy - size * 0.027, z });
-    probe(m, hx, hy);
+    if (z < -0.45) continue; // too far behind the globe to stick out
+    m.tall += ((m === latest ? 1 : 0) - m.tall) * Math.min(1, dt * 3.5);
+    const end = drawBeam(g, midX, midY, R, [x, y, z], (0.1 + 0.25 * m.tall) * (calm ? 1 : 1 - (1 - Math.min(1, m.shown / 1.1)) ** 4) * m.size, m.size);
+    spots.set(m, { x: end.x, y: end.y + size * 0.012, z });
+    probe(m, end.x, end.y);
   }
   g.globalAlpha = 1;
 
-  // Follow the hovered marker, or the latest pin once it has landed.
-  const next: Marker | null = under ?? (latest && latest.landed >= 0 ? latest : active?.gone ? null : active);
+  // Follow the hovered marker, or the latest pin once it is up.
+  const next: Marker | null = under ?? (latest && latest.shown >= 0 ? latest : active?.gone ? null : active);
   if (tip) {
     const spot = active && (active.kind === "country" ? pointer && { x: pointer.x, y: pointer.y - size * 0.02, z: 1 } : spots.get(active));
     const show = spot && spot.z > 0 && active === (under ?? latest) && active.label;
@@ -364,6 +353,30 @@ function drawGlobe(w: World, { g, width, height, dt }: Frame, active: Marker | n
     tip.style.opacity = show ? "1" : "0";
   }
   return next;
+}
+
+/** Draws a beam of light that stands on the globe and fades into the air. Returns where it ends. */
+function drawBeam(g: CanvasRenderingContext2D, midX: number, midY: number, R: number, [x, y, z]: Vec, length: number, size: number) {
+  const footX = midX + x * R, footY = midY - y * R, front = clamp(z / 0.12, 0, 1);
+  // Straight out of the globe, and a little up so it still stands when it faces you.
+  const along = (t: number) => ({ x: footX + x * R * t, y: footY - (y + 0.68) * R * t });
+  // A circle that lies flat on the ground, so it narrows towards the edge of the globe.
+  const flat = (r: number) => { g.beginPath(); g.ellipse(footX, footY, r * Math.max(0.08, z), r, Math.atan2(-y, x), 0, TURN); g.fill(); };
+  g.save();
+  if (z < 0) { g.beginPath(); g.rect(0, 0, midX * 2, midY * 2); g.arc(midX, midY, R, 0, TURN); g.clip("evenodd"); } // the globe hides its foot
+  g.lineCap = "butt";
+  for (const [width, alpha] of [[0.065, 0.1], [0.035, 0.16], [0.0155, 1]]) { // a wide glow, a closer one, and the light itself
+    for (let i = 0; i < 24; i++) {
+      const t = i / 24, from = along(length * t), to = along(length * (t + 0.043));
+      g.globalAlpha = alpha * (1 - t) ** 1.25;
+      g.lineWidth = R * width * (1 - t * 0.55);
+      g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(to.x, to.y); g.stroke();
+    }
+  }
+  g.globalAlpha = 0.16 * front * size; flat(R * 0.2 * length + R * 0.012);
+  g.globalAlpha = front * size; flat(R * 0.026);
+  g.restore();
+  return along(length * 0.94);
 }
 
 const Globe = Object.assign(GlobeRoot, {

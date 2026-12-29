@@ -12,7 +12,7 @@ export const notes: Record<string, Notes> = {
         ["label", "ReactNode", "the country's name", "Shown in the tooltip and read by screen readers."],
         ["focus", "boolean", "false", "Turns the globe to it when it appears."],
       ] },
-      { part: "Globe.Pin", about: "Something that just happened. The globe turns to it, then the pin glides down and sends out a ripple.", props: [
+      { part: "Globe.Pin", about: "Something that just happened. The globe turns to it, then a beam of light grows out of the ground and sends out a ripple. The latest one stands tall, and older ones shrink back.", props: [
         ["lat, lng", "number", "required", "Where it lands."],
         ["label", "ReactNode", "none", "Shown in the tooltip and read by screen readers."],
         ["focus", "boolean", "true", "Turns the globe to it when it appears."],

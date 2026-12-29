@@ -10,7 +10,7 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 
 | Component | What it does |
 | --- | --- |
-| `globe` | Turns to each new sale and sets down a pin. Fills countries, shows live visitors. |
+| `globe` | Turns to each new sale and marks it with a beam of light. Fills countries, shows live visitors. |
 | `visitor-jar` | Everyone on your site right now, as characters you can pick up and toss around. |
 | `stat-card` | A number on wheels, with a chart you can slide along. |
 | `post-lift` | Slide a window over the days after a post to see whether it worked. |
