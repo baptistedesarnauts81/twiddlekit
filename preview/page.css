@@ -1,0 +1,33 @@
+@import "./theme.css";
+@layer components {
+  body { font-weight: 450; overflow-x: clip; color-scheme: light; }
+  .dark body { color-scheme: dark; }
+  body.solo { overflow: hidden; }
+  h1 { font-size: clamp(34px, 5.4vw, 52px); line-height: 1.05; letter-spacing: -.035em; font-weight: 600; }
+  h2 { font-size: 32px; line-height: 1.05; letter-spacing: -.03em; font-weight: 600; }
+  main { position: relative; }
+  .top { position: absolute; z-index: 5; top: 16px; right: 16px; }
+  section { padding: clamp(28px, 4vw, 60px) 20px; overflow: clip; position: relative; background: var(--background); }
+  section:first-of-type { padding-top: 76px; }
+  section + section { border-top: 1px solid var(--border); }
+  .in { max-width: 1040px; margin: auto; display: grid; gap: 28px; justify-items: center; }
+  .txt { display: grid; gap: 12px; width: 100%; max-width: 400px; align-content: center; font-size: 17px; line-height: 1.5; }
+  .stage { display: grid; place-items: center; width: 100%; }
+  .btn { min-height: 46px; padding: 0 16px; border-radius: 14px; background: var(--card); font-weight: 500; font-size: 16px; cursor: pointer; transition: transform .12s; }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn:focus-visible, .controls:focus-visible, .controls button:focus-visible, pre:focus-visible { outline: 3px solid var(--visitor); outline-offset: 2px; }
+  .src { width: 100%; max-width: 1040px; margin: 24px auto 0; background: #171717; color: #f4f4f5; border-radius: 18px; overflow: hidden; }
+  .src pre { padding: 6px 18px 18px; max-height: 460px; overflow: auto; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; tab-size: 2; }
+  @media (min-width: 900px) {
+    .in { grid-template-columns: 1fr 1fr; gap: 64px; }
+    .in .txt { justify-self: start; }
+    section:nth-of-type(even) .txt { order: 2; }
+    section:nth-of-type(odd) .txt { order: -1; justify-self: end; }
+  }
+  section.full { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 0 12px; border: 0; }
+  .full .txt, .full .src, .full .controls { display: none; }
+  .full .in { display: block; width: 100%; }
+  #hint { position: fixed; z-index: 10; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--foreground); color: var(--background); padding: 10px 16px; border-radius: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #hint.on { opacity: 1; }
+}

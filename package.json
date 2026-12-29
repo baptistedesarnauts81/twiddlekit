@@ -1,0 +1,23 @@
+{
+  "name": "twiddlekit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p . && shadcn registry validate",
+    "preview": "node preview/build.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "clsx": "^2.1.1",
+    "esbuild": "^0.28.2",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

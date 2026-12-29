@@ -1,0 +1,157 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "twiddlekit",
+  "homepage": "https://github.com/baptistedesarnauts81/twiddlekit",
+  "items": [
+    {
+      "name": "globe",
+      "type": "registry:ui",
+      "title": "Globe",
+      "description": "A globe of dots that turns to each new sale and sets down a pin. Fill countries, add pins and pulses.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/globe.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/globe-data.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as GlobeCountry instead of Globe.Country."
+    },
+    {
+      "name": "visitor-jar",
+      "type": "registry:ui",
+      "title": "Visitor jar",
+      "description": "Everyone on your site right now, as characters in a jar. They drop in, turn green when they buy, and leave with style.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/visitor-jar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/visitor-jar.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as VisitorJarGlass instead of VisitorJar.Glass."
+    },
+    {
+      "name": "stat-card",
+      "type": "registry:ui",
+      "title": "Stat card",
+      "description": "A stat with rolling digits and a chart that glides between ranges. Slide along the chart to read any point.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/stat-card.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as StatCardValue instead of StatCard.Value."
+    },
+    {
+      "name": "post-lift",
+      "type": "registry:ui",
+      "title": "Post lift",
+      "description": "A bar chart with a window you slide over the days after a post, to compare them with a usual day.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/post-lift.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as PostLiftBars instead of PostLift.Bars."
+    },
+    {
+      "name": "theme-switch",
+      "type": "registry:ui",
+      "title": "Theme switch",
+      "description": "A dark mode switch with a sun that rolls over and falls asleep as the moon. The new theme spreads across the page from the switch.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/theme-switch.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "controls"
+      ]
+    }
+  ]
+}
