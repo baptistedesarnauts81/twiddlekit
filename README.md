@@ -70,3 +70,7 @@ npm install
 npm run check    # types and registry.json
 npm run preview  # builds the preview page into out/site
 ```
+
+## Licence
+
+[MIT](LICENSE). Use the components anywhere, including in paid products, as long as you keep the copyright notice.
