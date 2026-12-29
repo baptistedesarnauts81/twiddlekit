@@ -21,6 +21,8 @@ type StreakCalendarContextValue = {
   spot: number | null;
   setSpot: (spot: number | null) => void;
   count: (n: number) => string;
+  /** One for each row, and whether its name always shows. */
+  weekdays: { name: string; shown: boolean }[];
 };
 const StreakCalendarContext = React.createContext<StreakCalendarContextValue | null>(null);
 
@@ -58,6 +60,15 @@ function readYear(days: StreakDay[], end: string, weekStart: number, locale: str
   }
   return cells;
 }
+
+/** The names beside the rows, in the order of the rows. */
+function readWeekdays(shown: "all" | number[], names: "short" | "narrow" | "long" | string[], weekStart: number, locale: string) {
+  const write = typeof names === "string" ? new Intl.DateTimeFormat(locale, { weekday: names, timeZone: "UTC" }) : null;
+  return Array.from({ length: 7 }, (_, row) => {
+    const day = (row + weekStart) % 7;
+    return { name: write ? write.format(Date.UTC(2023, 0, 1 + day)) : names[day] ?? "", shown: shown === "all" || shown.includes(day) }; // 1 January 2023 is a Sunday
+  });
+}
 const daysOf = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const lengthOf = (run: Cell["run"]) => (run ? run[1] - run[0] + 1 : 0);
 
@@ -69,14 +80,19 @@ type StreakCalendarProps = React.ComponentProps<"div"> & {
   unit?: [one: string, many: string];
   /** 0 for Sunday, 1 for Monday. */
   weekStart?: 0 | 1;
+  /** The weekdays named beside the rows, from 0 for Sunday to 6 for Saturday, or "all". An empty list hides the names. */
+  weekdays?: "all" | number[];
+  /** How the weekdays are written, or seven names of your own, starting with Sunday. */
+  weekdayNames?: "short" | "narrow" | "long" | string[];
   locale?: string;
 };
+const EVERY_OTHER = [1, 3, 5];
 
 /**
  * A year of days that ripples out from the one you point at.
  * Its colour is one CSS variable: `className="[--streak:var(--sale)]"`.
  */
-function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entries"], weekStart = 1, locale = "en-US", className, children, ...props }: StreakCalendarProps) {
+function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entries"], weekStart = 1, weekdays = EVERY_OTHER, weekdayNames = "short", locale = "en-US", className, children, ...props }: StreakCalendarProps) {
   const [spot, setSpot] = React.useState<number | null>(null);
   const [now] = React.useState(() => new Date().toISOString().slice(0, 10));
   const end = today ?? now;
@@ -86,7 +102,8 @@ function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entrie
     current: lengthOf((cells[DAYS - 1].run ?? cells[DAYS - 2].run)),
     best: Math.max(...cells.map((c) => lengthOf(c.run))),
     count: (n: number) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`,
-  }), [cells, spot, one, many, locale]);
+    weekdays: readWeekdays(weekdays, weekdayNames, weekStart, locale),
+  }), [cells, spot, one, many, locale, weekdays, weekdayNames, weekStart]);
   return (
     <StreakCalendarContext.Provider value={context}>
       <div
@@ -151,9 +168,30 @@ function layout(width: number, height: number) {
     pitch, columns,
     place: (c: Cell) => {
       const band = c.week < first ? 0 : 1;
-      return { x: (c.week - band * first + 0.5) * pitch, top: band * (pitch * 7 + LABELS + GAP), y: band * (pitch * 7 + LABELS + GAP) + LABELS + (c.row + 0.5) * pitch };
+      return { band, x: (c.week - band * first + 0.5) * pitch, top: band * (pitch * 7 + LABELS + GAP), y: band * (pitch * 7 + LABELS + GAP) + LABELS + (c.row + 0.5) * pitch };
     },
   };
+}
+
+/** The weekdays beside the rows, once for each band of weeks. The one you point at always shows its name, and the ones it would touch make room. */
+function StreakCalendarWeekdays({ at }: { at: { band: number; row: number } | null }) {
+  const { weekdays } = useStreakCalendar();
+  if (!weekdays.some((d) => d.shown)) return null;
+  const close = weekdays.some((d, row) => d.shown && weekdays[row + 1]?.shown); // names in rows next to each other are as small as the rows
+  return (
+    <div aria-hidden data-slot="streak-calendar-weekdays" className={cn("flex flex-col pr-2 text-muted-foreground", close ? "text-[clamp(9px,3.2cqw,12px)] @md/streak:text-[clamp(9px,1.7cqw,12px)]" : "text-xs")}>
+      {[0, 1].map((band) => (
+        <div key={band} className={cn("grid flex-1 grid-rows-7 pt-[22px]", band === 1 && "mt-3 @md/streak:hidden")}>
+          {weekdays.map(({ name, shown }, row) => {
+            const off = at?.band === band ? Math.abs(at.row - row) : 9, here = off === 0;
+            const seen = here || (shown && !(off === 1 && !weekdays[at!.row].shown));
+            // Without a height of their own, the names can't make the rows taller than the days.
+            return <span key={row} className={cn("flex h-0 items-center self-center whitespace-nowrap transition-[color,opacity] duration-200", here && "text-foreground", !seen && "opacity-0")}>{name}</span>;
+          })}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** The days. Point at one, or slide a finger along them. Arrow keys work too. */
@@ -188,26 +226,31 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
   const leave = () => { memory.current.rest = null; setSpot(null); };
 
   return (
-    <div data-slot="streak-calendar-grid" className={cn("@container mt-4", className)} {...props}>
-      <canvas
-        ref={canvas} role="slider" tabIndex={0} aria-label="Day" aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
-        aria-valuetext={`${cells[spot ?? DAYS - 1].label}, ${count(cells[spot ?? DAYS - 1].value)}`}
-        className="block h-[calc(200cqw/27*7+56px)] w-full cursor-crosshair touch-pan-y rounded-lg text-(--streak) caret-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card @md:h-[calc(100cqw/53*7+22px)]"
-        onPointerDown={(e) => { window.clearTimeout(later.current); e.currentTarget.setPointerCapture(e.pointerId); point(e); }}
-        onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) point(e); }}
-        // After a tap the day stays a moment, or a finger would cover it all the time it shows.
-        onPointerUp={(e) => { if (e.pointerType !== "mouse") later.current = window.setTimeout(leave, 1600); }}
-        onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onPointerCancel={leave} onBlur={leave}
-        onKeyDown={(e) => {
-          const by = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
-          if (e.key === "Escape") leave();
-          if (!by) return;
-          e.preventDefault();
-          const next = Math.max(0, Math.min(DAYS - 1, spot === null ? DAYS - 1 : spot + by));
-          setSpot(next);
-          memory.current.rest = { at: next, age: 0 };
-        }}
-      />
+    <div data-slot="streak-calendar-grid" className={cn("@container/streak mt-4", className)} {...props}>
+      <div className="flex">
+        <StreakCalendarWeekdays at={spot === null ? null : { band: layout(width, height).place(cells[spot]).band, row: cells[spot].row }} />
+        <div className="@container min-w-0 flex-1">
+          <canvas
+            ref={canvas} role="slider" tabIndex={0} aria-label="Day" aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
+            aria-valuetext={`${cells[spot ?? DAYS - 1].label}, ${count(cells[spot ?? DAYS - 1].value)}`}
+            className="block h-[calc(200cqw/27*7+56px)] w-full cursor-crosshair touch-pan-y rounded-lg text-(--streak) caret-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card @md/streak:h-[calc(100cqw/53*7+22px)]"
+            onPointerDown={(e) => { window.clearTimeout(later.current); e.currentTarget.setPointerCapture(e.pointerId); point(e); }}
+            onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) point(e); }}
+            // After a tap the day stays a moment, or a finger would cover it all the time it shows.
+            onPointerUp={(e) => { if (e.pointerType !== "mouse") later.current = window.setTimeout(leave, 1600); }}
+            onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onPointerCancel={leave} onBlur={leave}
+            onKeyDown={(e) => {
+              const by = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+              if (e.key === "Escape") leave();
+              if (!by) return;
+              e.preventDefault();
+              const next = Math.max(0, Math.min(DAYS - 1, spot === null ? DAYS - 1 : spot + by));
+              setSpot(next);
+              memory.current.rest = { at: next, age: 0 };
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -293,7 +336,7 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
   for (const c of cells) {
     const { x, top } = place(c), column = Math.round(x / pitch - 0.5);
     if (!c.month || column > columns - 2.2 || (column >= last && column - last < 3)) continue;
-    g.fillText(c.month, x - pitch * 0.45, top);
+    g.fillText(c.month, Math.max(2, x - pitch * 0.45), top); // the first letter may lean out a little
     last = column;
   }
 }

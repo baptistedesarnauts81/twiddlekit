@@ -78,7 +78,7 @@ function StreakCalendarDemo({ controls }: DemoProps) {
         </StreakCalendar.Header>
         <StreakCalendar.Count />
         <StreakCalendar.Detail />
-        <StreakCalendar.Grid className="[&>canvas]:transition-colors [&>canvas]:duration-500" />
+        <StreakCalendar.Grid className="[&_canvas]:transition-colors [&_canvas]:duration-500" />
       </StreakCalendar>
       {controls && (
         <div className="flex flex-wrap justify-center gap-2">
