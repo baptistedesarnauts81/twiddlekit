@@ -20,6 +20,9 @@ function widthOf(shown: Item[], i: number) {
   const other = shown[i % 2 ? i - 1 : i + 1], mine = demos[shown[i].name].wide, theirs = demos[other.name].wide;
   return mine === theirs ? rhythm[i % rhythm.length] : mine ? "lg:col-span-7" : "lg:col-span-5";
 }
+/** The wall opens with these two, side by side. The others follow in the library's order. */
+const opening = ["globe", "post-lift"];
+const wall = [...opening.flatMap((name) => items.filter((item) => item.name === name)), ...items.filter((item) => !opening.includes(item.name))];
 /** With more components than this, visitors can filter the wall by kit. */
 const FILTER_FROM = 8;
 
@@ -44,7 +47,7 @@ function Tile({ item, width, first }: { item: Item; width: string; first: boolea
 
 function Wall() {
   const [kit, setKit] = React.useState("all");
-  const shown = kit === "all" ? items : items.filter((item) => item.category === kit);
+  const shown = kit === "all" ? wall : wall.filter((item) => item.category === kit);
   return (
     <>
       {items.length > FILTER_FROM && (
