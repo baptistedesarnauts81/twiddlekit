@@ -15,10 +15,15 @@ export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme
 /** Sets the theme before anything is drawn, so the page never flashes. */
 const theme = `try{var t=localStorage.getItem("theme")}catch(e){}if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark")`;
 
+const live = site.launched && process.env.NODE_ENV === "production";
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: theme }} />
+        {live && <script defer data-site-id={site.visits.id} src={site.visits.src} />}
+      </head>
       <body><Header />{children}<Footer /></body>
     </html>
   );

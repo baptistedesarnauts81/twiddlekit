@@ -8,7 +8,9 @@ export const site = {
    * Turn on for the launch, once the GitHub repository is public.
    * Until then search engines are asked to stay away, and the site shows no GitHub links.
    */
-  launched: false,
+  launched: true,
+  /** Counts visits to the live site. Use your own id, or take this out, if you host a copy. */
+  visits: { src: "https://storepin.me/script.js", id: "144b7417-4763-413f-9af2-bc539182ac98" },
 };
 
 /** Every command people can copy, for each package manager. */
