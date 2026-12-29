@@ -205,7 +205,7 @@
       "name": "theme-switch",
       "type": "registry:ui",
       "title": "Theme switch",
-      "description": "A dark mode switch where the sun goes into eclipse until a crescent moon is left. The new theme sweeps across the page like a shadow.",
+      "description": "A dark mode switch where the sun goes into eclipse until a crescent moon is left. Press it and the shadow sweeps across the page, or pull it sideways and drag the night across by hand.",
       "dependencies": [
         "motion"
       ],
@@ -223,7 +223,7 @@
       "name": "goal-bar",
       "type": "registry:ui",
       "title": "Goal bar",
-      "description": "A goal that fills with liquid. Each gain falls in as a drop, and the closer it gets, the calmer the liquid.",
+      "description": "A goal that fills with liquid. Each gain hangs from the top as a drop with its amount, then falls in, and the closer it gets, the calmer the liquid.",
       "dependencies": [
         "motion"
       ],
@@ -453,7 +453,7 @@
       "name": "testimonial-pile",
       "type": "registry:ui",
       "title": "Testimonial pile",
-      "description": "A loose pile of quotes. Flick the top one under the pile, or spread them all out in a row.",
+      "description": "A loose pile of quotes you pull open by hand. It becomes a row, where every face turns to the card you point at.",
       "dependencies": [
         "motion"
       ],
@@ -477,23 +477,23 @@
       "docs": "In a Next.js server component, use the plain names, such as TestimonialPileCard instead of TestimonialPile.Card."
     },
     {
-      "name": "tear-ticket",
+      "name": "promo-ticket",
       "type": "registry:ui",
-      "title": "Tear-off ticket",
-      "description": "A ticket with a stub you tear off along the perforation, with a code on the back.",
+      "title": "Promo ticket",
+      "description": "A ticket with a stub you tear off. The code is on the back: drop the stub on a field and it turns into the code.",
       "dependencies": [
         "motion"
       ],
       "files": [
         {
-          "path": "registry/default/ui/tear-ticket.tsx",
+          "path": "registry/default/ui/promo-ticket.tsx",
           "type": "registry:ui"
         }
       ],
       "categories": [
         "landing-page"
       ],
-      "docs": "In a Next.js server component, use the plain names, such as TearTicketStub instead of TearTicket.Stub."
+      "docs": "In a Next.js server component, use the plain names, such as PromoTicketStub instead of PromoTicket.Stub."
     },
     {
       "name": "setup-checklist",
@@ -648,23 +648,23 @@
       "docs": "In a Next.js server component, use the plain names, such as ToastStackTitle instead of ToastStack.Title."
     },
     {
-      "name": "shredder",
+      "name": "undo-shredder",
       "type": "registry:ui",
-      "title": "Shredder",
-      "description": "Deletes things the satisfying way. The strips hang from the slot until undo runs out, and undo pulls them back together.",
+      "title": "Undo shredder",
+      "description": "Deletes things the satisfying way. The strips fall one by one as the time to undo runs out, and you can pull them back up by hand.",
       "dependencies": [
         "motion"
       ],
       "files": [
         {
-          "path": "registry/default/ui/shredder.tsx",
+          "path": "registry/default/ui/undo-shredder.tsx",
           "type": "registry:ui"
         }
       ],
       "categories": [
         "everyday"
       ],
-      "docs": "In a Next.js server component, use the plain names, such as ShredderSheet instead of Shredder.Sheet."
+      "docs": "In a Next.js server component, use the plain names, such as UndoShredderSheet instead of UndoShredder.Sheet."
     },
     {
       "name": "command-palette",

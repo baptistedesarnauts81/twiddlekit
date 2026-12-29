@@ -16,24 +16,24 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `post-lift` | Slide a window over the days after a post to see whether it worked. |
 | `funnel` | A funnel that pours. People who leave sink away under each step, and grips show what you would gain. |
 | `traffic-river` | Each traffic source is a stream, and they join into one river as wide as your traffic. |
-| `goal-bar` | A goal that fills with liquid. The closer it gets, the calmer the liquid. |
+| `goal-bar` | A goal that fills with liquid. Each gain hangs as a drop with its amount, then falls in. |
 | `streak-calendar` | A year of days that ripples out from the one you point at. |
 | `flip-dots` | Numbers and words on discs that turn over, like an old departures board. |
 | `string-slider` | A slider on a taut string that you can pluck. |
-| `theme-switch` | A sun that goes into eclipse when you turn on dark mode, while a shadow crosses the page. |
-| `tear-ticket` | A ticket with a stub you tear off, and a code on the back. |
+| `theme-switch` | A sun that goes into eclipse when you turn on dark mode. Pull it sideways to drag the night across the page. |
+| `promo-ticket` | A ticket with a stub you tear off. Drop it on a field and it turns into the code. |
 | `pricing-switch` | A dot for each month. Go yearly and they fill up, with the free months in green. |
 | `waitlist-field` | An email field that folds into a ticket with your place in line. |
-| `testimonial-pile` | A loose pile of quotes to flick through, or spread out in a row. |
+| `testimonial-pile` | A loose pile of quotes you pull open by hand, where faces turn to the card you point at. |
 | `setup-checklist` | Finished steps fold up like paper and are filed in the progress row. |
 | `step-form` | One question at a time, with an elastic line that stretches as you answer. |
 | `spotlight` | A tour of the page, led by a soft pool of light. |
 | `welcome-guide` | A character that watches your form, and closes its eyes for passwords. Mostly. |
 | `flow-tabs` | Tabs with a highlight that flows like a drop of liquid. You can slide it too. |
 | `toast-stack` | Notifications that settle on each other like paper. Flick them away or spread them out. |
-| `shredder` | Deletes things by shredding them. The strips hang around until undo runs out. |
 | `number-stepper` | A number you wind up like a crank, by circling the plus. Hold it to go faster, or roll a digit. |
 | `hold-to-confirm` | A button that fills with liquid while you hold it. The words float on the surface. |
+| `undo-shredder` | Deletes things by shredding them. The strips fall one by one as the time to undo runs out. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
 
 ## With your coding agent
@@ -73,7 +73,7 @@ import { Globe } from "@/components/ui/globe";
 | `StreakCalendar` | `Header`, `Title`, `Total`, `Count`, `Detail`, `Grid` |
 | `FlipDots` | `Header`, `Title`, `Board`, `Number`, `Text`, `Progress` |
 | `StringSlider` | `Label`, `Value`, `String` |
-| `TearTicket` | `Body`, `Stub`, `Code` |
+| `PromoTicket` | `Body`, `Stub`, `Code`, `Field` |
 | `PricingSwitch` | `Toggle`, `Price`, `Note`, `When` |
 | `WaitlistField` | `Paper`, `Input`, `Button`, `Ticket`, `Place`, `Note`, `Reset` |
 | `TestimonialPile` | `Cards`, `Card`, `Quote`, `Author`, `Controls`, `Previous`, `Next`, `Spread` |
@@ -83,9 +83,9 @@ import { Globe } from "@/components/ui/globe";
 | `WelcomeGuide` | `Character` |
 | `FlowTabs` | `List`, `Tab`, `Panels`, `Panel` |
 | `ToastStack` | `Icon`, `Title`, `Description`, `Action`, `Close` |
-| `Shredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
 | `NumberStepper` | `Label`, `Field`, `Decrease`, `Value`, `Increase` |
 | `HoldToConfirm` | `Label`, `Done` |
+| `UndoShredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
 | `CommandPalette` | `Trigger`, `Key`, `Panel`, `Input`, `List`, `Group`, `Item`, `Name`, `Empty`, `Preview`, `Footer` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).

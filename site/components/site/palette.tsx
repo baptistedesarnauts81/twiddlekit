@@ -28,14 +28,14 @@ const words: Record<string, string[]> = {
   "pricing-switch": ["billing", "toggle", "plans", "yearly"],
   "waitlist-field": ["signup", "newsletter", "email", "input", "form"],
   "testimonial-pile": ["reviews", "quotes", "cards", "social proof"],
-  "tear-ticket": ["coupon", "discount", "promo code"],
+  "promo-ticket": ["coupon", "discount", "code", "tear-off"],
   "setup-checklist": ["todo", "tasks", "progress"],
   "step-form": ["wizard", "survey", "questions", "input"],
   spotlight: ["tour", "walkthrough", "tips", "popover"],
   "welcome-guide": ["login", "password", "mascot", "character", "sign in"],
   "flow-tabs": ["segmented", "navigation", "menu"],
   "toast-stack": ["notifications", "alerts", "snackbar", "sonner"],
-  shredder: ["delete", "remove", "trash", "undo"],
+  "undo-shredder": ["delete", "remove", "trash", "undo"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 
@@ -59,7 +59,7 @@ const elsewhere: Record<string, string> = {
 /** The same component in the preview as on its page. */
 function Play({ name }: { name: string }) {
   const { Demo, wide } = demos[name];
-  return <div className={cn("w-full", !wide && "max-w-[440px]")}><React.Suspense fallback={null}><div className="grid w-full place-items-center"><Demo /></div></React.Suspense></div>;
+  return <div className={cn("w-full", !wide && "max-w-[440px]")}><React.Suspense fallback={null}><div className="grid w-full grid-cols-1 place-items-center"><Demo /></div></React.Suspense></div>;
 }
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="w-full max-w-[340px]"><p className="text-3xl font-semibold leading-tight tracking-tight">{title}</p><p className="mt-2 text-muted-foreground">{children}</p></div>

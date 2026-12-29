@@ -55,7 +55,7 @@ const titles: Record<string, string> = {
   funnel: "Funnel chart component for React",
   "traffic-river": "Traffic sources flow chart for React",
   "theme-switch": "Animated dark mode switch for React",
-  "tear-ticket": "Tear-off coupon component for React",
+  "promo-ticket": "Tear-off coupon component for React",
   "pricing-switch": "Monthly and yearly pricing switch for React",
   "waitlist-field": "Animated waitlist form component for React",
   "testimonial-pile": "Testimonial card stack component for React",
@@ -71,7 +71,7 @@ const titles: Record<string, string> = {
   "welcome-guide": "Animated login form character for React",
   "flow-tabs": "Animated tabs component for React",
   "toast-stack": "Stacked toast notifications for React",
-  shredder: "Delete animation with undo for React",
+  "undo-shredder": "Delete animation with undo for React",
   "command-palette": "Command palette (⌘K) component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;

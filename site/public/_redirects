@@ -2,3 +2,11 @@
 /components/file-tray /components/ 301
 /components/file-tray/ /components/ 301
 /components/file-tray.md /llms.txt 301
+
+# Components that have a new name.
+/components/shredder /components/undo-shredder/ 301
+/components/shredder/ /components/undo-shredder/ 301
+/components/shredder.md /components/undo-shredder.md 301
+/components/tear-ticket /components/promo-ticket/ 301
+/components/tear-ticket/ /components/promo-ticket/ 301
+/components/tear-ticket.md /components/promo-ticket.md 301

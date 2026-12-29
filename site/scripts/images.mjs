@@ -60,8 +60,8 @@ const views = {
     const { x, y, width, height } = await demo.locator("..").boundingBox();
     return page.screenshot({ clip: { x, y: y + height - 170, width, height: 180 } });
   },
-  async shredder(page, demo) {
-    await page.getByRole("button", { name: "Delete" }).first().click();
+  async "undo-shredder"(page, demo) {
+    await page.getByRole("button", { name: "Still up?" }).click();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(2300);
     return demo.screenshot();
@@ -83,6 +83,13 @@ const views = {
     await page.mouse.down();
     await page.waitForTimeout(620);
     return page.screenshot({ clip: { x, y, width, height: height * 3 + 24 } });
+  },
+  // With a sale that still hangs from the top.
+  async "goal-bar"(page, demo) {
+    await page.getByRole("button", { name: "+$900" }).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(420);
+    return demo.screenshot();
   },
   // It is only two keys until it opens.
   async "command-palette"(page) {

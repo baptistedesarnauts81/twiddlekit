@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 const STRIP = 9; // width of a strip, in px
 const LIP = 6; // a sheet waits this far above the slot
-const CATCH = 90; // how far to the side the slot still catches a sheet
+const CATCH = 90; // how far beside the slot a sheet is still caught
+const FLOOR = 170; // px a strip falls before it is out of sight
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const between = (min: number, max: number) => min + Math.random() * (max - min);
@@ -28,12 +29,15 @@ type Strip = {
   /** How far it swings from there, and how fast. */
   swing: number; speed: number;
   wait: number; dx: number; dy: number; fall: number; drift: number; spin: number; turn: number;
+  /** Which part of the undo time is left when it lets go, and whether it did. */
+  until: number; loose: boolean;
 };
 type Mode = "held" | "arriving" | "cutting" | "hanging" | "falling" | "rising" | "leaving" | "gone";
 type Machine = {
   /** The sheet in the slot right now. Others wait above it. */
   busy: Paper | null;
   home: (id: string) => HTMLElement | undefined;
+  undoFor: () => number;
   changed: (paper: Paper) => void;
 };
 
@@ -43,12 +47,14 @@ type Machine = {
  */
 class Paper {
   mode: Mode = "held";
-  height: number;
+  readonly width: number;
+  readonly height: number;
+  /** Where along the slot it goes in, from the middle. */
+  at = 0;
   /** What the outside world already knows. */
   sent = false;
   undone = false;
   told = false;
-  private width: number;
   private x: number;
   private y: number;
   private tilt = 0;
@@ -58,6 +64,12 @@ class Paper {
   private strips: Strip[] = [];
   private time = 0; // seconds in this mode
   private start = { x: 0, y: 0, tilt: 0 };
+  private reach: number; // how far from the middle it still fits through the slot
+  // The time left to undo, in ms, counted since the last pause.
+  private left = 0;
+  private since = 0;
+  private paused = false;
+  private timer?: ReturnType<typeof setTimeout>;
   private frame = 0;
   private last = 0;
   private root: HTMLElement;
@@ -74,6 +86,7 @@ class Paper {
     const box = source.getBoundingClientRect(), slot = layer.getBoundingClientRect();
     this.x = box.left + box.width / 2 - slot.left; this.y = box.bottom - slot.top;
     this.start = { x: this.x, y: this.y, tilt: 0 }; // where the hand takes it from
+    this.reach = Math.max(0, ((layer.parentElement?.offsetWidth ?? 0) - this.width) / 2);
 
     const { width, height } = this, all = `position:absolute;width:${width}px;height:${height}px;`;
     this.cuts = make(`position:absolute;inset:auto 0 0 0;height:0;background:repeating-linear-gradient(90deg,transparent 0 ${STRIP - 1}px,var(--background) ${STRIP - 1}px ${STRIP}px);opacity:.9`);
@@ -97,6 +110,7 @@ class Paper {
       this.strips.push({
         pieces, box, x: -width / 2 + (i + 0.5) * wide, lean: ((i + 0.5) / count - 0.5) * 0.12 + between(-0.03, 0.03), curl,
         swing: 0, speed: 0, wait: between(0, 0.42), dx: 0, dy: 0, fall: 0, drift: between(-34, 34), spin: 0, turn: between(-1.1, 1.1),
+        until: (i / count) * 0.94, loose: false, // from right to left, like a bar that runs out
       });
     }
     layer.append(this.root);
@@ -107,37 +121,67 @@ class Paper {
     if (this.mode === mode) return;
     this.mode = mode; this.time = 0; this.start = { x: this.x, y: this.y, tilt: this.tilt };
     if (mode === "hanging" || mode === "gone" || mode === "leaving") { if (this.machine.busy === this) this.machine.busy = null; }
+    clearTimeout(this.timer); this.since = 0;
+    if (mode === "hanging") { this.left = this.machine.undoFor(); this.count(); }
     if (mode === "gone") this.stop();
     this.machine.changed(this);
     this.wake();
   }
 
+  /** Lets the time to undo run. The strips are the clock, but the end doesn't wait for a frame: tabs in the background have none. */
+  private count() {
+    if (this.paused || this.mode !== "hanging") return;
+    this.since = performance.now();
+    if (Number.isFinite(this.left)) this.timer = setTimeout(() => this.drop(), this.left);
+  }
+  /** The time stands still, and with it the strips. */
+  pause(paused: boolean) {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (this.since) { this.left -= performance.now() - this.since; this.since = 0; clearTimeout(this.timer); }
+    this.count(); this.wake();
+  }
+  /** From 1, all the time is left, to 0. */
+  private share() {
+    const all = this.machine.undoFor();
+    return Number.isFinite(all) ? (this.left - (this.since ? performance.now() - this.since : 0)) / Math.max(1, all) : 1;
+  }
+
+  private near() { return Math.abs(this.x) < this.reach + CATCH; }
   /** Follows the pointer, which has moved this much since it took hold. */
   hold(x: number, y: number) { this.pull = { x, y }; this.wake(); }
   letGo() {
     if (this.mode !== "held") return;
-    if (this.caught ? this.y > this.height * 0.35 : this.y > -50 && this.y < 30 && Math.abs(this.x) < CATCH) this.go("arriving");
+    if (this.caught ? this.y > (this.sent ? this.height * 0.72 : Math.min(22, this.height * 0.35)) : this.y > -50 && this.y < 30 && this.near()) { if (!this.caught) this.at = clamp(this.x, -this.reach, this.reach); this.go("arriving"); }
     else this.go(this.caught ? "rising" : "leaving");
   }
+  /** Takes hold of the strips, to pull the sheet back out of the slot. */
+  grab() {
+    if (this.mode !== "hanging" || this.calm || (this.machine.busy && this.machine.busy !== this)) return false;
+    this.machine.busy = this; this.pull = { x: 0, y: 0 };
+    this.go("held");
+    return true;
+  }
   shred() {
+    this.at = clamp(this.x, -this.reach, this.reach);
     this.go("arriving");
     if (!this.calm) return;
-    Object.assign(this, { x: 0, y: this.height, cut: this.height, caught: true, tilt: 0 });
+    Object.assign(this, { x: this.at, y: this.height, cut: this.height, caught: true, tilt: 0 });
     this.go("hanging");
   }
   drop() { if (this.mode === "hanging") this.go(this.calm ? "gone" : "falling"); }
-  undo() { if (this.mode === "hanging") this.go(this.calm ? "gone" : "rising"); }
+  undo() { if (this.mode === "hanging" || this.mode === "held") this.go(this.calm ? "gone" : "rising"); }
   /** The pointer went through the strips. */
   brush(from: number, to: number, y: number, speed: number) {
     if (this.mode !== "hanging" || this.calm) return;
     const most = 0.42 * this.pace(); // they never swing out further than about 25 degrees
     for (const strip of this.strips) {
-      const at = strip.x + Math.sin(strip.lean + strip.swing) * y;
+      const at = this.x + strip.x + Math.sin(strip.lean + strip.swing) * y;
       if ((from - at) * (to - at) < 0) strip.speed = clamp(strip.speed + most * Math.tanh(speed / 700), -most, most);
     }
     this.wake();
   }
-  stop() { cancelAnimationFrame(this.frame); this.frame = 0; this.root.remove(); }
+  stop() { clearTimeout(this.timer); cancelAnimationFrame(this.frame); this.frame = 0; this.root.remove(); }
 
   private wake() {
     if (this.frame || this.mode === "gone") return;
@@ -161,10 +205,11 @@ class Paper {
     if (this.mode === "held") {
       const free = !machine.busy || machine.busy === this;
       let x = this.start.x + this.pull.x, y = this.start.y + this.pull.y;
-      if (this.caught) { if (y < -LIP * 2) { this.caught = false; if (machine.busy === this) machine.busy = null; } }
-      else if (free && this.y > -LIP && this.y < 40 && Math.abs(this.x) < CATCH) { this.caught = true; machine.busy = this; }
-      if (this.caught) x = 0;
-      else if (Math.abs(x) < CATCH) y = Math.min(y, -LIP / 2 + (free ? 9 : 0)); // the slot is in the way
+      if (this.sent && this.caught) y = Math.min(y, height - 0.5); // pulled back up, it can't go further down than it was
+      if (this.caught) { if (y < -LIP * 2 && !this.scattered()) { this.caught = false; if (machine.busy === this) machine.busy = null; } }
+      else if (free && this.y > -LIP && this.y < 40 && this.near()) { this.caught = true; machine.busy = this; this.at = clamp(this.x, -this.reach, this.reach); }
+      if (this.caught) { x = this.at; if (this.scattered()) y = Math.max(y, LIP); } // not whole yet
+      else if (Math.abs(x) < this.reach + CATCH) y = Math.min(y, -LIP / 2 + (free ? 9 : 0)); // the slot is in the way
       const near = 1 - Math.exp(-dt * 26);
       this.tilt += (clamp((x - this.x) * 0.22, -7, 7) * (this.caught ? 0 : 1) - this.tilt) * near;
       this.x += (x - this.x) * near; this.y += (y - this.y) * near;
@@ -173,18 +218,19 @@ class Paper {
     } else if (this.mode === "arriving") {
       // From wherever it is to just above the slot. A sheet that is already in goes on.
       const t = this.start.y > 0 ? 1 : clamp(this.time / 0.55, 0, 1), k = ease(t);
-      this.x = this.start.x * (1 - k); this.tilt = this.start.tilt * (1 - k);
+      this.x = this.start.x + (this.at - this.start.x) * k; this.tilt = this.start.tilt * (1 - k);
       if (this.start.y <= 0) this.y = this.start.y + (-LIP - this.start.y) * k;
       if (t === 1 && (!machine.busy || machine.busy === this)) { machine.busy = this; this.caught = true; this.go("cutting"); }
     } else if (this.mode === "cutting") {
       const speed = height / clamp(height / 190, 0.95, 1.7);
-      this.x *= Math.exp(-dt * 20); this.tilt *= Math.exp(-dt * 20);
+      this.x = this.at + (this.x - this.at) * Math.exp(-dt * 20); this.tilt *= Math.exp(-dt * 20);
       this.y = Math.min(height, this.y + speed * dt * Math.min(1, 0.25 + this.time * 4));
       if (this.y >= height) this.go("hanging");
     } else if (this.mode === "rising") {
+      if (this.scattered(12)) this.time = 0; // first the strips that fell come back
       const t = clamp(this.time / clamp(this.start.y / 210, 0.35, 0.95), 0, 1);
       this.y = this.start.y + (-LIP - this.start.y) * ease(t);
-      this.x *= Math.exp(-dt * 20);
+      this.x = this.at + (this.x - this.at) * Math.exp(-dt * 20);
       if (t === 1) this.go("leaving");
     } else if (this.mode === "leaving") {
       this.caught = false;
@@ -200,6 +246,9 @@ class Paper {
     return this.swing(dt) || (more && this.mode !== "hanging");
   }
 
+  /** True while strips that fell are still on their way back. */
+  private scattered(far = 1) { return this.strips.some((strip) => strip.dy > far); }
+
   /** Long strips swing slower than short ones. */
   private pace() { return Math.sqrt(2600 / clamp(this.y, 40, this.height)); }
 
@@ -207,22 +256,33 @@ class Paper {
     if (this.y <= 0) return false;
     const pace = this.pace();
     const cutting = this.mode === "cutting" || (this.mode === "held" && this.caught);
+    const back = this.mode === "rising" || (this.mode === "held" && this.sent) || cutting;
+    const share = this.mode === "hanging" ? this.share() : 1;
     let moving = false, left = 0;
     for (const strip of this.strips) {
       if (cutting) strip.speed += between(-1, 1) * 11 * dt; // the blades make them shiver
       strip.speed += (-pace * pace * strip.swing - 0.36 * pace * strip.speed) * dt;
       strip.swing = clamp(strip.swing + strip.speed * dt, -0.7, 0.7);
       if (Math.abs(strip.swing) > 0.002 || Math.abs(strip.speed) > 0.01) moving = true;
-      if (this.mode !== "falling") continue;
-      left++;
-      if ((strip.wait -= dt) > 0) continue;
-      strip.fall += (1500 - 2.4 * strip.fall) * dt;
-      strip.dy += strip.fall * dt; strip.dx += strip.drift * dt; strip.spin += strip.turn * dt;
-      strip.box.style.opacity = String(1 - clamp((strip.dy - 30) / 130, 0, 1));
-      if (strip.dy > 160) left--;
+      if (back) {
+        // The film runs backwards: up from the floor, slower and slower.
+        const stay = strip.dy < 0.3 ? 0 : Math.exp(-dt * 9);
+        strip.dy *= stay; strip.dx *= stay; strip.spin *= stay; strip.fall = 0; strip.loose = false;
+      } else if (this.mode === "falling") {
+        if (!strip.loose && (strip.wait -= dt) <= 0) strip.loose = true;
+        if (strip.dy < FLOOR) left++;
+      } else if (this.mode === "hanging" && share < strip.until) strip.loose = true;
+      if (strip.loose && this.calm) strip.dy = FLOOR;
+      if (strip.loose && strip.dy < FLOOR) {
+        // Paper is light: it soon falls no faster.
+        strip.fall += (900 - 3 * strip.fall) * dt;
+        strip.dy += strip.fall * dt; strip.dx += strip.drift * dt; strip.spin += strip.turn * dt;
+        moving = true;
+      }
+      strip.box.style.opacity = String(1 - clamp((strip.dy - 40) / (FLOOR - 40), 0, 1));
     }
     if (this.mode === "falling" && !left) this.go("gone");
-    return moving || this.mode === "falling";
+    return moving || this.mode === "falling" || (this.mode === "hanging" && this.since > 0) || (back && this.scattered());
   }
 
   private draw() {
@@ -255,11 +315,11 @@ class Paper {
 
 /* ---------- the parts ---------- */
 
-type ShredderContextValue = {
+type UndoShredderContextValue = {
   /** "away": its place is kept. "gone": its place has closed. */
   places: Record<string, "away" | "gone">;
-  /** The sheet whose strips still hang from the slot. */
-  hanging: { id: string; height: number } | null;
+  /** The sheet whose strips still hang from the slot, and where along it. */
+  hanging: { id: string; at: number; width: number; height: number } | null;
   active: boolean;
   sheets: React.RefObject<Map<string, HTMLElement>>;
   layer: React.RefObject<HTMLDivElement | null>;
@@ -267,19 +327,20 @@ type ShredderContextValue = {
   take: (id: string) => Paper | null;
   shred: (id: string, keyboard: boolean) => void;
   undo: (keyboard: boolean) => void;
-  brush: (from: number, to: number, y: number, speed: number) => void;
+  /** The strips that hang there now, to play with or to pull back up. */
+  strips: () => Paper | null;
   setBusy: (busy: boolean) => void;
 };
-const ShredderContext = React.createContext<ShredderContextValue | null>(null);
+const UndoShredderContext = React.createContext<UndoShredderContextValue | null>(null);
 
-function useShredder() {
-  const context = React.useContext(ShredderContext);
-  if (!context) throw new Error("Shredder parts must be placed inside <Shredder>.");
+function useUndoShredder() {
+  const context = React.useContext(UndoShredderContext);
+  if (!context) throw new Error("UndoShredder parts must be placed inside <UndoShredder>.");
   return context;
 }
 
-type ShredderProps = React.ComponentProps<"div"> & {
-  /** Milliseconds the strips hang from the slot. Until they fall you can still undo. */
+type UndoShredderProps = React.ComponentProps<"div"> & {
+  /** Milliseconds until the last strip falls. They let go one by one, and until then you can still undo. */
   undoFor?: number;
   /** A sheet went in. It is hidden, but can still come back. */
   onShred?: (value: string) => void;
@@ -288,21 +349,24 @@ type ShredderProps = React.ComponentProps<"div"> & {
   onDelete?: (value: string) => void;
 };
 
-/** Deletes things the satisfying way. The strips hang from the slot for as long as you can undo, and undo pulls them back together. */
-function ShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, children, ...props }: ShredderProps) {
+/**
+ * Deletes things, with an undo you can see. The strips let go one by one until the time is up.
+ * Before that, pull them back up or press `Undo`, and even the ones that fell come back.
+ */
+function UndoShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, children, ...props }: UndoShredderProps) {
   const calm = useReducedMotion() ?? false;
-  const [places, setPlaces] = React.useState<ShredderContextValue["places"]>({});
-  const [hanging, setHanging] = React.useState<ShredderContextValue["hanging"]>(null);
+  const [places, setPlaces] = React.useState<UndoShredderContextValue["places"]>({});
+  const [hanging, setHanging] = React.useState<UndoShredderContextValue["hanging"]>(null);
   const [active, setActive] = React.useState(false);
-  const [busy, setBusy] = React.useState(false); // someone is playing with the strips, or about to undo
   const [said, setSaid] = React.useState("");
   const sheets = React.useRef(new Map<string, HTMLElement>());
   const layer = React.useRef<HTMLDivElement>(null);
   const undoButton = React.useRef<HTMLButtonElement>(null);
   const papers = React.useRef(new Map<string, Paper>());
   const keyboard = React.useRef(false);
-  const tell = React.useRef({ onShred, onUndo, onDelete });
-  React.useEffect(() => { tell.current = { onShred, onUndo, onDelete }; });
+  const busy = React.useRef(false); // someone is playing with the strips, or about to undo
+  const tell = React.useRef({ undoFor, onShred, onUndo, onDelete });
+  React.useEffect(() => { tell.current = { undoFor, onShred, onUndo, onDelete }; });
 
   const place = (id: string, to?: "away" | "gone") => setPlaces((all) => {
     const { [id]: now, ...rest } = all;
@@ -312,6 +376,7 @@ function ShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, ch
   const [machine] = React.useState<Machine>(() => ({
     busy: null,
     home: (id) => sheets.current.get(id),
+    undoFor: () => tell.current.undoFor,
     changed: (paper) => {
       const { id, mode } = paper, all = [...papers.current.values()];
       setActive(all.some((one) => ["held", "arriving", "cutting", "rising"].includes(one.mode)));
@@ -320,10 +385,14 @@ function ShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, ch
       }
       if (mode === "cutting" || mode === "hanging") for (const other of all) if (other !== paper) other.drop(); // the new strips push out the old ones
       if (mode === "hanging") {
-        setHanging({ id, height: paper.height }); setSaid("Deleted. You can still undo.");
+        busy.current = false; paper.pause(false);
+        setHanging({ id, at: paper.at, width: paper.width, height: paper.height }); setSaid("Deleted. You can still undo.");
         if (keyboard.current) requestAnimationFrame(() => undoButton.current?.focus({ preventScroll: true }));
-      } else setHanging((now) => (now?.id === id ? null : now));
-      if (mode === "rising" || mode === "leaving") place(id, "away");
+      } else if (mode !== "held") setHanging((now) => (now?.id === id ? null : now));
+      if (mode === "rising" || mode === "leaving") {
+        if (paper.sent && !paper.undone) { paper.undone = true; setSaid("Undone."); tell.current.onUndo?.(id); }
+        place(id, "away");
+      }
       if (mode === "gone") {
         papers.current.delete(id);
         if (paper.undone || !paper.sent) {
@@ -335,11 +404,6 @@ function ShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, ch
     },
   }));
 
-  React.useEffect(() => {
-    if (!hanging || busy) return;
-    const timer = setTimeout(() => papers.current.get(hanging.id)?.drop(), undoFor);
-    return () => clearTimeout(timer);
-  }, [hanging, busy, undoFor]);
   // Leaving the page while strips still hang: they are not coming back.
   React.useEffect(() => {
     const all = papers.current;
@@ -354,52 +418,57 @@ function ShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, ch
     place(id, "away"); setActive(true);
     return paper;
   };
-  const context: ShredderContextValue = {
-    places, hanging, active, sheets, layer, undoButton, take, setBusy,
+  const strips = () => (hanging && papers.current.get(hanging.id)) || null;
+  const setBusy = (now: boolean) => { busy.current = now; strips()?.pause(now); };
+  const context: UndoShredderContextValue = {
+    places, hanging, active, sheets, layer, undoButton, take, strips, setBusy,
     shred: (id, byKeyboard) => { keyboard.current = byKeyboard; take(id)?.shred(); },
     undo: (byKeyboard) => {
-      const paper = hanging && papers.current.get(hanging.id);
-      if (!paper) return;
+      const paper = strips();
+      if (!paper || (paper.mode !== "hanging" && paper.mode !== "held")) return;
       keyboard.current = byKeyboard; paper.undone = true; setBusy(false); setSaid("Undone.");
       tell.current.onUndo?.(paper.id);
       paper.undo();
     },
-    brush: (...stroke) => { if (hanging) papers.current.get(hanging.id)?.brush(...stroke); },
   };
   return (
-    <ShredderContext.Provider value={context}>
-      <div data-slot="shredder" className={cn("relative w-full", className)} {...props}>
+    <UndoShredderContext.Provider value={context}>
+      <div data-slot="undo-shredder" className={cn("relative w-full", className)} {...props}>
         {children}
         <span role="status" className="sr-only">{said}</span>
       </div>
-    </ShredderContext.Provider>
+    </UndoShredderContext.Provider>
   );
 }
 
-/** A column for the sheets, which closes up when one leaves. Any other flex column works too. */
-function ShredderList({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="shredder-list" className={cn("flex flex-col gap-2", className)} {...props} />;
+/** A column for the sheets, which closes up when one leaves. Any other flex column works too, and so does a flex row. */
+function UndoShredderList({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="undo-shredder-list" className={cn("flex flex-col gap-2", className)} {...props} />;
 }
 
 const SheetContext = React.createContext<string | null>(null);
 
-type ShredderSheetProps = Omit<React.ComponentProps<"div">, "ref"> & {
+type UndoShredderSheetProps = Omit<React.ComponentProps<"div">, "ref"> & {
   /** Its id. You get it back in `onShred`, `onUndo` and `onDelete`. */
   value: string;
 };
 
 /** Something that can be shredded. Drag it into the slot, or put a `Button` in it. On a touch screen, hold it first. */
-function ShredderSheet({ value, className, children, ...props }: ShredderSheetProps) {
-  const { places, sheets, take } = useShredder();
+function UndoShredderSheet({ value, className, children, ...props }: UndoShredderSheetProps) {
+  const { places, sheets, take } = useUndoShredder();
   const calm = useReducedMotion();
   const state = places[value];
   const frame = React.useRef<HTMLDivElement>(null);
-  const [gap, setGap] = React.useState(0);
+  const [parent, setParent] = React.useState({ gap: 0, row: false });
   const grip = React.useRef<{ x: number; y: number; paper: Paper | null; timer?: ReturnType<typeof setTimeout> } | null>(null);
   const gone = state === "gone";
 
   // Its place closes together with the space around it.
-  React.useLayoutEffect(() => { if (gone && frame.current?.parentElement) setGap(parseFloat(getComputedStyle(frame.current.parentElement).rowGap) || 0); }, [gone]);
+  React.useLayoutEffect(() => {
+    if (!gone || !frame.current?.parentElement) return;
+    const style = getComputedStyle(frame.current.parentElement), row = style.flexDirection.startsWith("row");
+    setParent({ row, gap: parseFloat(row ? style.columnGap : style.rowGap) || 0 });
+  }, [gone]);
   // While a sheet is held the page must not scroll. React can't listen in a way that allows this.
   React.useEffect(() => {
     const element = frame.current!;
@@ -422,8 +491,9 @@ function ShredderSheet({ value, className, children, ...props }: ShredderSheetPr
   return (
     <SheetContext.Provider value={value}>
       <motion.div
-        ref={frame} initial={false} animate={{ height: gone ? 0 : "auto", marginBottom: gone ? -gap : 0 }} transition={{ duration: calm ? 0 : 0.5, ease: [0.45, 0, 0.15, 1] }}
-        inert={!!state} className={cn("touch-manipulation select-none", state ? "invisible" : "cursor-grab")} style={{ WebkitTouchCallout: "none" }}
+        ref={frame} initial={false} transition={{ duration: calm ? 0 : 0.5, ease: [0.45, 0, 0.15, 1] }}
+        animate={parent.row ? { width: gone ? 0 : "auto", marginRight: gone ? -parent.gap : 0 } : { height: gone ? 0 : "auto", marginBottom: gone ? -parent.gap : 0 }}
+        inert={!!state} className={cn("touch-manipulation select-none", parent.row && "shrink-0", state ? "invisible" : "cursor-grab")} style={{ WebkitTouchCallout: "none" }}
         onPointerDown={(e) => {
           if ((e.pointerType === "mouse" && e.button) || (e.target as Element).closest("button, a, input, textarea, select")) return;
           grip.current = { x: e.clientX, y: e.clientY, paper: null };
@@ -445,7 +515,7 @@ function ShredderSheet({ value, className, children, ...props }: ShredderSheetPr
       >
         <div
           ref={(element) => { if (element) sheets.current.set(value, element); else sheets.current.delete(value); }}
-          data-slot="shredder-sheet" className={cn("rounded-2xl border bg-card text-card-foreground", className)} {...props}
+          data-slot="undo-shredder-sheet" className={cn("rounded-2xl border bg-card text-card-foreground", className)} {...props}
         >
           {children}
         </div>
@@ -455,12 +525,12 @@ function ShredderSheet({ value, className, children, ...props }: ShredderSheetPr
 }
 
 /** Shreds the sheet it is on. */
-function ShredderButton({ className, children, onClick, ...props }: React.ComponentProps<"button">) {
-  const { shred } = useShredder();
+function UndoShredderButton({ className, children, onClick, ...props }: React.ComponentProps<"button">) {
+  const { shred } = useUndoShredder();
   const value = React.useContext(SheetContext);
   return (
     <button
-      type="button" data-slot="shredder-button" aria-label={children ? undefined : "Delete"}
+      type="button" data-slot="undo-shredder-button" aria-label={children ? undefined : "Delete"}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented && value !== null) shred(value, e.detail === 0); }}
       className={cn("grid h-11 min-w-11 shrink-0 cursor-pointer place-items-center rounded-xl text-[15px] text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
@@ -474,14 +544,15 @@ function ShredderButton({ className, children, onClick, ...props }: React.Compon
   );
 }
 
-/** The slot. It opens a little when a sheet comes near. Leave room below it for the strips. */
-function ShredderSlot({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { layer, active, hanging, brush, setBusy } = useShredder();
+/** The slot. It opens a little when a sheet comes near. Leave room below it for the strips, which you can pull back up. */
+function UndoShredderSlot({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+  const { layer, active, hanging, strips, setBusy } = useUndoShredder();
   const calm = useReducedMotion();
   const last = React.useRef<{ x: number; time: number } | null>(null);
-  const ref = React.useRef<HTMLDivElement>(null);
+  const pull = React.useRef<{ y: number; paper: Paper | null } | null>(null);
+  const release = () => { pull.current?.paper?.letGo(); pull.current = null; };
   return (
-    <div ref={ref} aria-hidden data-slot="shredder-slot" className={cn("relative z-10 h-4 w-full text-foreground", className)} {...props}>
+    <div aria-hidden data-slot="undo-shredder-slot" className={cn("relative z-10 h-4 w-full text-foreground", className)} {...props}>
       <div ref={layer} className="absolute top-1/2 left-1/2 size-0" />
       <motion.span
         className="absolute inset-x-0 top-1/2 rounded-full bg-current" initial={false}
@@ -489,13 +560,23 @@ function ShredderSlot({ className, ...props }: Omit<React.ComponentProps<"div">,
       />
       {hanging && (
         <span
-          className="absolute inset-x-0 top-1/2" style={{ height: hanging.height + 10 }}
-          onPointerEnter={() => setBusy(true)} onPointerLeave={() => { last.current = null; setBusy(false); }}
-          onPointerMove={(e) => {
-            const box = e.currentTarget.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, was = last.current;
-            last.current = { x, time: e.timeStamp };
-            if (was) brush(was.x, x, e.clientY - box.top, ((x - was.x) / Math.max(4, e.timeStamp - was.time)) * 1000);
+          className={cn("absolute top-1/2 touch-none", !calm && "cursor-grab active:cursor-grabbing")}
+          style={{ height: hanging.height + 10, width: hanging.width, left: `calc(50% + ${hanging.at - hanging.width / 2}px)` }}
+          onPointerEnter={() => setBusy(true)} onPointerLeave={() => { last.current = null; if (!pull.current?.paper) setBusy(false); }}
+          onPointerDown={(e) => {
+            if (e.pointerType === "mouse" && e.button) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pull.current = { y: e.clientY, paper: null };
           }}
+          onPointerMove={(e) => {
+            const held = pull.current, paper = strips();
+            if (held && !held.paper && held.y - e.clientY > 5 && paper?.grab()) { held.paper = paper; held.y -= 5; }
+            if (held?.paper) { held.paper.hold(0, e.clientY - held.y); return; }
+            const box = e.currentTarget.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2 + hanging.at, was = last.current;
+            last.current = { x, time: e.timeStamp };
+            if (was) paper?.brush(was.x, x, e.clientY - box.top, ((x - was.x) / Math.max(4, e.timeStamp - was.time)) * 1000);
+          }}
+          onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
         />
       )}
     </div>
@@ -503,11 +584,12 @@ function ShredderSlot({ className, ...props }: Omit<React.ComponentProps<"div">,
 }
 
 /** Pulls the strips back together. It shows while they hang, and always keeps its space. */
-function ShredderUndo({ className, children = "Undo", onClick, ...props }: React.ComponentProps<"button">) {
-  const { hanging, undo, undoButton, setBusy } = useShredder();
+function UndoShredderUndo({ ref, className, children = "Undo", onClick, ...props }: React.ComponentProps<"button">) {
+  const { hanging, undo, undoButton, setBusy } = useUndoShredder();
+  React.useImperativeHandle(ref, () => undoButton.current!, [undoButton]);
   return (
     <button
-      ref={undoButton} type="button" data-slot="shredder-undo" disabled={!hanging}
+      ref={undoButton} type="button" data-slot="undo-shredder-undo" disabled={!hanging}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) undo(e.detail === 0); }}
       onPointerEnter={() => setBusy(true)} onPointerLeave={() => setBusy(false)}
       className={cn("relative z-10 flex h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity duration-300 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-0", className)}
@@ -518,6 +600,6 @@ function ShredderUndo({ className, children = "Undo", onClick, ...props }: React
   );
 }
 
-const Shredder = Object.assign(ShredderRoot, { List: ShredderList, Sheet: ShredderSheet, Button: ShredderButton, Slot: ShredderSlot, Undo: ShredderUndo });
+const UndoShredder = Object.assign(UndoShredderRoot, { List: UndoShredderList, Sheet: UndoShredderSheet, Button: UndoShredderButton, Slot: UndoShredderSlot, Undo: UndoShredderUndo });
 
-export { Shredder, ShredderList, ShredderSheet, ShredderButton, ShredderSlot, ShredderUndo };
+export { UndoShredder, UndoShredderList, UndoShredderSheet, UndoShredderButton, UndoShredderSlot, UndoShredderUndo };

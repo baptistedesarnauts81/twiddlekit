@@ -67,10 +67,10 @@ export const notes: Record<string, Notes> = {
   },
   "theme-switch": {
     parts: [
-      { part: "ThemeSwitch", about: "A switch for dark mode. Set its size with className, such as size-16. It only draws the switch and tells you what was picked, so it works with next-themes or your own code.", props: [
+      { part: "ThemeSwitch", about: "A switch for dark mode. Press it, or pull it sideways to drag the new theme across the page. Set its size with className, such as size-16. It only draws the switch and tells you what was picked, so it works with next-themes or your own code.", props: [
         ["checked", "boolean", "required", "True in dark mode."],
         ["onCheckedChange", "(dark: boolean) => void", "required", "Called when someone uses the switch. Change the theme here."],
-        ["reveal", "boolean", "true", "Sweeps the new theme across the page, like the edge of a shadow. Browsers that can't do this just switch."],
+        ["reveal", "boolean", "true", "Sweeps the new theme across the page, like the edge of a shadow, or lets you drag it across. Browsers that can't do this just switch."],
       ] },
     ],
     keys: "It is a standard switch. Tab to it, then press Space or Enter.",
@@ -136,25 +136,27 @@ export const notes: Record<string, Notes> = {
     types: "A TrafficSource is { label: string, value: number, color?: string }. Without a color, each source gets its own shade of the river.",
     colors: "The shades are made from --river, which starts as --visitor. Change it with className=\"[--river:var(--sale)]\".",
   },
-  "tear-ticket": {
+  "promo-ticket": {
     parts: [
-      { part: "TearTicket", about: "The ticket. It bends like paper, and stays half torn if you stop.", props: [
+      { part: "PromoTicket", about: "The ticket. It bends like paper, and stays half torn if you stop.", props: [
         ["defaultTorn", "boolean", "false", "Starts with the stub already off."],
         ["torn", "boolean", "none", "Set it with onTornChange to control it yourself, for example to put the stub back."],
         ["onTornChange", "(torn: boolean) => void", "none", "Called when the stub comes off."],
+        ["onUse", "(code: string) => void", "none", "Called when the stub was dropped on the field, which now holds the code."],
       ] },
-      { part: "TearTicket.Body", about: "The part that stays. Put anything in it." },
-      { part: "TearTicket.Stub", about: "The part you tear off, from whichever side you pull. Keep what is on it to text and pictures, because it is drawn once for each strip of paper.", props: [
-        ["back", "ReactNode", "none", "What is on the other side. The stub turns over once it is off."],
+      { part: "PromoTicket.Body", about: "The part that stays. Put anything in it." },
+      { part: "PromoTicket.Stub", about: "The part you tear off, from whichever side you pull. Keep what is on it to text and pictures, because it is drawn once for each strip of paper.", props: [
+        ["back", "ReactNode", "none", "What is on the other side. The stub turns over once it is off, and can be carried."],
         ["label", "string", "\"Tear off the stub\"", "Read out by screen readers."],
       ] },
-      { part: "TearTicket.Code", about: "A code with a button to copy it. Made for the back of the stub.", props: [
+      { part: "PromoTicket.Code", about: "A code, made for the back of the stub. Its button sends the stub to the field, or copies the code when there is no field.", props: [
         ["value", "string", "required", "The code."],
-        ["labels", "[string, string]", "[\"Copy\", \"Copied\"]", "Words on the button, before and after copying."],
+        ["labels", "[string, string]", "[\"Use\", \"Used\"] or [\"Copy\", \"Copied\"]", "Words on the button, before and after."],
       ] },
+      { part: "PromoTicket.Field", about: "A field for the code, anywhere inside PromoTicket. Drop the stub on it, or type. It takes everything an input does." },
     ],
     colors: "The paper is --ticket and what is on it --ticket-ink. Change both with className, such as \"[--ticket:var(--primary)] [--ticket-ink:var(--primary-foreground)]\".",
-    keys: "Tab to the stub and press Enter to tear it off.",
+    keys: "Tab to the stub and press Enter to tear it off. Then press Enter on its button to put the code in the field.",
   },
   "pricing-switch": {
     parts: [
@@ -195,7 +197,7 @@ export const notes: Record<string, Notes> = {
   },
   "testimonial-pile": {
     parts: [
-      { part: "TestimonialPile", about: "Holds the pile and its buttons.", props: [
+      { part: "TestimonialPile", about: "Holds the pile and its buttons. Pull the pile left or right to open it.", props: [
         ["defaultSpread", "boolean", "false", "Starts with the cards spread out."],
         ["spread", "boolean", "none", "Set it with onSpreadChange to control it yourself."],
         ["onSpreadChange", "(spread: boolean) => void", "none", "Called when the cards are spread out or gathered."],
@@ -204,7 +206,7 @@ export const notes: Record<string, Notes> = {
       { part: "TestimonialPile.Card", about: "One testimonial." },
       { part: "TestimonialPile.Quote", about: "What they said." },
       { part: "TestimonialPile.Author", about: "Who said it.", props: [
-        ["avatar", "ReactNode", "a small face", "A picture. The face that is there without one looks where the card is going."],
+        ["avatar", "ReactNode", "a small face", "A picture. Without one there is a small face. It looks where the card is going, and in the row at the card you point at."],
         ["color", "string", "\"var(--visitor)\"", "Colour of the face."],
       ] },
       { part: "TestimonialPile.Controls", about: "A row for the buttons." },
@@ -216,7 +218,7 @@ export const notes: Record<string, Notes> = {
   },
   "goal-bar": {
     parts: [
-      { part: "GoalBar", about: "Holds the value and the goal. Change the value and the difference falls in as a drop.", props: [
+      { part: "GoalBar", about: "Holds the value and the goal. Change the value and the difference hangs from the top as a drop with its amount, then falls in. Quick gains join the same drop.", props: [
         ["value", "number", "required", "Where you are. It can go past the goal."],
         ["goal", "number", "required", "Where you want to be."],
         ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { style: \"currency\", currency: \"EUR\" }."],
@@ -446,19 +448,19 @@ export const notes: Record<string, Notes> = {
     colors: "The tick is --sale, and the exclamation mark is your theme's --destructive.",
     keys: "Delete, Backspace or Escape dismisses the notification that has the focus.",
   },
-  shredder: {
+  "undo-shredder": {
     parts: [
-      { part: "Shredder", about: "Holds the sheets, the slot and the undo button.", props: [
-        ["undoFor", "number", "6000", "Milliseconds the strips hang from the slot. Until they fall, it can be undone."],
+      { part: "UndoShredder", about: "Holds the sheets, the slot and the undo button.", props: [
+        ["undoFor", "number", "6000", "Milliseconds until the last strip falls. They let go one by one, and until then it can be undone."],
         ["onShred", "(value: string) => void", "none", "Called when a sheet went in. It is hidden, but can still come back."],
         ["onUndo", "(value: string) => void", "none", "Called when it came back."],
         ["onDelete", "(value: string) => void", "none", "Called when the strips have fallen and there is no way back. Delete it for real here."],
       ] },
-      { part: "Shredder.List", about: "A column for the sheets, which closes up when one leaves." },
-      { part: "Shredder.Sheet", about: "Something that can be shredded. Drag it into the slot. On a touch screen, hold it first.", props: [["value", "string", "required", "Its id. The functions above get it back."]] },
-      { part: "Shredder.Button", about: "Shreds the sheet it is on." },
-      { part: "Shredder.Slot", about: "The slot. It opens a little when a sheet comes near. Leave room below it for the strips." },
-      { part: "Shredder.Undo", about: "Pulls the strips back together. It shows while they hang, and always keeps its space." },
+      { part: "UndoShredder.List", about: "A column for the sheets, which closes up when one leaves. Add flex-row for a row." },
+      { part: "UndoShredder.Sheet", about: "Something that can be shredded. Drag it into the slot. On a touch screen, hold it first.", props: [["value", "string", "required", "Its id. The functions above get it back."]] },
+      { part: "UndoShredder.Button", about: "Shreds the sheet it is on." },
+      { part: "UndoShredder.Slot", about: "The slot. It opens a little when a sheet comes near. Leave room below it for the strips, which can be pulled back up by hand." },
+      { part: "UndoShredder.Undo", about: "Pulls the strips back together. It shows while they hang, and always keeps its space." },
     ],
   },
   "command-palette": {
