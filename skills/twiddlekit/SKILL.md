@@ -1,6 +1,6 @@
 ---
 name: twiddlekit
-description: Adds and adapts twiddlekit components, playful animated UI for React, Tailwind CSS 4 and shadcn. Use it when someone names twiddlekit or links to twiddlekit.dev, and when they want an animated or more playful version of something it covers, such as a globe, stat card, pricing switch, waitlist form, testimonials, tabs, toasts, file upload, onboarding checklist, product tour, goal bar, streak calendar or dark mode switch.
+description: Adds and adapts twiddlekit components, playful animated UI for React, Tailwind CSS 4 and shadcn. Use it when someone names twiddlekit or links to twiddlekit.dev, and when they want an animated or more playful version of something it covers, such as a globe, stat card, pricing switch, waitlist form, testimonials, tabs, toasts, onboarding checklist, product tour, goal bar, streak calendar or dark mode switch.
 ---
 
 # twiddlekit
