@@ -3,9 +3,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "check": "tsc -p . && shadcn registry validate",
-    "preview": "node preview/build.mjs"
+    "preview": "bun preview/build.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",

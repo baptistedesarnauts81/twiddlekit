@@ -1,5 +1,5 @@
 // Takes the pictures shown when someone shares a page, from the real components, and the icon for phones.
-// Run it after adding or changing a component: `npm run images`. The pictures are kept in the repository.
+// Run it after adding or changing a component: `bun run images`. The pictures are kept in the repository.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";

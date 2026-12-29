@@ -65,10 +65,12 @@ Everything follows your shadcn theme, in light and dark mode. Two colours are ad
 
 ## Working on the components
 
+This repository uses [bun](https://bun.sh).
+
 ```bash
-npm install
-npm run check    # types and registry.json
-npm run preview  # builds the preview page into out/site
+bun install
+bun run check    # types and registry.json
+bun run preview  # builds the preview page into out/site
 ```
 
 The website is in [`site`](site), and shows these same files. Its README says how to add a new component to it.

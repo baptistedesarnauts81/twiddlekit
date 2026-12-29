@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { site } from "./site";
 
-/** The sharing image of a component, or the one of the homepage until `npm run images` has made it. */
+/** The sharing image of a component, or the one of the homepage until `bun run images` has made it. */
 export const imageOf = (name: string) => `/og/${fs.existsSync(path.join(process.cwd(), `public/og/${name}.png`)) ? name : "home"}.png`;
 
 /** Title, description, address and sharing image for one page. */

@@ -2,16 +2,14 @@
   "name": "twiddlekit-website",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.18"
-  },
+  "packageManager": "bun@1.4.5",
   "scripts": {
-    "sync": "node scripts/sync.mjs",
-    "dev": "node scripts/sync.mjs && next dev",
-    "build": "node scripts/sync.mjs && next build",
-    "preview": "node scripts/sync.mjs && node scripts/preview.mjs",
-    "images": "npm run preview && node scripts/images.mjs",
-    "deploy": "npm run build && wrangler deploy"
+    "sync": "bun scripts/sync.mjs",
+    "dev": "bun run sync && next dev",
+    "build": "bun run sync && next build",
+    "preview": "bun run sync && bun scripts/preview.mjs",
+    "images": "bun run preview && bun scripts/images.mjs",
+    "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {
     "clsx": "^2.1.1",

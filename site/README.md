@@ -2,12 +2,14 @@
 
 A static Next.js site that shows the twiddlekit components, for https://twiddlekit.dev. It copies them from the library the way `shadcn add` does, so the demos and the code always match what people install.
 
+It uses [bun](https://bun.sh).
+
 ```bash
-npm install
-npm run dev      # work on the site
-npm run build    # static site in out/
-npm run images   # sharing images and phone icon, from the real components
-npm run preview  # one-page version for a private preview, in out-preview/
+bun install
+bun run dev      # work on the site
+bun run build    # static site in out/
+bun run images   # sharing images and phone icon, from the real components
+bun run preview  # one-page version for a private preview, in out-preview/
 ```
 
 The library is the folder above. To use another copy, set `TWIDDLEKIT` to its path.
@@ -18,13 +20,13 @@ The library is the folder above. To use another copy, set `TWIDDLEKIT` to its pa
 2. Add its demo in `components/demos/<name>.tsx`, and a line in `components/demos/index.tsx`. Until then the site leaves it out.
 3. Add its options to `content/props.ts`.
 4. Give its page the title people would search for, in `content/site.ts`.
-5. Run `npm run images` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
+5. Run `bun run images` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
 
 The wall, the menus, the sitemap, `llms.txt` and the Markdown version of each page follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
 
 ## Hosting
 
-`wrangler.jsonc` and `public/_headers` set it up as static files on Cloudflare Workers. Root directory `site`, build command `npm run build`, deploy command `npx wrangler deploy`. Until a domain is connected, nobody can open it.
+`wrangler.jsonc` and `public/_headers` set it up as static files on Cloudflare Workers. Root directory `site`, build command `bun run build`, deploy command `bunx wrangler deploy`. Until a domain is connected, nobody can open it.
 
 ## Launch
 

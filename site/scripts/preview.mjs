@@ -11,7 +11,7 @@ const json = (file) => JSON.parse(fs.readFileSync(`generated/${file}`, "utf8"));
 fs.writeFileSync("generated/all.json", JSON.stringify({ details: Object.fromEntries(json("list.json").map(({ name }) => [name, json(`details/${name}.json`)])), snippets: json("snippets.json") }));
 fs.mkdirSync("out-preview", { recursive: true });
 await build({ entryPoints: ["preview/main.tsx"], bundle: true, minify: true, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, outfile: "out-preview/app.js", plugins: [link], target: "es2022", legalComments: "none", logLevel: "warning" });
-execSync("npx @tailwindcss/cli -i app/globals.css -o out-preview/site.css --minify", { stdio: "pipe" });
+execSync("bunx @tailwindcss/cli -i app/globals.css -o out-preview/site.css --minify", { stdio: "pipe" });
 fs.writeFileSync("out-preview/index.html", `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>twiddlekit website preview</title>
