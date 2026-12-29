@@ -535,7 +535,7 @@ function Scroll({ classNames, children }: Pick<NotificationBellListProps, "class
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={box} data-slot="notification-bell-scroll" onScroll={wake}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,#000_var(--above,0px),#000_calc(100%-var(--below,0px)),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,#000_var(--above,0px),#000_calc(100%-var(--below,0px)),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", classNames?.scroll)}
       >{children}</div>
       <span
         ref={bar} aria-hidden

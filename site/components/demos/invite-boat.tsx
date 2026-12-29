@@ -21,10 +21,10 @@ function InviteBoatDemo({ controls }: DemoProps) {
   const accept = () => setPeople((all) => { const next = all.findIndex((one) => !one.joined); return all.map((one, i) => (i === next ? { ...one, joined: true } : one)); });
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-5">
-      <div className="grid h-[354px] w-full max-[360px]:h-[378px] max-w-[400px] content-start">
+      <div className="grid min-h-(--room) w-full max-w-[400px] content-start [--room:359px] max-[360px]:[--room:383px]">
         <AnimatePresence mode="wait" initial={false}>
           {gone ? (
-            <motion.div key="next" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="grid h-[inherit] content-center justify-items-center gap-1 rounded-3xl bg-card px-5 text-center">
+            <motion.div key="next" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="grid h-(--room) content-center justify-items-center gap-1 rounded-3xl bg-card px-5 text-center">
               <p className="text-[19px] font-semibold tracking-tight">Your team is on its way</p>
               <p className="text-[15px] text-muted-foreground">On to the next step.</p>
               <PushButton className="mt-4 bg-muted" onClick={() => setGone(false)}>Back to the invites</PushButton>

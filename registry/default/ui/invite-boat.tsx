@@ -10,21 +10,28 @@ import { draw, greet, makeBoat, MOST, muster, step, stir, whoIsAt, type Boat, ty
 
 /** What it writes by itself. Pass your own to `labels`, all or a few. */
 type InviteBoatLabels = {
+  /** Who someone is, in the tooltip and read out for the boat. */
   joined: string;
   invited: string;
+  /** The button in the tooltip. */
   remove: string;
   /** On the field, and read out for it. */
   input: string;
+  /** Sends the invites. */
   button: string;
   /** A number comes along twice: as it is written, and plain as `count`, for plurals. */
   people: Label<{ people: string; count: number }>;
   seats: Label<{ taken: string; total: string; count: number }>;
+  /** Shown when nothing was typed, or something that is not an email. */
   empty: string;
   invalid: Label<{ text: string }>;
+  /** Everyone who was typed is in the boat already. */
   aboard: Label<{ name: string }>;
   /** More emails than seats. */
   room: Label<{ left: string; count: number }>;
+  /** No seats at all. */
   full: string;
+  /** The invites could not be sent, and there is no message that says why. */
   failed: string;
   /** Read out after the last people, when there are very many. */
   more: Label<{ people: string; count: number }>;
@@ -347,7 +354,7 @@ function InviteBoatWater({ className, children, ...props }: React.ComponentProps
       <canvas
         ref={canvas} aria-hidden style={{ opacity: 0 }}
         onClick={(e) => { const p = at(e), touch = (e.nativeEvent as PointerEvent).pointerType !== "mouse"; pick(whoIsAt(boatRef.current, p.x, p.y, touch ? 12 : 5), true); }}
-        className="absolute inset-0 size-full touch-pan-y fill-card stroke-(--crew) text-foreground caret-[color-mix(in_oklab,var(--crew)_50%,var(--card))] decoration-(--sea)"
+        className="absolute inset-0 size-full touch-pan-y rounded-[1px] fill-card stroke-(--crew) text-foreground caret-[color-mix(in_oklab,var(--crew)_50%,var(--card))] decoration-(--sea)"
       />
       <ul ref={list} onKeyDown={move} className="absolute left-1/2 top-1/2 size-px overflow-hidden opacity-0">
         {listed.map((one) => (
