@@ -32,6 +32,10 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `shredder` | Deletes things by shredding them. The strips hang around until undo runs out. |
 | `file-tray` | Uploads that land with the weight they have, and sort themselves when there are many. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
+| `date-picker` | Months slide under your finger, and a range is an elastic you pull. |
+| `notification-bell` | The unread number is the clapper. The rim stretches into the list, and the number rolls along it to become the first unread dot. |
+| `empty-state` | A ball of wool searches the empty page, then points at your first action with its thread. |
+| `invite-boat` | Everyone you invite hops into a boat, which lies a little lower with each of them. |
 
 ## With your coding agent
 
@@ -81,6 +85,10 @@ import { Globe } from "@/components/ui/globe";
 | `Shredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
 | `FileTray` | `Box`, `Hint`, `Footer`, `Summary`, `Sort`, `Browse` |
 | `CommandPalette` | `Trigger`, `Key`, `Panel`, `Input`, `List`, `Group`, `Item`, `Name`, `Empty`, `Preview`, `Footer` |
+| `DatePicker` | `Header`, `Title`, `Previous`, `Next`, `Months`, `Footer`, `Value`, `Length` |
+| `NotificationBell` | `Button`, `Panel`, `Header`, `Title`, `Action`, `List`, `Item` |
+| `EmptyState` | `Title`, `Description`, `Floor`, `Action` |
+| `InviteBoat` | `Header`, `Title`, `Count`, `Form`, `Input`, `Button`, `Note`, `Water`, `Tooltip` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 

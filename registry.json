@@ -601,6 +601,138 @@
         "everyday"
       ],
       "docs": "In a Next.js server component, use the plain names, such as CommandPaletteItem instead of CommandPalette.Item."
+    },
+    {
+      "name": "date-picker",
+      "type": "registry:ui",
+      "title": "Date picker",
+      "description": "Months slide under your finger, and a range is an elastic you pull. One day or a range, with limits and taken days.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/date-picker.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as DatePickerMonths instead of DatePicker.Months."
+    },
+    {
+      "name": "notification-bell",
+      "type": "registry:ui",
+      "title": "Notification bell",
+      "description": "The unread number is the bell's clapper. The rim stretches into the list, and the number rolls along it to become the first unread dot.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/notification-bell.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as NotificationBellPanel instead of NotificationBell.Panel."
+    },
+    {
+      "name": "empty-state",
+      "type": "registry:ui",
+      "title": "Empty state",
+      "description": "A ball of wool searches the empty page, finds nothing, and points at your first action with its loose thread.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/empty-state.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/empty-state.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/lib/yarn.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "onboarding"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as EmptyStateFloor instead of EmptyState.Floor."
+    },
+    {
+      "name": "invite-boat",
+      "type": "registry:ui",
+      "title": "Invite boat",
+      "description": "Everyone you invite hops into a boat, which lies a little lower with each of them. They sleep until they join.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/invite-boat.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/invite-boat.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/lib/visitor-jar.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "onboarding"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as InviteBoatWater instead of InviteBoat.Water."
     }
   ]
 }
