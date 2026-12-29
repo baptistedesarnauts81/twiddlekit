@@ -45,7 +45,8 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
   }, [name]);
   return (
     <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-x-6 px-4 sm:px-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-      <nav ref={list} aria-label="Components" className="relative -mx-4 flex gap-1 overflow-x-auto px-4 pb-2 pt-2 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-4.5rem)] lg:mx-0 lg:flex-col lg:self-start lg:px-0 lg:pb-6 lg:pt-14">
+      <nav ref={list} aria-label="Components" className={cn("quiet-scroll relative -mx-4 flex gap-1 overflow-x-auto px-4 pb-2 pt-2 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-4.5rem)] lg:mx-0 lg:flex-col lg:self-start lg:px-0 lg:pb-14 lg:pt-14",
+        "max-lg:[mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-32px),transparent)] max-lg:[scrollbar-width:none] lg:[mask-image:linear-gradient(transparent,#000_40px,#000_calc(100%-56px),transparent)]")}>
         {kits.map((kit) => (
           <React.Fragment key={kit.id}>
             <p className="hidden px-4 pb-1 pt-5 text-sm text-muted-foreground first:pt-0 lg:block">{kit.name}</p>
