@@ -23,6 +23,10 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `pricing-switch` | A dot for each month. Go yearly and they fill up, with the free months in green. |
 | `waitlist-field` | An email field that folds into a ticket with your place in line. |
 | `testimonial-pile` | A loose pile of quotes to flick through, or spread out in a row. |
+| `setup-checklist` | Finished steps fold up like paper and are filed in the progress row. |
+| `step-form` | One question at a time, with an elastic line that stretches as you answer. |
+| `spotlight` | A tour of the page, led by a soft pool of light. |
+| `welcome-guide` | A character that watches your form, and closes its eyes for passwords. Mostly. |
 
 ## Put the parts together
 
@@ -53,6 +57,10 @@ import { Globe } from "@/components/ui/globe";
 | `PricingSwitch` | `Toggle`, `Price`, `Note`, `When` |
 | `WaitlistField` | `Paper`, `Input`, `Button`, `Ticket`, `Place`, `Note`, `Reset` |
 | `TestimonialPile` | `Cards`, `Card`, `Quote`, `Author`, `Controls`, `Previous`, `Next`, `Spread` |
+| `SetupChecklist` | `Header`, `Title`, `Count`, `Progress`, `Card`, `Step`, `Complete`, `Done`, `Next` |
+| `StepForm` | `Progress`, `Steps`, `Step`, `Question`, `Hint`, `Input`, `Choices`, `Done`, `Footer`, `Back`, `Next` |
+| `Spotlight` | `Light`, `Tip`, `Text`, `Footer`, `Count`, `Skip`, `Back`, `Next` |
+| `WelcomeGuide` | `Character` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 

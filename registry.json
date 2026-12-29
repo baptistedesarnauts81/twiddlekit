@@ -380,6 +380,112 @@
         "landing-page"
       ],
       "docs": "In a Next.js server component, use the plain names, such as TearTicketStub instead of TearTicket.Stub."
+    },
+    {
+      "name": "setup-checklist",
+      "type": "registry:ui",
+      "title": "Setup checklist",
+      "description": "A checklist where each finished step folds up like a sheet of paper and is filed in the progress row.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/setup-checklist.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "onboarding"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as SetupChecklistStep instead of SetupChecklist.Step."
+    },
+    {
+      "name": "step-form",
+      "type": "registry:ui",
+      "title": "Step form",
+      "description": "One question at a time, with an elastic line that stretches as you answer and bends into a tick at the end.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/step-form.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "onboarding"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as StepFormStep instead of StepForm.Step."
+    },
+    {
+      "name": "spotlight",
+      "type": "registry:ui",
+      "title": "Guided spotlight",
+      "description": "A tour of the page. A soft pool of light glides from one thing to the next, and a tip travels with it.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/spotlight.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "onboarding"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as SpotlightTip instead of Spotlight.Tip."
+    },
+    {
+      "name": "welcome-guide",
+      "type": "registry:ui",
+      "title": "Welcome guide",
+      "description": "A character that leans on your form, follows the typing, closes its eyes for passwords and cheers at the end.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/welcome-guide.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "onboarding"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as WelcomeGuideCharacter instead of WelcomeGuide.Character."
     }
   ]
 }
