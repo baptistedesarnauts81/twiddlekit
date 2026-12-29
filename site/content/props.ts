@@ -318,13 +318,13 @@ export const notes: Record<string, Notes> = {
       { part: "Spotlight.Text", about: "The title and text of each step. It is as high as the longest one, so the card keeps its size." },
       { part: "Spotlight.Footer", about: "A row for the count and the buttons." },
       { part: "Spotlight.Count", about: "Where you are, such as \"2 of 4\"." },
-      { part: "Spotlight.Skip", about: "Leaves the tour. It is not there at the last step." },
-      { part: "Spotlight.Back", about: "Goes back one step." },
-      { part: "Spotlight.Next", about: "Goes to the next step.", props: [["last", "ReactNode", "\"Done\"", "Replaces its text at the last step."]] },
+      { part: "Spotlight.Skip", about: "Leaves the tour. It is not there at the last step, where Next ends it.", props: [["showKey", "boolean", "true", "Shows the Escape key on the button, on screens with a mouse. The key works either way."]] },
+      { part: "Spotlight.Back", about: "Goes back one step.", props: [["showKey", "boolean", "true", "The same, for the left arrow key."]] },
+      { part: "Spotlight.Next", about: "Goes to the next step.", props: [["last", "ReactNode", "\"Done\"", "Replaces its text at the last step."], ["showKey", "boolean", "true", "The same, for the right arrow key."]] },
     ],
     types: "A SpotlightStep is { target?: string | RefObject, title: string, text?: string }. The target is a CSS selector, such as \"#search\", or a ref. Leave it out to talk about the whole page.",
     colors: "The text colour of Spotlight.Light sets how dark it gets, such as className=\"text-black/80\".",
-    keys: "The left and right arrow keys go back and on, and Escape leaves the tour.",
+    keys: "The right arrow key goes on, the left one goes back, and Escape skips the tour. The buttons show their keys, which go down with the real ones.",
   },
   "welcome-guide": {
     parts: [

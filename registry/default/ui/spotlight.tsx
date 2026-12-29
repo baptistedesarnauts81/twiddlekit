@@ -194,11 +194,19 @@ function Room({ onLit, children }: { onLit: () => void; children: React.ReactNod
   React.useEffect(() => {
     if (!open) return;
     const last = document.activeElement as HTMLElement | null;
-    tip.current?.querySelector<HTMLElement>("[data-slot=spotlight-next]")?.focus({ preventScroll: true });
+    const card = tip.current;
+    card?.querySelector<HTMLElement>("[data-slot=spotlight-next]")?.focus({ preventScroll: true });
+    // The keys on the card go down with the real ones.
+    const release = () => { if (card) delete card.dataset.down; };
+    release();
     const press = (e: KeyboardEvent) => {
-      if (e.key === "Escape") keys.current.close();
-      else if (e.key === "ArrowRight") keys.current.next();
-      else if (e.key === "ArrowLeft") keys.current.back();
+      if (e.altKey || e.ctrlKey || e.metaKey) return; // those belong to the browser, such as Alt and left to go back a page
+      const name = ({ Escape: "skip", ArrowRight: "next", ArrowLeft: "back" } as const)[e.key];
+      if (name) {
+        if (card) card.dataset.down = name;
+        // A key that is held down goes one step, not to the end of the tour.
+        if (!e.repeat) keys.current[name === "skip" ? "close" : name]();
+      }
       else if (e.key === "Tab" && tip.current) {
         const stops = [...tip.current.querySelectorAll<HTMLElement>("button, a[href], input")].filter((stop) => !stop.closest("[inert]"));
         if (!stops.length) { e.preventDefault(); return; }
@@ -209,8 +217,8 @@ function Room({ onLit, children }: { onLit: () => void; children: React.ReactNod
       } else return;
       e.preventDefault();
     };
-    document.addEventListener("keydown", press);
-    return () => { document.removeEventListener("keydown", press); last?.focus?.({ preventScroll: true }); };
+    document.addEventListener("keydown", press); document.addEventListener("keyup", release); window.addEventListener("blur", release);
+    return () => { document.removeEventListener("keydown", press); document.removeEventListener("keyup", release); window.removeEventListener("blur", release); last?.focus?.({ preventScroll: true }); };
   }, [open, tip]);
 
   return children;
@@ -232,7 +240,7 @@ function SpotlightLight({ className, ...props }: Omit<React.ComponentProps<"canv
 function SpotlightTip({ className, children, ...props }: React.ComponentProps<"div">) {
   const { tip, open, titleId } = useSpotlight();
   return (
-    <div ref={tip} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open} className="fixed left-0 top-0 z-50 w-[min(300px,calc(100vw-24px))]">
+    <div ref={tip} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open} className="group/tip fixed left-0 top-0 z-50 w-[min(300px,calc(100vw-24px))] sm:pointer-fine:has-data-[slot=spotlight-back]:w-96">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: open ? 0.5 : 0.25, delay: open ? 0.45 : 0 }}>
         <div data-slot="spotlight-tip" className={cn("rounded-2xl border bg-card p-4 text-card-foreground shadow-lg", className)} {...props}>{children}</div>
       </motion.div>
@@ -271,29 +279,65 @@ function SpotlightCount({ className, ...props }: Omit<React.ComponentProps<"span
   return <span data-slot="spotlight-count" className={cn("mr-auto text-sm tabular-nums text-muted-foreground", className)} {...props}>{at + 1} of {steps.length}</span>;
 }
 
-const quiet = "h-11 cursor-pointer rounded-xl px-3 text-[15px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
+/** The key that does the same as the button it is on. Only shown where there is likely to be a keyboard. */
+function Key({ down, children }: { down: string; children: React.ReactNode }) {
+  return (
+    <kbd
+      aria-hidden data-slot="spotlight-key"
+      className={cn(
+        "hidden h-5 min-w-5 place-items-center rounded-md border border-current/30 px-1 font-sans text-xs font-medium leading-none shadow-[0_2px_0_color-mix(in_srgb,currentColor_30%,transparent)] transition-[translate,box-shadow] duration-100 ease-out sm:pointer-fine:inline-grid motion-reduce:transition-none",
+        "group-active/button:translate-y-0.5 group-active/button:shadow-none", down,
+      )}
+    >
+      {children}
+    </kbd>
+  );
+}
+const Arrow = ({ back }: { back?: boolean }) => (
+  <svg viewBox="0 0 12 12" className={cn("size-3", back && "rotate-180")}><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
+type SpotlightButtonProps = React.ComponentProps<"button"> & {
+  /** Shows the key that does the same, on screens with a mouse. The key works either way. */
+  showKey?: boolean;
+};
+
+const quiet = "group/button inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /** Leaves the tour. The Escape key does too. Not there at the last step, where "done" does the same. */
-function SpotlightSkip({ className, children = "Skip", ...props }: React.ComponentProps<"button">) {
+function SpotlightSkip({ className, children = "Skip", showKey = true, ...props }: SpotlightButtonProps) {
   const { steps, at, close } = useSpotlight();
   const last = at === steps.length - 1;
-  return <button type="button" data-slot="spotlight-skip" onClick={close} inert={last} className={cn(quiet, "transition-[opacity,color] duration-300", last && "opacity-0", className)} {...props}>{children}</button>;
+  return (
+    <button type="button" data-slot="spotlight-skip" aria-keyshortcuts="Escape" onClick={close} inert={last} className={cn(quiet, "transition-[opacity,color] duration-300", last && "opacity-0", className)} {...props}>
+      {children}
+      {showKey && <Key down="group-data-[down=skip]/tip:translate-y-0.5 group-data-[down=skip]/tip:shadow-none">Esc</Key>}
+    </button>
+  );
 }
 
-function SpotlightBack({ className, children = "Back", ...props }: React.ComponentProps<"button">) {
+/** Goes back one step. The left arrow key does too. */
+function SpotlightBack({ className, children = "Back", showKey = true, ...props }: SpotlightButtonProps) {
   const { at, back } = useSpotlight();
-  return <button type="button" data-slot="spotlight-back" onClick={back} inert={at === 0} className={cn(quiet, "transition-[opacity,color] duration-300", at === 0 && "opacity-0", className)} {...props}>{children}</button>;
+  return (
+    <button type="button" data-slot="spotlight-back" aria-keyshortcuts="ArrowLeft" onClick={back} inert={at === 0} className={cn(quiet, "transition-[opacity,color] duration-300", at === 0 && "opacity-0", className)} {...props}>
+      {showKey && <Key down="group-data-[down=back]/tip:translate-y-0.5 group-data-[down=back]/tip:shadow-none"><Arrow back /></Key>}
+      {children}
+    </button>
+  );
 }
 
-function SpotlightNext({ className, children = "Next", last = "Done", ...props }: React.ComponentProps<"button"> & { /** Replaces the text at the last step. */ last?: React.ReactNode }) {
+/** Goes to the next step, and at the last one ends the tour. The right arrow key does too. */
+function SpotlightNext({ className, children = "Next", last = "Done", showKey = true, ...props }: SpotlightButtonProps & { /** Replaces the text at the last step. */ last?: React.ReactNode }) {
   const { steps, at, next } = useSpotlight();
   return (
     <button
-      type="button" data-slot="spotlight-next" onClick={next}
-      className={cn("h-11 min-w-20 cursor-pointer rounded-xl bg-primary px-4 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
+      type="button" data-slot="spotlight-next" aria-keyshortcuts="ArrowRight" onClick={next}
+      className={cn("group/button inline-flex h-11 min-w-20 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 sm:pointer-fine:min-w-28 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     >
       {at === steps.length - 1 ? last : children}
+      {showKey && <Key down="group-data-[down=next]/tip:translate-y-0.5 group-data-[down=next]/tip:shadow-none"><Arrow /></Key>}
     </button>
   );
 }
