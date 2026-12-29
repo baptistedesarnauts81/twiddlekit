@@ -10,7 +10,7 @@ export const site = {
    */
   launched: true,
   /** Counts visits to the live site. Use your own id, or take this out, if you host a copy. */
-  visits: { src: "https://storepin.me/script.js", id: "144b7417-4763-413f-9af2-bc539182ac98" },
+  visits: { src: "https://storepin.me/script.js", id: "144b7417-4763-413f-9af2-bc539182ac98", cookie: "_lc_sid" },
 };
 
 /** Every command people can copy, for each package manager. */

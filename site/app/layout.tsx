@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { Footer, Header } from "@/components/site/chrome";
+import { countVisits } from "@/components/site/visits";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -22,7 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: theme }} />
-        {live && <script defer data-site-id={site.visits.id} src={site.visits.src} />}
+        {live && <script dangerouslySetInnerHTML={{ __html: countVisits }} />}
       </head>
       <body><Header />{children}<Footer /></body>
     </html>
