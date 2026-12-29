@@ -16,23 +16,29 @@ const words: Record<string, string[]> = {
   "visitor-jar": ["live visitors", "online", "presence", "realtime", "physics"],
   "stat-card": ["metric", "kpi", "chart", "graph", "number", "counter"],
   "post-lift": ["graph", "comparison", "bars", "range"],
+  funnel: ["conversion", "drop off", "chart", "steps", "leak"],
+  "traffic-river": ["sources", "referrers", "sankey", "stream", "chart"],
   "theme-switch": ["dark mode", "light mode", "toggle", "night"],
   "goal-bar": ["target", "revenue", "mrr", "loader"],
   "streak-calendar": ["contributions", "commits", "habit", "activity"],
   "flip-dots": ["counter", "departures", "display", "led"],
+  "trophy-shelf": ["achievements", "awards", "badges", "medals", "gamification"],
   "string-slider": ["input", "range", "volume"],
+  "number-stepper": ["input", "quantity", "counter", "spinner", "crank"],
+  "hold-to-confirm": ["button", "long press", "delete", "pay", "publish"],
   "pricing-switch": ["billing", "toggle", "plans", "yearly"],
   "waitlist-field": ["signup", "newsletter", "email", "input", "form"],
   "testimonial-pile": ["reviews", "quotes", "cards", "social proof"],
-  "tear-ticket": ["coupon", "discount", "promo code"],
+  "promo-ticket": ["coupon", "discount", "code", "tear-off"],
+  "before-after": ["image comparison", "compare", "slider", "photo", "curtain"],
+  "polite-logos": ["logo cloud", "magnetic", "customers", "clients", "brands", "marquee", "social proof"],
   "setup-checklist": ["todo", "tasks", "progress"],
   "step-form": ["wizard", "survey", "questions", "input"],
   spotlight: ["tour", "walkthrough", "tips", "popover"],
   "welcome-guide": ["login", "password", "mascot", "character", "sign in"],
   "flow-tabs": ["segmented", "navigation", "menu"],
   "toast-stack": ["notifications", "alerts", "snackbar", "sonner"],
-  shredder: ["delete", "remove", "trash", "undo"],
-  "file-tray": ["upload", "dropzone", "drag and drop", "attachments"],
+  "undo-shredder": ["delete", "remove", "trash", "undo"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 
@@ -47,10 +53,16 @@ const pages: { name: string; href: string; about: string; words: string[] }[] = 
 const github = `https://github.com/${site.repo}`;
 const alternate = (e: CommandPaletteEvent) => e.metaKey || e.ctrlKey;
 
-/** The same component in the preview as on its page. Its own page is a better place for a tour of the page. */
+/** Components that need the whole page, so they can't be played in here. */
+const elsewhere: Record<string, string> = {
+  "command-palette": "You're using it right now. On its page you can try it in a shop, with music and with emoji.",
+  spotlight: "It darkens the whole page around the thing it explains. Take the tour on its page.",
+};
+
+/** The same component in the preview as on its page. */
 function Play({ name }: { name: string }) {
   const { Demo, wide } = demos[name];
-  return <div inert={name === "spotlight"} className={cn("w-full", !wide && "max-w-[440px]")}><React.Suspense fallback={null}><div className="grid w-full place-items-center"><Demo /></div></React.Suspense></div>;
+  return <div className={cn("w-full", !wide && "max-w-[440px]")}><React.Suspense fallback={null}><div className="grid w-full grid-cols-1 place-items-center"><Demo /></div></React.Suspense></div>;
 }
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="w-full max-w-[340px]"><p className="text-3xl font-semibold leading-tight tracking-tight">{title}</p><p className="mt-2 text-muted-foreground">{children}</p></div>
@@ -75,7 +87,7 @@ export function Palette() {
 
   const preview = (value: string) => {
     const item = items.find((one) => one.title === value), page = pages.find((one) => one.name === value);
-    if (item) return <Play name={item.name} />;
+    if (item) return elsewhere[item.name] ? <Card title={item.title}>{elsewhere[item.name]}</Card> : <Play name={item.name} />;
     if (page) return <Card title={page.name}>{page.about}</Card>;
     if (here && value === thisOne) return <Card title={here.title}><code className="font-mono text-sm">{addCommand("npm", here.name)}</code></Card>;
     if (value === "GitHub") return <Card title="GitHub">The source of every component, free under the MIT licence.</Card>;

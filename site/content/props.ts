@@ -67,10 +67,10 @@ export const notes: Record<string, Notes> = {
   },
   "theme-switch": {
     parts: [
-      { part: "ThemeSwitch", about: "A switch for dark mode. Set its size with className, such as size-16. It only draws the switch and tells you what was picked, so it works with next-themes or your own code.", props: [
+      { part: "ThemeSwitch", about: "A switch for dark mode. Press it, or pull it sideways to drag the new theme across the page. Set its size with className, such as size-16. It only draws the switch and tells you what was picked, so it works with next-themes or your own code.", props: [
         ["checked", "boolean", "required", "True in dark mode."],
         ["onCheckedChange", "(dark: boolean) => void", "required", "Called when someone uses the switch. Change the theme here."],
-        ["reveal", "boolean", "true", "Sweeps the new theme across the page, like the edge of a shadow. Browsers that can't do this just switch."],
+        ["reveal", "boolean", "true", "Sweeps the new theme across the page, like the edge of a shadow, or lets you drag it across. Browsers that can't do this just switch."],
       ] },
     ],
     keys: "It is a standard switch. Tab to it, then press Space or Enter.",
@@ -97,25 +97,66 @@ export const notes: Record<string, Notes> = {
     colors: "The window and its bars use --visitor. The badge turns to --sale above usual, and to --destructive below.",
     keys: "Tab to the window or one of its edges, then use the left and right arrow keys.",
   },
-  "tear-ticket": {
+  funnel: {
     parts: [
-      { part: "TearTicket", about: "The ticket. It bends like paper, and stays half torn if you stop.", props: [
+      { part: "Funnel", about: "Holds the steps. Change a number and the difference pours down the stream.", props: [
+        ["steps", "FunnelStep[]", "required", "Every step, from everyone at the start to the few at the end."],
+        ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { notation: \"compact\" }."],
+        ["locale", "string", "\"en-US\"", "How numbers and shares are written."],
+      ] },
+      { part: "Funnel.Title", about: "The title. It names the step someone points at, or the change they are trying out." },
+      { part: "Funnel.Value", about: "The share of people who get to the end, or to the step someone points at." },
+      { part: "Funnel.Note", about: "The same in numbers, such as \"168 of 4,820\"." },
+      { part: "Funnel.Flow", about: "Holds the stream and the words beside it." },
+      { part: "Funnel.Stream", about: "The stream. It is as wide as the number of people in it, and those who leave sink away under each step." },
+      { part: "Funnel.Steps", about: "The words of each step, and how many leave before the next one. The biggest leak is named." },
+      { part: "Funnel.WhatIf", about: "Grips on the edge of the stream. Pull one to see what you would gain if more people went on, and let go to get the real numbers back. Optional." },
+    ],
+    types: "A FunnelStep is { label: string, value: number }.",
+    colors: "The stream runs from --funnel, which starts as --visitor, to --funnel-end, which starts as --sale. Change them with className, such as \"[--funnel:var(--chart-1)]\".",
+    keys: "Tab to a grip, then use the arrow keys. Page Up and Page Down take bigger steps. The real numbers come back when you leave the grip.",
+  },
+  "traffic-river": {
+    parts: [
+      { part: "TrafficRiver", about: "Holds the sources. Change a number, or add a source, and the change travels downstream.", props: [
+        ["sources", "TrafficSource[]", "required", "Where people come from, from top to bottom. Labels must be unique."],
+        ["max", "number", "the most seen so far", "The total that fills the river from bank to bank. Set it to compare one day with another. A bigger total fills it too."],
+        ["limit", "number", "6", "How many streams to draw. The smallest sources beyond that flow together."],
+        ["othersLabel", "string", "\"Others\"", "The name of the stream that joins the smallest sources."],
+        ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { style: \"currency\", currency: \"EUR\" }."],
+        ["locale", "string", "\"en-US\"", "How numbers and shares are written."],
+      ] },
+      { part: "TrafficRiver.Title", about: "The title. It names the source someone points at." },
+      { part: "TrafficRiver.Value", about: "Everything together, or only the source someone points at." },
+      { part: "TrafficRiver.Note", about: "The biggest source, or the share of the one someone points at.", props: [["of", "ReactNode", "\"all traffic\"", "What a share is a part of, such as \"revenue\"."]] },
+      { part: "TrafficRiver.Map", about: "Holds the water and the names. It gets higher with more than six streams." },
+      { part: "TrafficRiver.Water", about: "The streams and the river, with small lights that the current carries along. Rest the pointer on the water to part it and to follow one source." },
+      { part: "TrafficRiver.Sources", about: "The name and the number of each source, above its stream." },
+    ],
+    types: "A TrafficSource is { label: string, value: number, color?: string }. Without a color, each source gets its own shade of the river.",
+    colors: "The shades are made from --river, which starts as --visitor. Change it with className=\"[--river:var(--sale)]\".",
+  },
+  "promo-ticket": {
+    parts: [
+      { part: "PromoTicket", about: "The ticket. It bends like paper, and stays half torn if you stop.", props: [
         ["defaultTorn", "boolean", "false", "Starts with the stub already off."],
         ["torn", "boolean", "none", "Set it with onTornChange to control it yourself, for example to put the stub back."],
         ["onTornChange", "(torn: boolean) => void", "none", "Called when the stub comes off."],
+        ["onUse", "(code: string) => void", "none", "Called when the stub was dropped on the field, which now holds the code."],
       ] },
-      { part: "TearTicket.Body", about: "The part that stays. Put anything in it." },
-      { part: "TearTicket.Stub", about: "The part you tear off, from whichever side you pull. Keep what is on it to text and pictures, because it is drawn once for each strip of paper.", props: [
-        ["back", "ReactNode", "none", "What is on the other side. The stub turns over once it is off."],
+      { part: "PromoTicket.Body", about: "The part that stays. Put anything in it." },
+      { part: "PromoTicket.Stub", about: "The part you tear off, from whichever side you pull. Keep what is on it to text and pictures, because it is drawn once for each strip of paper.", props: [
+        ["back", "ReactNode", "none", "What is on the other side. The stub turns over once it is off, and can be carried."],
         ["label", "string", "\"Tear off the stub\"", "Read out by screen readers."],
       ] },
-      { part: "TearTicket.Code", about: "A code with a button to copy it. Made for the back of the stub.", props: [
+      { part: "PromoTicket.Code", about: "A code, made for the back of the stub. Its button sends the stub to the field, or copies the code when there is no field.", props: [
         ["value", "string", "required", "The code."],
-        ["labels", "[string, string]", "[\"Copy\", \"Copied\"]", "Words on the button, before and after copying."],
+        ["labels", "[string, string]", "[\"Use\", \"Used\"] or [\"Copy\", \"Copied\"]", "Words on the button, before and after."],
       ] },
+      { part: "PromoTicket.Field", about: "A field for the code, anywhere inside PromoTicket. Drop the stub on it, or type. It takes everything an input does." },
     ],
     colors: "The paper is --ticket and what is on it --ticket-ink. Change both with className, such as \"[--ticket:var(--primary)] [--ticket-ink:var(--primary-foreground)]\".",
-    keys: "Tab to the stub and press Enter to tear it off.",
+    keys: "Tab to the stub and press Enter to tear it off. Then press Enter on its button to put the code in the field.",
   },
   "pricing-switch": {
     parts: [
@@ -156,7 +197,7 @@ export const notes: Record<string, Notes> = {
   },
   "testimonial-pile": {
     parts: [
-      { part: "TestimonialPile", about: "Holds the pile and its buttons.", props: [
+      { part: "TestimonialPile", about: "Holds the pile and its buttons. Pull the pile left or right to open it.", props: [
         ["defaultSpread", "boolean", "false", "Starts with the cards spread out."],
         ["spread", "boolean", "none", "Set it with onSpreadChange to control it yourself."],
         ["onSpreadChange", "(spread: boolean) => void", "none", "Called when the cards are spread out or gathered."],
@@ -165,7 +206,7 @@ export const notes: Record<string, Notes> = {
       { part: "TestimonialPile.Card", about: "One testimonial." },
       { part: "TestimonialPile.Quote", about: "What they said." },
       { part: "TestimonialPile.Author", about: "Who said it.", props: [
-        ["avatar", "ReactNode", "a small face", "A picture. The face that is there without one looks where the card is going."],
+        ["avatar", "ReactNode", "a small face", "A picture. Without one there is a small face. It looks where the card is going, and in the row at the card you point at."],
         ["color", "string", "\"var(--visitor)\"", "Colour of the face."],
       ] },
       { part: "TestimonialPile.Controls", about: "A row for the buttons." },
@@ -177,7 +218,7 @@ export const notes: Record<string, Notes> = {
   },
   "goal-bar": {
     parts: [
-      { part: "GoalBar", about: "Holds the value and the goal. Change the value and the difference falls in as a drop.", props: [
+      { part: "GoalBar", about: "Holds the value and the goal. Change the value and the difference hangs from the top as a drop with its amount, then falls in. Quick gains join the same drop.", props: [
         ["value", "number", "required", "Where you are. It can go past the goal."],
         ["goal", "number", "required", "Where you want to be."],
         ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { style: \"currency\", currency: \"EUR\" }."],
@@ -238,6 +279,24 @@ export const notes: Record<string, Notes> = {
     ],
     colors: "Lit discs take the text colour of the board and the others --disc. For the look of an old bus, try className=\"bg-[#111113] text-[#f3f23a] [--disc:#2b2b2f] rounded-xl p-2\".",
   },
+  "trophy-shelf": {
+    parts: [
+      { part: "TrophyShelf", about: "The card around it all." },
+      { part: "TrophyShelf.Header", about: "A row for the title and how many there are." },
+      { part: "TrophyShelf.Title", about: "The title." },
+      { part: "TrophyShelf.Shelves", about: "The shelves, with the badges in it. There are as many as it takes, and badges get smaller when there are many.", props: [["size", "number", "28 to 64, by how many there are", "How wide a badge is, in pixels."]] },
+      { part: "TrophyShelf.Badge", about: "One badge. Its children are what is on it, such as an icon or a number. Drag it along the shelf and it pushes the others.", props: [
+        ["value", "string", "required", "A name of its own among the badges."],
+        ["label", "string", "required", "What it is for. Shown in the detail line and read by screen readers."],
+        ["detail", "ReactNode", "none", "More about it, such as when it was earned or how to get there."],
+        ["earned", "boolean", "true", "False shows only an outline. Turn it on and the badge drops in, turn it off and it falls out."],
+        ["color", "string", "\"var(--visitor)\"", "Colour of the disc, as any CSS colour."],
+        ["big", "boolean", "false", "Larger than the others and with a wavy edge, for what matters most."],
+      ] },
+      { part: "TrophyShelf.Detail", about: "Says what the badge under the pointer is for.", props: [["children", "ReactNode", "none", "Shown when nobody points at a badge."]] },
+    ],
+    keys: "Tab goes to the shelves, the arrow keys go from badge to badge, and Home and End to the first and the last.",
+  },
   "string-slider": {
     parts: [
       { part: "StringSlider", about: "Holds the value.", props: [
@@ -256,6 +315,70 @@ export const notes: Record<string, Notes> = {
     ],
     colors: "The string is --string, which starts as --visitor. Change it with className=\"[--string:var(--sale)]\".",
     keys: "Tab to the bead, then use the arrow keys. Page Up and Page Down take bigger steps, Home and End go to the ends.",
+  },
+  "number-stepper": {
+    parts: [
+      { part: "NumberStepper", about: "Holds the number.", props: [
+        ["defaultValue", "number", "min", "The number to start on."],
+        ["value", "number", "none", "Set it with onValueChange to control it yourself."],
+        ["onValueChange", "(value: number) => void", "none", "Called when the number changes."],
+        ["min, max", "number", "0 and no limit", "The smallest and the largest number."],
+        ["step", "number", "1", "The size of one step. It can be a fraction, such as 0.5."],
+        ["disabled", "boolean", "false", "Turns it off."],
+        ["name", "string", "none", "Sends the number along with a form."],
+        ["format", "Intl.NumberFormatOptions", "as many decimals as the step", "Such as { style: \"currency\", currency: \"EUR\" }. Everything but notation, because the wheels need every digit."],
+        ["locale", "string", "\"en-US\"", "How the number is written."],
+      ] },
+      { part: "NumberStepper.Label", about: "What the number is." },
+      { part: "NumberStepper.Field", about: "Holds the number and its two buttons." },
+      { part: "NumberStepper.Value", about: "The number, on wheels. Drag or flick a digit to roll it, or click to type.", props: [["children", "ReactNode", "none", "The words after the number."], ["aria-label", "string", "the label", "What the number is, for screen readers, when there is no NumberStepper.Label."]] },
+      { part: "NumberStepper.Increase", about: "One step up. Hold it to go faster and faster, or circle it to wind it like a crank. Wind back to go back.", props: [["children", "ReactNode", "a plus", "Your own sign. It turns too."]] },
+      { part: "NumberStepper.Decrease", about: "One step down. It winds in the same way.", props: [["children", "ReactNode", "a minus", "Your own sign. It turns too."]] },
+    ],
+    keys: "Tab to the number, then type it or use the up and down arrow keys. Page Up and Page Down take ten steps, Home and End go to the ends.",
+  },
+  "hold-to-confirm": {
+    parts: [
+      { part: "HoldToConfirm", about: "The button. It fills with liquid while you hold it.", props: [
+        ["onConfirm", "() => unknown", "none", "Called once the button is full. Return a promise to keep it full until that is finished. If it fails, the button drains."],
+        ["duration", "number", "1300", "Milliseconds to hold."],
+        ["resetAfter", "number", "none", "Milliseconds before a finished button goes back to the start. Left out, it stays finished."],
+      ] },
+      { part: "HoldToConfirm.Label", about: "What the button does. Every word floats on the liquid by itself. It is drawn twice, once dry and once wet, so keep to words and icons.", props: [
+        ["hint", "ReactNode", "\"Keep holding\"", "Shown for a moment after a press that was too short."],
+        ["wait", "ReactNode", "none", "Shown while onConfirm is still busy."],
+        ["again", "ReactNode", "\"Press again to confirm\"", "Shown to people who can't hold a button, such as with a screen reader. They press twice instead."],
+      ] },
+      { part: "HoldToConfirm.Done", about: "What it says when it is done, after a check that draws itself. Without it, the label stays.", props: [["children", "ReactNode", "\"Done\"", "The words after the check."]] },
+    ],
+    colors: "The liquid is --hold, which starts as --visitor, and the words in it are --hold-foreground. Change them with className, such as \"[--hold:var(--destructive)] [--hold-foreground:white]\".",
+    keys: "Tab to the button, then hold Space or Enter.",
+  },
+  "before-after": {
+    parts: [
+      { part: "BeforeAfter", about: "Holds the two pictures and the curtain. Give it its shape with className, such as aspect-video.", props: [
+        ["value", "number", "none", "How much the curtain covers, from 0 to 100. Set it with onValueChange to control it yourself."],
+        ["defaultValue", "number", "50", "Where it hangs at first."],
+        ["onValueChange", "(value: number) => void", "none", "Called while it moves."],
+        ["label", "string", "\"Before and after\"", "Read by screen readers."],
+      ] },
+      { part: "BeforeAfter.Before", about: "The old one, printed on the curtain. An img or a Next.js Image placed straight inside bends with the folds. Other content works too, and gets only their light and shadow." },
+      { part: "BeforeAfter.After", about: "The new one, behind the curtain." },
+      { part: "BeforeAfter.Label", about: "A name on a picture. Put it inside Before or After, and the curtain covers it like the rest." },
+      { part: "BeforeAfter.Grip", about: "The grip on the edge of the curtain. It comes to the height of the hand." },
+    ],
+    keys: "Tab goes to the curtain. The arrow keys move it a little, Page Up and Page Down more, and Home and End all the way.",
+  },
+  "polite-logos": {
+    parts: [
+      { part: "PoliteLogos", about: "The wall of logos. They fill as many rows as it takes, and the rows stay even.", props: [
+        ["drift", "number", "14", "How fast they drift to the left, in pixels a second. A negative number drifts to the right, and 0 lets them float in place."],
+        ["strength", "number", "1", "How far they step aside for the pointer. 0 switches it off."],
+        ["label", "string", "\"Our customers\"", "Read by screen readers."],
+      ] },
+      { part: "PoliteLogos.Logo", about: "One logo: a picture, an SVG or a word, with a link around it if you like. Its size follows the text size, and an SVG or a word takes the text colour." },
+    ],
+    keys: "Links in the logos can be reached with Tab. The wall stops, and brings the one with focus into view.",
   },
   "setup-checklist": {
     parts: [
@@ -318,13 +441,13 @@ export const notes: Record<string, Notes> = {
       { part: "Spotlight.Text", about: "The title and text of each step. It is as high as the longest one, so the card keeps its size." },
       { part: "Spotlight.Footer", about: "A row for the count and the buttons." },
       { part: "Spotlight.Count", about: "Where you are, such as \"2 of 4\"." },
-      { part: "Spotlight.Skip", about: "Leaves the tour. It is not there at the last step." },
-      { part: "Spotlight.Back", about: "Goes back one step." },
-      { part: "Spotlight.Next", about: "Goes to the next step.", props: [["last", "ReactNode", "\"Done\"", "Replaces its text at the last step."]] },
+      { part: "Spotlight.Skip", about: "Leaves the tour. It is not there at the last step, where Next ends it.", props: [["showKey", "boolean", "true", "Shows the Escape key on the button, on screens with a mouse. The key works either way."]] },
+      { part: "Spotlight.Back", about: "Goes back one step.", props: [["showKey", "boolean", "true", "The same, for the left arrow key."]] },
+      { part: "Spotlight.Next", about: "Goes to the next step.", props: [["last", "ReactNode", "\"Done\"", "Replaces its text at the last step."], ["showKey", "boolean", "true", "The same, for the right arrow key."]] },
     ],
     types: "A SpotlightStep is { target?: string | RefObject, title: string, text?: string }. The target is a CSS selector, such as \"#search\", or a ref. Leave it out to talk about the whole page.",
     colors: "The text colour of Spotlight.Light sets how dark it gets, such as className=\"text-black/80\".",
-    keys: "The left and right arrow keys go back and on, and Escape leaves the tour.",
+    keys: "The right arrow key goes on, the left one goes back, and Escape skips the tour. The buttons show their keys, which go down with the real ones.",
   },
   "welcome-guide": {
     parts: [
@@ -369,43 +492,20 @@ export const notes: Record<string, Notes> = {
     colors: "The tick is --sale, and the exclamation mark is your theme's --destructive.",
     keys: "Delete, Backspace or Escape dismisses the notification that has the focus.",
   },
-  shredder: {
+  "undo-shredder": {
     parts: [
-      { part: "Shredder", about: "Holds the sheets, the slot and the undo button.", props: [
-        ["undoFor", "number", "6000", "Milliseconds the strips hang from the slot. Until they fall, it can be undone."],
+      { part: "UndoShredder", about: "Holds the sheets, the slot and the undo button.", props: [
+        ["undoFor", "number", "6000", "Milliseconds until the last strip falls. They let go one by one, and until then it can be undone."],
         ["onShred", "(value: string) => void", "none", "Called when a sheet went in. It is hidden, but can still come back."],
         ["onUndo", "(value: string) => void", "none", "Called when it came back."],
         ["onDelete", "(value: string) => void", "none", "Called when the strips have fallen and there is no way back. Delete it for real here."],
       ] },
-      { part: "Shredder.List", about: "A column for the sheets, which closes up when one leaves." },
-      { part: "Shredder.Sheet", about: "Something that can be shredded. Drag it into the slot. On a touch screen, hold it first.", props: [["value", "string", "required", "Its id. The functions above get it back."]] },
-      { part: "Shredder.Button", about: "Shreds the sheet it is on." },
-      { part: "Shredder.Slot", about: "The slot. It opens a little when a sheet comes near. Leave room below it for the strips." },
-      { part: "Shredder.Undo", about: "Pulls the strips back together. It shows while they hang, and always keeps its space." },
+      { part: "UndoShredder.List", about: "A column for the sheets, which closes up when one leaves. Add flex-row for a row." },
+      { part: "UndoShredder.Sheet", about: "Something that can be shredded. Drag it into the slot. On a touch screen, hold it first.", props: [["value", "string", "required", "Its id. The functions above get it back."]] },
+      { part: "UndoShredder.Button", about: "Shreds the sheet it is on." },
+      { part: "UndoShredder.Slot", about: "The slot. It opens a little when a sheet comes near. Leave room below it for the strips, which can be pulled back up by hand." },
+      { part: "UndoShredder.Undo", about: "Pulls the strips back together. It shows while they hang, and always keeps its space." },
     ],
-  },
-  "file-tray": {
-    parts: [
-      { part: "FileTray", about: "Keeps the files. It doesn't upload anything by itself.", props: [
-        ["defaultFiles", "TrayFile[]", "[]", "The files in it at the start."],
-        ["files", "TrayFile[]", "none", "The files, to control them yourself. Use it with onFilesChange."],
-        ["onFilesChange", "(files: TrayFile[]) => void", "none", "Called when files come or go."],
-        ["onAdd", "(files: TrayFile[]) => void", "none", "Called when someone dropped or picked files. Start your upload here."],
-        ["onRemove", "(file: TrayFile) => void", "none", "Called when someone threw a file out."],
-        ["sortFrom", "number", "25", "From this many files on, they sort themselves by type."],
-        ["accept", "string", "any", "File types people can add, as in <input accept>."],
-        ["multiple", "boolean", "true", "Whether people can add several files at once."],
-      ] },
-      { part: "FileTray.Box", about: "The tray. Pick a file up to move it, and throw it out to remove it. Set its height with className, and leave some room above it, because files fall in from there." },
-      { part: "FileTray.Hint", about: "Shown while the tray is empty." },
-      { part: "FileTray.Footer", about: "A row for the summary and the buttons." },
-      { part: "FileTray.Summary", about: "How many files there are and how big they are together." },
-      { part: "FileTray.Sort", about: "Sorts the files into decks, and tips them out again.", props: [["labels", "[string, string]", "[\"Sort\", \"Mix up\"]", "Its text while the files lie in a pile, and while they are sorted."]] },
-      { part: "FileTray.Browse", about: "Opens the file picker." },
-    ],
-    types: "A TrayFile is { id: string, name: string, size: number, url?: string, progress?: number, file?: File }. The size is in bytes. Set progress from 0 to 1 during an upload, and the file fills up with colour.",
-    colors: "Each kind of file has its own colour, in KINDS in lib/file-tray.ts. Add your own kinds there.",
-    keys: "The arrow keys move between the files, and Delete removes one.",
   },
   "command-palette": {
     parts: [

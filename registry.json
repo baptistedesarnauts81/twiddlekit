@@ -136,10 +136,76 @@
       "docs": "In a Next.js server component, use the plain names, such as PostLiftBars instead of PostLift.Bars."
     },
     {
+      "name": "funnel",
+      "type": "registry:ui",
+      "title": "Funnel",
+      "description": "A funnel that pours. The stream gets narrower at each step, and the people who leave sink away under it.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/funnel.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FunnelStream instead of Funnel.Stream."
+    },
+    {
+      "name": "traffic-river",
+      "type": "registry:ui",
+      "title": "Traffic river",
+      "description": "Each traffic source is a stream, and they join into one river as wide as your traffic. A change travels downstream.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/traffic-river.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/traffic-river.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as TrafficRiverWater instead of TrafficRiver.Water."
+    },
+    {
       "name": "theme-switch",
       "type": "registry:ui",
       "title": "Theme switch",
-      "description": "A dark mode switch where the sun goes into eclipse until a crescent moon is left. The new theme sweeps across the page like a shadow.",
+      "description": "A dark mode switch where the sun goes into eclipse until a crescent moon is left. Press it and the shadow sweeps across the page, or pull it sideways and drag the night across by hand.",
       "dependencies": [
         "motion"
       ],
@@ -157,7 +223,7 @@
       "name": "goal-bar",
       "type": "registry:ui",
       "title": "Goal bar",
-      "description": "A goal that fills with liquid. Each gain falls in as a drop, and the closer it gets, the calmer the liquid.",
+      "description": "A goal that fills with liquid. Each gain hangs from the top as a drop with its amount, then falls in, and the closer it gets, the calmer the liquid.",
       "dependencies": [
         "motion"
       ],
@@ -253,6 +319,35 @@
       "docs": "In a Next.js server component, use the plain names, such as FlipDotsBoard instead of FlipDots.Board."
     },
     {
+      "name": "trophy-shelf",
+      "type": "registry:ui",
+      "title": "Trophy shelf",
+      "description": "Badges on shelves. A new one drops in, lands with its own weight and rolls up to the others.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/trophy-shelf.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "milestones"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as TrophyShelfBadge instead of TrophyShelf.Badge."
+    },
+    {
       "name": "string-slider",
       "type": "registry:ui",
       "title": "String slider",
@@ -280,6 +375,54 @@
         "controls"
       ],
       "docs": "In a Next.js server component, use the plain names, such as StringSliderString instead of StringSlider.String."
+    },
+    {
+      "name": "number-stepper",
+      "type": "registry:ui",
+      "title": "Number stepper",
+      "description": "A number you wind up like a crank. Circle the plus with a finger, hold it to go faster and faster, or roll a digit by hand.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/number-stepper.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "controls"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as NumberStepperValue instead of NumberStepper.Value."
+    },
+    {
+      "name": "hold-to-confirm",
+      "type": "registry:ui",
+      "title": "Hold to confirm",
+      "description": "A button that fills with liquid while you hold it. The words float on the surface, and it drains if you let go too soon.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/hold-to-confirm.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "controls"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as HoldToConfirmLabel instead of HoldToConfirm.Label."
     },
     {
       "name": "pricing-switch",
@@ -339,7 +482,7 @@
       "name": "testimonial-pile",
       "type": "registry:ui",
       "title": "Testimonial pile",
-      "description": "A loose pile of quotes. Flick the top one under the pile, or spread them all out in a row.",
+      "description": "A loose pile of quotes you pull open by hand. It becomes a row, where every face turns to the card you point at.",
       "dependencies": [
         "motion"
       ],
@@ -363,23 +506,65 @@
       "docs": "In a Next.js server component, use the plain names, such as TestimonialPileCard instead of TestimonialPile.Card."
     },
     {
-      "name": "tear-ticket",
+      "name": "promo-ticket",
       "type": "registry:ui",
-      "title": "Tear-off ticket",
-      "description": "A ticket with a stub you tear off along the perforation, with a code on the back.",
+      "title": "Promo ticket",
+      "description": "A ticket with a stub you tear off. The code is on the back: drop the stub on a field and it turns into the code.",
       "dependencies": [
         "motion"
       ],
       "files": [
         {
-          "path": "registry/default/ui/tear-ticket.tsx",
+          "path": "registry/default/ui/promo-ticket.tsx",
           "type": "registry:ui"
         }
       ],
       "categories": [
         "landing-page"
       ],
-      "docs": "In a Next.js server component, use the plain names, such as TearTicketStub instead of TearTicket.Stub."
+      "docs": "In a Next.js server component, use the plain names, such as PromoTicketStub instead of PromoTicket.Stub."
+    },
+    {
+      "name": "before-after",
+      "type": "registry:ui",
+      "title": "Before and after",
+      "description": "Two pictures, and a soft curtain between them that you pull across.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/before-after.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "categories": [
+        "landing-page"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as BeforeAfterGrip instead of BeforeAfter.Grip."
+    },
+    {
+      "name": "polite-logos",
+      "type": "registry:ui",
+      "title": "Polite logos",
+      "description": "Customer logos that drift by, make way for the pointer and lean away from it.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/polite-logos.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "landing-page"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as PoliteLogosLogo instead of PoliteLogos.Logo."
     },
     {
       "name": "setup-checklist",
@@ -534,54 +719,23 @@
       "docs": "In a Next.js server component, use the plain names, such as ToastStackTitle instead of ToastStack.Title."
     },
     {
-      "name": "shredder",
+      "name": "undo-shredder",
       "type": "registry:ui",
-      "title": "Shredder",
-      "description": "Deletes things the satisfying way. The strips hang from the slot until undo runs out, and undo pulls them back together.",
+      "title": "Undo shredder",
+      "description": "Deletes things the satisfying way. The strips fall one by one as the time to undo runs out, and you can pull them back up by hand.",
       "dependencies": [
         "motion"
       ],
       "files": [
         {
-          "path": "registry/default/ui/shredder.tsx",
+          "path": "registry/default/ui/undo-shredder.tsx",
           "type": "registry:ui"
         }
       ],
       "categories": [
         "everyday"
       ],
-      "docs": "In a Next.js server component, use the plain names, such as ShredderSheet instead of Shredder.Sheet."
-    },
-    {
-      "name": "file-tray",
-      "type": "registry:ui",
-      "title": "File tray",
-      "description": "A tray for uploads. Files land with the weight they have, and sort themselves into decks when there are many.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "registry/default/ui/file-tray.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "registry/default/lib/file-tray.ts",
-          "type": "registry:lib"
-        }
-      ],
-      "cssVars": {
-        "light": {
-          "visitor": "oklch(0.59 0.23 263)"
-        },
-        "dark": {
-          "visitor": "oklch(0.66 0.19 262)"
-        }
-      },
-      "categories": [
-        "everyday"
-      ],
-      "docs": "In a Next.js server component, use the plain names, such as FileTrayBox instead of FileTray.Box."
+      "docs": "In a Next.js server component, use the plain names, such as UndoShredderSheet instead of UndoShredder.Sheet."
     },
     {
       "name": "command-palette",

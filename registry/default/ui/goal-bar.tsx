@@ -13,8 +13,13 @@ type GoalBarContextValue = {
   /** The value as it pours in. The liquid and the number both follow it, so they always agree. */
   level: MotionValue<number>;
   print: (value: number) => string;
+  /** The gains on their way into the tank. */
+  gainsRef: React.RefObject<Gain[]>;
   titleId: string;
 };
+
+/** A gain hangs from the top of the tank as a drop, with its amount on it, and then falls in. */
+type Gain = { amount: number; label: string; to: number; born: number; leaves: number; cancelled: number; timer: number };
 const GoalBarContext = React.createContext<GoalBarContextValue | null>(null);
 /** True for the second, wet copy of what is in the tank. */
 const WetContext = React.createContext(false);
@@ -25,8 +30,10 @@ function useGoalBar() {
   return context;
 }
 
-/** Seconds a drop takes to reach the liquid. The level starts to rise when it lands. */
-const FALL = 0.42;
+/** Milliseconds a drop hangs, and then falls. The level starts to rise when it lands. */
+const HANG = 640, FALL = 420;
+/** Gains that come while a drop still hangs join it. After this long it falls anyway. */
+const LONGEST = 1300;
 /** How far up the tank the goal is. The rest is room to go past it. */
 const GOAL_AT = 0.8;
 const heightOf = (value: number, goal: number) => Math.min(1.14, Math.max(0, goal > 0 ? value / goal : 0)) * GOAL_AT;
@@ -40,7 +47,8 @@ type GoalBarProps = React.ComponentProps<"div"> & {
 };
 
 /**
- * A goal that fills with liquid. The closer it gets, the calmer the liquid.
+ * A goal that fills with liquid. Each gain hangs from the top as a drop with its amount, then falls in. Quick ones join the same drop.
+ * The closer it gets, the calmer the liquid.
  * Its colour is one CSS variable: `className="[--goal:var(--chart-1)]"`.
  */
 function GoalBarRoot({ value, goal, locale = "en-US", format, className, children, ...props }: GoalBarProps) {
@@ -48,14 +56,39 @@ function GoalBarRoot({ value, goal, locale = "en-US", format, className, childre
   const titleId = React.useId();
   const level = useSpring(value, { stiffness: 36, damping: 12 }); // settles without overshoot
   const latest = React.useRef(value);
+  const gainsRef = React.useRef<Gain[]>([]);
+  const amounts = React.useMemo(() => {
+    const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, ...format, signDisplay: "always" });
+    const short = new Intl.NumberFormat(locale, { ...format, signDisplay: "always", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 });
+    return (n: number) => (n >= 10000 ? short : plain).format(n);
+  }, [locale, format]);
   React.useEffect(() => {
+    const more = value - latest.current, now = performance.now(), all = gainsRef.current;
     latest.current = value;
     if (calm) { level.jump(value); return; }
-    if (value <= level.get()) { level.set(value); return; }
-    // Not cancelled by the next change, or a value that changes all the time would never rise.
-    // By the time the drop lands, the value may have gone down again.
-    window.setTimeout(() => level.set(Math.min(value, latest.current)), FALL * 1000);
-  }, [value, level, calm]);
+    if (!more) return;
+    if (more < 0) {
+      // What still hangs goes back up, and the level goes to the new value without it.
+      for (const gain of all) if (now < gain.leaves) { gain.cancelled ||= now; window.clearTimeout(gain.timer); }
+      level.set(value);
+      return;
+    }
+    let gain = all.at(-1);
+    if (gain && !gain.cancelled && now < gain.leaves - 50) {
+      gain.amount += more;
+      gain.leaves = Math.min(gain.born + LONGEST, Math.max(gain.leaves, now + HANG * 0.7));
+      window.clearTimeout(gain.timer);
+    } else {
+      gain = { amount: more, label: "", to: value, born: now, leaves: now + HANG, cancelled: 0, timer: 0 };
+      all.push(gain);
+    }
+    const drop = gain;
+    drop.to = value; drop.label = amounts(drop.amount);
+    // By the time it lands, the value may have gone down again.
+    drop.timer = window.setTimeout(() => level.set(Math.min(drop.to, latest.current)), drop.leaves + FALL - now);
+    gainsRef.current = all.filter((one) => now < one.leaves + 2000);
+  }, [value, level, calm, amounts]);
+  React.useEffect(() => () => { for (const gain of gainsRef.current) window.clearTimeout(gain.timer); }, []);
 
   // The goal counts as reached when the liquid gets there, not while the drop is still falling.
   const [poured, setPoured] = React.useState(value);
@@ -64,15 +97,16 @@ function GoalBarRoot({ value, goal, locale = "en-US", format, className, childre
     if (now === value || now >= line !== poured >= line) setPoured(now);
   });
   const reached = goal > 0 && value >= goal && poured >= goal * 0.995;
-  const context = React.useMemo(() => {
+  const print = React.useMemo(() => {
     const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, ...format });
-    return { value, goal, reached, level, titleId, print: (n: number) => number.format(n) };
-  }, [value, goal, reached, level, titleId, locale, format]);
+    return (n: number) => number.format(n);
+  }, [locale, format]);
+  const context = React.useMemo(() => ({ value, goal, reached, level, titleId, gainsRef, print }), [value, goal, reached, level, titleId, print]);
   return (
     <GoalBarContext.Provider value={context}>
       <div
         data-slot="goal-bar" data-reached={reached}
-        role="progressbar" aria-labelledby={titleId} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(value, goal)} aria-valuetext={`${context.print(value)} of ${context.print(goal)}`}
+        role="progressbar" aria-labelledby={titleId} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(value, goal)} aria-valuetext={`${print(value)} of ${print(goal)}`}
         className={cn(
           "w-full max-w-[360px] select-none overflow-hidden rounded-3xl border bg-card text-card-foreground",
           // Mixed with the text colour, so the words on it stay readable on light and dark cards.
@@ -94,36 +128,27 @@ const SPEED = 190; // how fast a wave travels, in pixels a second
 const WEIGHT = 95; // how strongly the surface wants to be level again
 const HIGHEST = 13; // no wave gets taller than this
 
-const DROPS = 4; // how many can be in the air at once
+const DROPS = 3; // how many can be on their way at once
+const DROP_AT = 0.57; // between the title and the goal
 
-type Drop = { x: number; size: number; age: number; landed: boolean };
-type Water = { y: Float32Array; v: Float32Array; drops: (Drop | null)[]; made: number; hand: { x: number; y: number; at: number } | null; calm: number };
+/** What a drop looks like right now. Its size follows its amount, so it swells when another gain joins it. */
+type Drop = { gain: Gain; size: number; landed: boolean };
+type Water = { y: Float32Array; v: Float32Array; drops: (Drop | null)[]; hand: { x: number; y: number; at: number } | null; calm: number };
 
 /**
  * Holds the liquid. Everything inside is shown twice, once dry and once under the surface,
  * so words change colour exactly where the liquid covers them. Give it a height with `className`.
  */
-function GoalBarTank({ className, children, onPointerMove, onPointerLeave, ...props }: React.ComponentProps<"div">) {
-  const { value, goal, reached, level } = useGoalBar();
+function GoalBarTank({ ref, className, children, onPointerMove, onPointerLeave, ...props }: React.ComponentProps<"div">) {
+  const { goal, reached, level, gainsRef } = useGoalBar();
   const still = useReducedMotion();
   const tank = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => tank.current!, []);
   const front = React.useRef<HTMLDivElement>(null);
   const back = React.useRef<HTMLDivElement>(null);
   const beads = React.useRef<HTMLDivElement>(null);
-  const water = React.useRef<Water>({ y: new Float32Array(COLUMNS), v: new Float32Array(COLUMNS), drops: Array(DROPS).fill(null), made: 0, hand: null, calm: 0 });
+  const water = React.useRef<Water>({ y: new Float32Array(COLUMNS), v: new Float32Array(COLUMNS), drops: Array(DROPS).fill(null), hand: null, calm: 0 });
   const seen = useInView(tank);
-
-  const before = React.useRef(value);
-  React.useEffect(() => {
-    const more = value - before.current;
-    before.current = value;
-    if (more <= 0 || still) return;
-    const { drops } = water.current, free = drops.indexOf(null);
-    if (free < 0) return;
-    const share = Math.min(1, more / goal / 0.2);
-    // Each drop falls a little beside the one before.
-    drops[free] = { x: 0.5 + 0.1 * Math.sin(water.current.made++ * 2.4), size: 5 + 7 * Math.sqrt(share), age: 0, landed: false };
-  }, [value, goal, still]);
 
   useAnimationFrame((time, delta) => {
     const el = tank.current, w = water.current;
@@ -134,7 +159,7 @@ function GoalBarTank({ className, children, onPointerMove, onPointerLeave, ...pr
     const goalCalm = Math.min(1, full / GOAL_AT);
     w.calm += (goalCalm - w.calm) * Math.min(1, dt * 2);
 
-    fall(w, dt, height, surface, beads.current);
+    if (!still) fall(w, gainsRef.current, goal, dt, height, surface, beads.current);
     if (still) { w.y.fill(0); w.v.fill(0); } else flow(w, width, dt);
 
     const swell = still ? 0 : 2.6 * (1 - w.calm) * Math.min(1, full * 12), t = time / 1000;
@@ -171,7 +196,14 @@ function GoalBarTank({ className, children, onPointerMove, onPointerLeave, ...pr
       <div className="absolute inset-0">{children}</div>
       <div ref={back} aria-hidden className={cn(LIQUID, "opacity-30")} style={{ clipPath: "inset(100% 0 0)" }} />
       <div ref={beads} aria-hidden className="pointer-events-none absolute inset-0">
-        {Array.from({ length: DROPS }, (_, i) => <span key={i} className={cn(LIQUID, "right-auto bottom-auto -ml-3 -mt-3 size-6 rounded-full opacity-0")} />)}
+        {Array.from({ length: DROPS }, (_, i) => (
+          <div key={i} className="absolute top-0 left-[57%] text-card opacity-0">
+            <svg className="absolute overflow-visible" width="1" height="1">
+              <path className="fill-(--goal) transition-[fill] duration-1000 group-data-[reached=true]/tank:fill-(--goal-reached)" />
+            </svg>
+            <span className="absolute whitespace-nowrap text-[15px] leading-none font-semibold tabular-nums" />
+          </div>
+        ))}
       </div>
       <div ref={front} aria-hidden inert className={cn(LIQUID, "text-card")} style={{ clipPath: "inset(100% 0 0)" }}>
         <WetContext.Provider value={true}>{children}</WetContext.Provider>
@@ -181,23 +213,64 @@ function GoalBarTank({ className, children, onPointerMove, onPointerLeave, ...pr
 }
 const LIQUID = "pointer-events-none absolute inset-0 bg-(--goal) transition-[background-color] duration-1000 group-data-[reached=true]/tank:bg-(--goal-reached)";
 
-/** Lets the drops fall. A drop touches the surface after `FALL` seconds and is gone once it is fully under it. */
-function fall(w: Water, dt: number, height: number, surface: number, beads: HTMLElement) {
+const ease = (t: number) => t * t * (3 - 2 * t);
+const part = (now: number, from: number, to: number) => Math.min(1, Math.max(0, (now - from) / (to - from)));
+
+/** Drops swell at the top edge, let go, and touch the surface after `FALL`. They are gone once they are fully under it. */
+function fall(w: Water, gains: Gain[], goal: number, dt: number, height: number, surface: number, beads: HTMLElement) {
+  const now = performance.now();
+  for (const gain of gains) {
+    if (now > gain.leaves + FALL || gain.cancelled || w.drops.some((d) => d?.gain === gain)) continue;
+    const free = w.drops.indexOf(null);
+    if (free >= 0) w.drops[free] = { gain, size: 0, landed: false };
+  }
   w.drops.forEach((d, i) => {
-    const bead = beads.children[i] as HTMLElement;
     if (!d) return;
-    d.age += dt;
-    const f = (d.age / FALL) ** 2, y = -d.size + surface * f, long = 1 + 0.3 * Math.min(1, f), size = d.size / 12;
-    if (d.age >= FALL && !d.landed) {
-      d.landed = true;
-      push(w, d.x, d.size * 15, 0.045);
-    }
-    const under = y > Math.min(height, surface) + d.size * long + HIGHEST;
-    bead.style.opacity = under ? "0" : "1";
-    bead.style.left = `${d.x * 100}%`;
-    bead.style.transform = `translateY(${y.toFixed(1)}px) scale(${size / Math.sqrt(long)}, ${size * long})`;
-    if (under) w.drops[i] = null;
+    const bead = beads.children[i] as HTMLElement, path = bead.querySelector("path")!, label = bead.querySelector("span")!;
+    const { gain } = d;
+    if (label.textContent !== gain.label) label.textContent = gain.label;
+    const text = label.offsetWidth, most = Math.min(42, height * 0.15);
+    const share = Math.sqrt(Math.min(1, gain.amount / Math.max(1, goal) / 0.2));
+    const want = Math.min(most, Math.max(22 + 10 * share, text / 2 + 10));
+    d.size += (want - d.size) * (d.size ? 1 - Math.exp(-dt * 9) : 1);
+    const r = d.size;
+
+    // It comes out of the edge, hangs there, and in the last moment its neck gets thin.
+    const back = gain.cancelled ? 1 - part(now, gain.cancelled, gain.cancelled + 260) : 1;
+    const out = ease(part(now, gain.born, Math.max(gain.born + HANG * 0.75, gain.leaves - 170))) * ease(back);
+    const loose = gain.cancelled ? 0 : ease(part(now, gain.leaves - 170, gain.leaves));
+    const hang = -r * 1.05 + r * 1.95 * out + r * 0.34 * loose;
+    const t = Math.max(0, now - gain.leaves) / FALL;
+    const y = gain.cancelled ? hang : hang + Math.max(r, surface - hang) * t * t;
+    const long = 1 + 0.12 * Math.min(1, t * 1.5);
+
+    if (t >= 1 && !d.landed && !gain.cancelled) { d.landed = true; push(w, DROP_AT, 70 + 120 * share, 0.07); }
+    const gone = back <= 0 || y > Math.max(surface, 0) + r * long + HIGHEST || y > height + r * 2;
+    bead.style.opacity = gone ? "0" : "1";
+    path.setAttribute("d", shapeOf(r, y, long, t));
+    const small = Math.min(1, (r * 2 - 12) / Math.max(1, text));
+    label.style.transform = `translate(-50%, ${(y - 7.5).toFixed(1)}px) scale(${small.toFixed(3)})`;
+    if (gone) w.drops[i] = null;
   });
+}
+
+/** A drop at `y`. While it hangs (`t` is 0) a neck joins it to the edge. Once it falls, both ends of the neck shrink away. */
+function shapeOf(r: number, y: number, long: number, t: number) {
+  const rx = r / Math.sqrt(long), ry = r * long;
+  // Its shoulders are where the round part ends and the neck begins.
+  const angle = 0.72, sx = rx * Math.cos(angle), sy = y - ry * Math.sin(angle), k = r * 0.42, lx = sx - Math.sin(angle) * k, ly = sy - Math.cos(angle) * k;
+  const belly = `A${rx} ${ry} 0 1 1 ${-sx} ${sy}`;
+  if (t > 0) {
+    const left = Math.max(0, 1 - t * 3.2), tip = y - ry * (1 + 0.24 * left), flat = r * 0.24 * (1 - left);
+    const drop = `M${sx} ${sy}${belly}C${-lx} ${ly} ${-flat} ${tip} 0 ${tip}C${flat} ${tip} ${lx} ${ly} ${sx} ${sy}Z`;
+    return left ? `${drop}M${-r * 0.6 * left} 0H${r * 0.6 * left}Q${r * 0.08} 0 0 ${r * 0.22 * left}Q${-r * 0.08} 0 ${-r * 0.6 * left} 0Z` : drop;
+  }
+  if (sy <= 0) return `M${rx} ${y}A${rx} ${ry} 0 0 1 ${-rx} ${y}A${rx} ${ry} 0 0 1 ${rx} ${y}Z`;
+  // The lower it hangs, the thinner the neck. All parts are drawn the same way round, or they would cut holes where they meet.
+  const low = Math.min(1, sy / (r * 0.58)), neck = sx * (1 - low) ** 1.4 + r * 0.05, wide = Math.max(neck + r * 0.3, sx * (1.15 - 0.3 * low)), waist = sy * 0.3;
+  const px = Math.max(neck, sx - Math.sin(angle) * k * low), py = Math.max(waist, sy - Math.cos(angle) * k * low);
+  return `M${sx} ${sy}${belly}C${-px} ${py} ${-neck} ${(waist + py) / 2} ${-neck} ${waist}C${-neck} ${waist * 0.3} ${-(neck + wide) / 2} 0 ${-wide} 0`
+    + `L${wide} 0C${(neck + wide) / 2} 0 ${neck} ${waist * 0.3} ${neck} ${waist}C${neck} ${(waist + py) / 2} ${px} ${py} ${sx} ${sy}Z`;
 }
 
 /** Presses the surface down at one place. What goes down there comes up elsewhere, so no liquid is made or lost. */

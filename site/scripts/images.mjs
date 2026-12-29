@@ -10,11 +10,13 @@ const root = path.resolve(import.meta.dirname, "..");
 const site = path.join(root, "out-preview"), out = path.join(root, "public/og");
 const only = process.argv.slice(2);
 const list = JSON.parse(fs.readFileSync(path.join(root, "generated/list.json"), "utf8")).filter(({ name }) => !only.length || only.includes(name));
-const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp" };
 const server = http.createServer((req, res) => {
   const file = path.join(site, path.basename(req.url === "/" ? "index.html" : req.url.split("?")[0]));
-  if (!fs.existsSync(file)) return res.writeHead(404).end();
-  res.writeHead(200, { "content-type": type[path.extname(file)] }).end(fs.readFileSync(file));
+  const picture = path.join(root, "public/demos", path.basename(file)); // pictures that belong to a demo
+  const found = [file, picture].find((one) => fs.existsSync(one));
+  if (!found) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": type[path.extname(found)] }).end(fs.readFileSync(found));
 }).listen(0);
 const address = `http://localhost:${server.address().port}/`;
 // CHROMIUM can point at a browser that is already installed.
@@ -60,10 +62,44 @@ const views = {
     const { x, y, width, height } = await demo.locator("..").boundingBox();
     return page.screenshot({ clip: { x, y: y + height - 170, width, height: 180 } });
   },
-  async shredder(page, demo) {
-    await page.getByRole("button", { name: "Delete" }).first().click();
+  async "undo-shredder"(page, demo) {
+    await page.getByRole("button", { name: "Still up?" }).click();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(2300);
+    return demo.screenshot();
+  },
+  // Plain until someone winds it.
+  async "number-stepper"(page, demo) {
+    const { x, y, width, height } = await demo.locator('[data-slot="number-stepper-increase"]').boundingBox();
+    const at = (turn) => [x + width / 2 + 40 * Math.cos(turn), y + height / 2 + 40 * Math.sin(turn)];
+    await page.mouse.move(x + width - 4, y + height / 2);
+    await page.mouse.down();
+    for (let turn = 0; turn < 7; turn += 0.2) await page.mouse.move(...at(turn));
+    await page.waitForTimeout(900);
+    return demo.screenshot();
+  },
+  // Plain until someone holds it, so this takes all three while the first one fills.
+  async "hold-to-confirm"(page, demo) {
+    const { x, y, width, height } = await demo.boundingBox();
+    await page.mouse.move(x + width * 0.3, y + height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(620);
+    return page.screenshot({ clip: { x, y, width, height: height * 3 + 24 } });
+  },
+  // With a sale that still hangs from the top.
+  async "goal-bar"(page, demo) {
+    await page.getByRole("button", { name: "+$900" }).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(420);
+    return demo.screenshot();
+  },
+  // Two columns are easier to read this small, and the pointer shows what they do.
+  async "polite-logos"(page, demo) {
+    await page.setViewportSize({ width: 420, height: 1000 });
+    await demo.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await demo.boundingBox();
+    await page.mouse.move(x + width * 0.62, y + height * 0.55);
+    await page.waitForTimeout(1600);
     return demo.screenshot();
   },
   // It is only two keys until it opens.

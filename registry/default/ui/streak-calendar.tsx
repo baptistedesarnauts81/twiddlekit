@@ -225,10 +225,11 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
     drawYear(m, frame, cells, spot, !!calm);
   });
 
-  const point = (e: React.PointerEvent) => {
-    const box = e.currentTarget.getBoundingClientRect(), { place, pitch } = layout(width, height);
+  const point = (e: React.PointerEvent<HTMLElement>) => {
+    const el = e.currentTarget, box = el.getBoundingClientRect(), { place, pitch } = layout(width, height);
     if (!width) return;
-    const x = e.clientX - box.left, y = e.clientY - box.top;
+    // It may be in something that is made smaller.
+    const x = ((e.clientX - box.left) * el.offsetWidth) / box.width, y = ((e.clientY - box.top) * el.offsetHeight) / box.height;
     let near = -1, best = (pitch * 1.6) ** 2;
     cells.forEach((c, i) => { const p = place(c), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < best) { best = d; near = i; } });
     if (near < 0) { setSpot(null); return; }

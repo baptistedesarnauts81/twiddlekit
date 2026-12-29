@@ -38,7 +38,7 @@ function Tile({ item, width, now }: { item: Item; width: string; now: boolean })
   const more = site.github ? "Get the code" : "See details";
   return (
     <article data-demo={item.name} className={cn("flex min-w-0 flex-col rounded-[28px] bg-muted p-4 sm:p-6", width)}>
-      <Near room={room} now={now} className="grid flex-1 place-items-center py-6 lg:py-10"><Demo /></Near>
+      <Near room={room} now={now} className="grid flex-1 grid-cols-1 place-items-center py-6 lg:py-10"><Demo /></Near>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-1">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">{item.title}</h2>

@@ -26,8 +26,9 @@ type WelcomeGuideProps = React.ComponentProps<"div"> & {
 };
 
 /** Watches the fields placed inside it, for the `Character` to react to. */
-function WelcomeGuideRoot({ shy = "shut", mood = "calm", className, ...props }: WelcomeGuideProps) {
+function WelcomeGuideRoot({ ref, shy = "shut", mood = "calm", className, ...props }: WelcomeGuideProps) {
   const root = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => root.current!, []);
   const look = React.useRef<() => { x: number; y: number } | null>(() => null);
   const [secret, setSecret] = React.useState<"hidden" | "shown" | null>(null);
   const [worried, setWorried] = React.useState(false);

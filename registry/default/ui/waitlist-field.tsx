@@ -67,7 +67,7 @@ function WaitlistFieldRoot({ onJoin, invalid = "That email looks incomplete.", c
   );
 }
 
-type WaitlistFieldPaperProps = Omit<React.ComponentProps<"div">, "children" | "ref"> & {
+type WaitlistFieldPaperProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** What is on the outside of the paper, once it is folded. */
   ticket: React.ReactNode;
   /** The input and the button. */
@@ -75,7 +75,7 @@ type WaitlistFieldPaperProps = Omit<React.ComponentProps<"div">, "children" | "r
 };
 
 /** The strip of paper. The input and button are on the inside, the ticket is on the outside. */
-function WaitlistFieldPaper({ ticket, className, children, ...props }: WaitlistFieldPaperProps) {
+function WaitlistFieldPaper({ ref, ticket, className, children, ...props }: WaitlistFieldPaperProps) {
   const { status, submit, input } = useWaitlistField();
   const calm = useReducedMotion();
   const joined = status === "joined";
@@ -85,6 +85,7 @@ function WaitlistFieldPaper({ ticket, className, children, ...props }: WaitlistF
   const punch = useMotionValue(0);
   const form = React.useRef<HTMLFormElement>(null);
   const paper = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => paper.current!, []);
   const was = React.useRef(joined);
 
   if (joined && !folded) setFolded(true);
@@ -182,8 +183,9 @@ function Flap({ side, turn, corner, outer, form, children }: {
   );
 }
 
-function WaitlistFieldInput({ className, onChange, ...props }: Omit<React.ComponentProps<"input">, "value" | "type" | "ref">) {
+function WaitlistFieldInput({ ref, className, onChange, ...props }: Omit<React.ComponentProps<"input">, "value" | "type">) {
   const { email, setEmail, input, error, noteId, status } = useWaitlistField();
+  React.useImperativeHandle(ref, () => input.current!, [input]);
   return (
     <input
       ref={input} type="email" autoComplete="email" inputMode="email" aria-label="Email" placeholder="you@example.com"

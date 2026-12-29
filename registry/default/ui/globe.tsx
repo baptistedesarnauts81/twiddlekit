@@ -115,9 +115,11 @@ function GlobeRoot({
     if (next !== active) setActive(next);
   });
 
-  const local = (e: React.PointerEvent) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - box.left, y: e.clientY - box.top, until: e.pointerType === "mouse" ? Infinity : performance.now() + 2000 };
+  const local = (e: React.PointerEvent<HTMLElement>) => {
+    const el = e.currentTarget, box = el.getBoundingClientRect();
+    // It may be in something that is made smaller.
+    const x = ((e.clientX - box.left) * el.offsetWidth) / box.width, y = ((e.clientY - box.top) * el.offsetHeight) / box.height;
+    return { x, y, until: e.pointerType === "mouse" ? Infinity : performance.now() + 2000 };
   };
   const drop = () => { world.current.held = false; };
 
@@ -162,9 +164,10 @@ type PartProps = Omit<React.ComponentProps<"span">, "children"> & {
 type PlaceProps = PartProps & { lat: number; lng: number };
 
 /** Adds a marker while the part is on the page. The element it goes on carries the colour and the label. */
-function useMarker(kind: Marker["kind"], place: string, label: React.ReactNode, focus: boolean) {
+function useMarker(kind: Marker["kind"], place: string, label: React.ReactNode, focus: boolean, ref?: React.Ref<HTMLSpanElement>) {
   const { add, relabel } = useGlobe();
   const swatch = React.useRef<HTMLSpanElement>(null);
+  React.useImperativeHandle(ref, () => swatch.current!, []);
   const id = React.useId();
   const calm = !!useReducedMotion();
   const first = React.useRef({ label, focus });
@@ -190,13 +193,14 @@ function middle(dots: Vec[]): Vec | undefined {
 
 /** Fills a country with coloured dots. Fade it with an opacity, such as `text-visitor/40`, to make a heat map. */
 function GlobeCountry({
+  ref,
   code,
   label = countryName(code),
   focus = false,
   className,
   ...props
 }: PartProps & { /** Two-letter ISO code, such as "FR". */ code: string }) {
-  const swatch = useMarker("country", code, label, focus);
+  const swatch = useMarker("country", code, label, focus, ref);
   return <span ref={swatch} data-slot="globe-country" className={cn("sr-only text-visitor", className)} {...props}>{label}</span>;
 }
 
@@ -209,14 +213,14 @@ function countryName(code: string) {
 }
 
 /** A pin for something that just happened, such as a sale. The globe turns to it, then a beam of light grows out of the ground and sends a ripple. */
-function GlobePin({ lat, lng, label, focus = true, className, ...props }: PlaceProps) {
-  const swatch = useMarker("pin", `${lat},${lng}`, label, focus);
+function GlobePin({ ref, lat, lng, label, focus = true, className, ...props }: PlaceProps) {
+  const swatch = useMarker("pin", `${lat},${lng}`, label, focus, ref);
   return <span ref={swatch} data-slot="globe-pin" className={cn("sr-only text-sale", className)} {...props}>{label}</span>;
 }
 
 /** A small beating dot, such as someone on your site right now. */
-function GlobePulse({ lat, lng, label, focus = false, className, ...props }: PlaceProps) {
-  const swatch = useMarker("pulse", `${lat},${lng}`, label, focus);
+function GlobePulse({ ref, lat, lng, label, focus = false, className, ...props }: PlaceProps) {
+  const swatch = useMarker("pulse", `${lat},${lng}`, label, focus, ref);
   return <span ref={swatch} data-slot="globe-pulse" className={cn("sr-only text-visitor", className)} {...props}>{label}</span>;
 }
 
