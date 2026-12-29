@@ -83,13 +83,13 @@ function PricingSwitchToggle({ labels = ["Monthly", "Yearly"], className, ...pro
     drag.current = null;
     if (held?.moved) settle(yearly ? 1 : 0);
   };
-  const label = "min-h-11 cursor-pointer rounded-lg px-1 text-[15px] font-medium transition-colors duration-300";
+  const label = "min-h-11 cursor-pointer rounded-lg px-1 text-[15px] font-medium transition-colors duration-300 max-[359px]:px-0";
   return (
-    <div data-slot="pricing-switch-toggle" className={cn("flex items-center justify-center gap-2 select-none", className)} {...props}>
+    <div data-slot="pricing-switch-toggle" className={cn("flex items-center justify-center gap-2 select-none max-[359px]:gap-1", className)} {...props}>
       <button type="button" tabIndex={-1} aria-hidden onClick={() => setPeriod("monthly")} className={cn(label, yearly && "text-muted-foreground")}>{labels[0]}</button>
       <button
         type="button" role="switch" aria-checked={yearly} aria-label={labels[1]}
-        className="relative h-10 max-w-52 min-w-28 flex-1 cursor-pointer touch-pan-y rounded-full bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="relative h-10 max-w-52 min-w-24 flex-1 cursor-pointer touch-pan-y rounded-full bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           dragged.current = false;
