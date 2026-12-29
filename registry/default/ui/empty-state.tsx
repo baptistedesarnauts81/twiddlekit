@@ -36,7 +36,7 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
   const room = React.useRef<Room>({ width: 0, floor: 0, button: null });
   const scout = React.useRef<Scout | null>(null);
   const look = React.useRef<Look>({ color: "", line: "" });
-  const mouse = React.useRef<{ x: number; y: number } | null>(null);
+  const mouse = React.useRef<{ x: number; y: number } | null>(null), stood = React.useRef("");
 
   const measure = (width: number, height: number) => {
     const floor = canvas.current!.parentElement!, button = buttonIn(floor);
@@ -52,6 +52,9 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
 
   useCanvas(canvas, ({ g, width, height, dt, repaint }) => {
     if (repaint || !scout.current) measure(width, height);
+    // Standing still, it only takes its place again when something around it has moved.
+    const place = calm ? JSON.stringify(room.current) : "";
+    if (place !== stood.current) { stood.current = place; if (calm) scout.current = null; }
     if (!scout.current) { scout.current = makeScout(room.current); if (calm) stand(scout.current, room.current); }
     const s = scout.current, at = mouse.current;
     const eye = at && { x: Math.tanh((at.x - s.x) / 110), y: Math.tanh((at.y - room.current.floor + 46) / 90) };
@@ -60,7 +63,8 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
   });
 
   // It leaves before the page changes, if the page waits for it.
-  const [here, remove] = usePresence();
+  const [here, remove] = usePresence(), leave = React.useRef(remove);
+  React.useEffect(() => { leave.current = remove; }); // a new one with every render around it, which must not start the exit again
   React.useEffect(() => {
     const page = canvas.current?.closest<HTMLElement>("[data-slot=empty-state]");
     if (here) {
@@ -68,12 +72,12 @@ function EmptyStateFloor({ className, children, ...props }: React.ComponentProps
       if (scout.current?.doing === "leave") { scout.current = null; if (page) page.style.opacity = ""; }
       return;
     }
-    if (!remove) return;
-    if (calm || !scout.current) { remove(); return; }
+    const done = () => leave.current?.();
+    if (calm || !scout.current) { done(); return; }
     tell(scout.current, "leave", where);
-    const run = animate(1, 0, { duration: 0.28, delay: 0.42, onUpdate: (on) => { if (page) page.style.opacity = `${on}`; }, onComplete: remove });
+    const run = animate(1, 0, { duration: 0.28, delay: 0.42, onUpdate: (on) => { if (page) page.style.opacity = `${on}`; }, onComplete: done });
     return () => run.stop();
-  }, [here, remove, calm, where]);
+  }, [here, calm, where]);
 
   const say = (what: "day" | "cheer" | "hide") => { if (scout.current && !calm) tell(scout.current, what, where); };
   const spot = (e: React.PointerEvent) => { const el = canvas.current!, box = el.getBoundingClientRect(); return { x: ((e.clientX - box.left) * el.offsetWidth) / box.width, y: ((e.clientY - box.top) * el.offsetHeight) / box.height }; };

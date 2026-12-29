@@ -275,6 +275,7 @@ function Arrow({ by, className, children, onClick, ...props }: ArrowProps & { by
       onPointerDown={(e) => {
         props.onPointerDown?.(e);
         ran.current = false;
+        if (e.button || e.ctrlKey) return; // a menu opens, and it can swallow the release
         const run = () => { ran.current = true; if (latest.current()) timer.current = window.setTimeout(run, 170); };
         timer.current = window.setTimeout(run, 420);
       }}
@@ -465,7 +466,7 @@ function useElastic(span: Span | null, range: boolean, sheet: (day: number) => S
 
 const GAP = 12; // px beside the days, where a month fades while it slides away
 const EDGE = 16; // px from the side where a pulled elastic turns the page
-type Grip = { kind: "slide" | "pull"; x: number; y: number; at: number; from: number; moved: boolean; last: { x: number; time: number }; speed: number };
+type Grip = { kind: "slide" | "pull"; /** Pulls a new range, not an end of the one there was. */ fresh?: boolean; x: number; y: number; at: number; from: number; moved: boolean; last: { x: number; time: number }; speed: number };
 
 /** The days. Swipe to slide the months, and drag from one day to another to pick a range. */
 type DatePickerMonthsProps = Omit<React.ComponentProps<"div">, "children"> & {
@@ -501,11 +502,9 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
     shown.current = view;
     if (view === null || before === view) return;
     if (before === null || calm) { slide.jump(view); return; }
-    if (Math.abs(view - slide.get()) > 2.5) {
-      const at = view - Math.sign(view - before);
-      setStand({ at, month: before });
-      slide.jump(at);
-    }
+    const far = Math.abs(view - slide.get()) > 2.5, at = view - Math.sign(view - before);
+    setStand(far ? { at, month: before } : null);
+    if (far) slide.jump(at);
     const ahead = view - slide.get(), limit = Math.abs(ahead) * 13; // any faster and it would go past
     const run = animate(slide, view, { ...hold(13), velocity: clamp(slide.getVelocity(), -limit, limit), onComplete: () => setStand(null) });
     return () => run.stop();
@@ -522,6 +521,7 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
   };
   const drag = (to: number) => {
     if (view === null) return;
+    if (stand) setStand(null);
     const goal = Math.round(to) === view || allowed(to > view ? view + 1 : view - 1) ? to : view;
     const over = to - view;
     slide.set((over > 0 ? allowed(view + 1) : allowed(view - 1)) || !over ? goal : view + 0.12 * Math.tanh(over * 4));
@@ -604,6 +604,7 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
         // The end that was taken is the one that moves.
         if (span && Math.abs(elastic.held.day.get() - g.from) > Math.abs(elastic.pulled.day.get() - g.from)) swap();
         const taken = !!span && (span.from === g.from || span.to === g.from);
+        g.fresh = !taken;
         if (!taken) { if (span) letGo(); put(elastic.held, g.from); put(elastic.pulled, g.from); elastic.rest.jump(0); elastic.size.jump(calm ? 1 : 0.3); }
         animate(elastic.size, 1, hold(24));
         handRef.current = true;
@@ -630,7 +631,8 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
     setHeld(false);
     if (!span) return;
     send(elastic.pulled, span.to, 20);
-    if (e.type === "pointercancel") choose(null); else commit(span);
+    if (e.type === "pointercancel") choose(null);
+    else if (!g.fresh || span.from !== span.to) commit(span); // still on the day it began: that was a click, and the other end comes next
   };
   React.useEffect(() => () => clearTimeout(turning.current), []);
   const pick = (day: number) => {
@@ -652,7 +654,7 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
     if (!day) return; // its month is still on its way
     jump.current = false;
     day.focus({ preventScroll: true });
-  }, [stop, view, near]);
+  }, [stop, view, near, stand]);
   const keys = (e: React.KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e);
     if (e.defaultPrevented || view === null) return;
@@ -664,6 +666,7 @@ function DatePickerMonths({ className, classNames, onKeyDown, ...props }: DatePi
     let day = stop + (by ?? 0);
     if (months) { const to = firstOf(view + months); day = Math.min(to + stop - start, firstOf(view + months + 1) - 1); }
     day = clamp(day, ...bounds);
+    if (day === stop) return;
     jump.current = true;
     setFocus(day);
     if (monthOf(day) !== view) setView(monthOf(day));

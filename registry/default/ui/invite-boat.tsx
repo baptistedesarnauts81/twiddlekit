@@ -79,7 +79,8 @@ type InviteBoatProps = React.ComponentProps<"div"> & {
  */
 function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "en-US", className, ...props }: InviteBoatProps) {
   const [text, setText] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
+  /** With `left`, it only counts for as long as that many seats are left. */
+  const [mistake, setError] = React.useState<{ text: string; left?: number } | null>(null);
   const [sending, setSending] = React.useState(false);
   const [open, setTip] = React.useState<Tip | null>(null);
   const boatRef = React.useRef<Boat>(null as unknown as Boat);
@@ -90,8 +91,8 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "e
 
   const submit = async () => {
     if (sending) return;
-    const refuse = (why: string) => { setError(why); inputRef.current?.focus({ preventScroll: true }); };
-    if (!left) return refuse(own.full);
+    const refuse = (text: string, left?: number) => { setError({ text, left }); inputRef.current?.focus({ preventScroll: true }); };
+    if (!left) return; // the note already says so
     const { emails, wrong } = readEmails(text);
     if (wrong) return refuse(write(own.invalid, { text: wrong }));
     if (!emails.length) return refuse(own.empty);
@@ -101,18 +102,21 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "e
       greet(boatRef.current, known.email);
       return refuse(write(own.aboard, { name: known.name ?? known.email }));
     }
-    if (fresh.length > left) return refuse(write(own.room, { left: say(left), count: left }));
+    if (fresh.length > left) return refuse(write(own.room, { left: say(left), count: left }), left);
     setError(null); setSending(true);
     try {
       await onInvite(fresh);
       setText("");
     } catch (reason) {
-      setError(reason instanceof Error && reason.message ? reason.message : own.failed);
+      setError({ text: reason instanceof Error && reason.message ? reason.message : own.failed });
     }
     setSending(false);
   };
 
+  const error = mistake && (mistake.left ?? left) === left ? mistake.text : null;
+
   const person = typeof open?.about === "string" ? people.find((one) => one.email === open.about) : undefined;
+  if (typeof open?.about === "string" && !person) setTip(null); // they left, and the tooltip must not come back with them
   const tip = !open || (typeof open.about === "string" && !person) ? null : { person, people: person ? 1 : Number(open.about), pinned: open.pinned };
   const context: InviteBoatContextValue = {
     people, seats, left, labels: own, say, text, error, sending, submit, onRemove, noteId, inputRef, boatRef, bubbleRef, tip, setTip,
@@ -129,11 +133,21 @@ function InviteBoatRoot({ people, seats, onInvite, onRemove, labels, locale = "e
   );
 }
 
+/** A list from a spreadsheet on one line: columns next to each other, commas between the rows. Rows without an email, such as a heading, stay out. */
+function readRows(text: string) {
+  // In a row with an email in a column of its own, a comma in another column belongs to a name: `Diaz, Ana`.
+  const line = (row: string) => { const cells = row.split("\t"); return cells.length > 1 && row.includes("@") ? cells.map((cell) => (cell.includes("@") ? cell : cell.replace(/[,;]/g, " "))) : cells; };
+  const rows = text.split(/[\n\r]+/).map((row) => line(row).map((cell) => cell.trim()).join(" ").trim()).filter(Boolean);
+  const mistyped = (row: string) => /^\S+\.\S+$/.test(row); // looks like an email that lost its @
+  return (rows.some((row) => row.includes("@")) ? rows.filter((row) => row.includes("@") || mistyped(row)) : rows).join(", ");
+}
+
 /** Finds the emails in whatever was typed or pasted, such as `Ana <ana@site.com>, leo@site.com`. */
 function readEmails(text: string) {
   const emails = new Map<string, string>(), email = /[^\s<>,;:"()]+@[^\s<>,;:"()@]+\.[^\s<>,;:"()@.]+/g;
   let wrong: string | undefined;
-  for (const part of text.replace(/"[^"]*"/g, " ").split(/[,;\n]+/)) {
+  // A name can have a comma too: `Diaz, Ana <ana@site.com>`.
+  for (const part of text.replace(/"[^"]*"/g, " ").replace(/(^|[,;>\n])[^,;<>@\n]+,(?=[^,;<>@\n]+<)/g, "$1 ").split(/[,;\n]+/)) {
     const found = part.match(email) ?? [], rest = part.replace(email, "").trim();
     for (const one of found) emails.set(one.toLowerCase(), one);
     // Words next to an email are a name. Without one, or with a stray @, they are a mistake.
@@ -193,7 +207,7 @@ function InviteBoatInput({ className, onChange, onPaste, ref, ...props }: Omit<R
         const pasted = e.clipboardData.getData("text").trim(), el = e.currentTarget;
         if (!/[\n\t]/.test(pasted) || el.readOnly) return;
         e.preventDefault();
-        el.setRangeText(pasted.replace(/\s*[\n\t]\s*/g, ", "), el.selectionStart ?? 0, el.selectionEnd ?? 0, "end");
+        el.setRangeText(readRows(pasted), el.selectionStart ?? 0, el.selectionEnd ?? 0, "end");
         setText(el.value);
       }}
       className={cn("h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none placeholder:text-muted-foreground", className)}
@@ -270,14 +284,20 @@ function InviteBoatWater({ className, children, ...props }: React.ComponentProps
   });
 
   // It sails off before the page changes, if the page waits for it.
-  const [here, remove] = usePresence();
+  const [here, remove] = usePresence(), leave = React.useRef(remove);
+  React.useEffect(() => { leave.current = remove; }); // a new one with every render around it, which must not start the exit again
   React.useEffect(() => {
-    if (here || !remove) return;
-    if (calm) { remove(); return; }
-    finish.current = remove; boatRef.current.gone = 0;
-    const run = animate(1, 0, { duration: 0.24, delay: 0.72, onUpdate: (on) => { const page = canvas.current?.closest<HTMLElement>("[data-slot=invite-boat]"); if (page) page.style.opacity = `${on}`; }, onComplete: remove });
+    const boat = boatRef.current, page = canvas.current?.closest<HTMLElement>("[data-slot=invite-boat]"), done = () => leave.current?.();
+    if (here) {
+      // It was on its way out, and is needed again after all.
+      if (boat.gone !== null) { boat.gone = null; finish.current = null; if (page) page.style.opacity = ""; }
+      return;
+    }
+    if (calm) { done(); return; }
+    finish.current = done; boat.gone = 0;
+    const run = animate(1, 0, { duration: 0.24, delay: 0.72, onUpdate: (on) => { if (page) page.style.opacity = `${on}`; }, onComplete: done });
     return () => run.stop();
-  }, [here, remove, calm, boatRef]);
+  }, [here, calm, boatRef]);
 
   const pick = React.useCallback((p: Passenger | null, pinned = false, about?: string) => {
     boatRef.current.picked = p;

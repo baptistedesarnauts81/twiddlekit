@@ -116,8 +116,10 @@ function through(places: Point[], count: number) {
 }
 const ring = (x: number, y: number, r: number, from: number, to: number, n = 9) => Array.from({ length: n }, (_, i) => { const a = mix(from, to, i / (n - 1)); return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }; });
 
-export const rise = (room: Room) => (room.button ? Math.max(0, room.floor - room.button.top - R + 17) : 0); // so its eyes come out above the button
-export const middle = (s: Scout, room: Room) => room.floor - R - s.up.at * rise(room) + s.gone.at * (R * 2 + 26);
+/** The button, or the last one there was: it still has to come down from it, and let go of it. */
+const ledge = (s: Scout, room: Room) => room.button ?? s.last;
+const rise = (s: Scout, room: Room) => { const button = ledge(s, room); return button ? Math.max(0, room.floor - button.top - R + 17) : 0; }; // so its eyes come out above the button
+export const middle = (s: Scout, room: Room) => room.floor - R - s.up.at * rise(s, room) + s.gone.at * (R * 2 + 26);
 /** Two pokes, from 0 to 1 and back. */
 const nudge = (s: Scout) => (s.poke ? Math.sin((1 - s.poke) * Math.PI * 2) ** 2 : 0);
 
@@ -136,7 +138,7 @@ function wish(s: Scout, room: Room): [Kind, 1 | -1] {
 }
 /** The line that it draws, from the ball to the tip. */
 function shape(s: Scout, own: Yarn, room: Room, y: number): Point[] {
-  const { button } = room, x = s.x, { side } = own, top = y - R;
+  const button = ledge(s, room), x = s.x, { side } = own, top = y - R;
   switch (own.kind) {
     case "glass": {
       // A monocle, with its cord.

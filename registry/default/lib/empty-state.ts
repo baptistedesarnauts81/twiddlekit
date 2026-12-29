@@ -24,6 +24,8 @@ export type Scout = {
   blink: number; time: number; drawn: Soft;
   script: Iterator<Wait, void>; wait: Wait; waited: number; doing: "day" | "cheer" | "hide" | "leave";
   yarn: Yarn;
+  /** The button it saw last. */
+  last: Room["button"];
 };
 
 const SIDE = R + 26; // the room it needs on each side, thread included
@@ -35,7 +37,7 @@ export function makeScout(room: Room): Scout {
     x, pace: 0, goal: x, up: soft(0), low: soft(0), sit: soft(0), gone: soft(room.button ? 0 : 1),
     lookX: soft(0), lookY: soft(0), tilt: soft(0), lid: soft(0), smile: soft(0.4),
     pose: "rest", poke: 0, side: 1, peel: soft(0),
-    blink: 2, time: 0, drawn: soft(0), script: [][Symbol.iterator](), wait: 0, waited: 0, doing: "day", yarn: makeYarn(x, room.floor),
+    blink: 2, time: 0, drawn: soft(0), script: [][Symbol.iterator](), wait: 0, waited: 0, doing: "day", yarn: makeYarn(x, room.floor), last: room.button,
   };
   scout.script = day(scout, () => room);
   return scout;
@@ -229,6 +231,9 @@ export const touches = (s: Scout, room: Room, x: number, y: number) => Math.hypo
 
 export function step(s: Scout, room: Room, dt: number, eye: Point | null, where: Where) {
   s.time += dt;
+  if (room.button) s.last = room.button;
+  // The button was taken away under it: it comes down, and finds something else to do.
+  else if (s.up.to && s.doing !== "leave") { relax(s); s.doing = "day"; s.script = day(s, where); s.wait = s.waited = 0; }
   // The script goes on once what it waits for has happened.
   s.waited += dt;
   while (typeof s.wait === "number" ? s.waited >= s.wait : s.wait()) {
