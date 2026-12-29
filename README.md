@@ -19,6 +19,10 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `flip-dots` | Numbers and words on discs that turn over, like an old departures board. |
 | `string-slider` | A slider on a taut string that you can pluck. |
 | `theme-switch` | A sun that goes into eclipse when you turn on dark mode, while a shadow crosses the page. |
+| `tear-ticket` | A ticket with a stub you tear off, and a code on the back. |
+| `pricing-switch` | A dot for each month. Go yearly and they fill up, with the free months in green. |
+| `waitlist-field` | An email field that folds into a ticket with your place in line. |
+| `testimonial-pile` | A loose pile of quotes to flick through, or spread out in a row. |
 
 ## Put the parts together
 
@@ -45,6 +49,10 @@ import { Globe } from "@/components/ui/globe";
 | `StreakCalendar` | `Header`, `Title`, `Total`, `Count`, `Detail`, `Grid` |
 | `FlipDots` | `Header`, `Title`, `Board`, `Number`, `Text`, `Progress` |
 | `StringSlider` | `Label`, `Value`, `String` |
+| `TearTicket` | `Body`, `Stub`, `Code` |
+| `PricingSwitch` | `Toggle`, `Price`, `Note`, `When` |
+| `WaitlistField` | `Paper`, `Input`, `Button`, `Ticket`, `Place`, `Note`, `Reset` |
+| `TestimonialPile` | `Cards`, `Card`, `Quote`, `Author`, `Controls`, `Previous`, `Next`, `Spread` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 
@@ -65,6 +73,8 @@ Everything follows your shadcn theme, in light and dark mode. Two colours are ad
   --visitor: var(--chart-1);
 }
 ```
+
+The tickets have their own colours, `--ticket` and `--ticket-ink`. Set them on the component, for example with `className="[--ticket:var(--primary)] [--ticket-ink:var(--primary-foreground)]"`.
 
 ## Good to know
 

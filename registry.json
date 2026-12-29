@@ -280,6 +280,106 @@
         "controls"
       ],
       "docs": "In a Next.js server component, use the plain names, such as StringSliderString instead of StringSlider.String."
+    },
+    {
+      "name": "pricing-switch",
+      "type": "registry:ui",
+      "title": "Pricing switch",
+      "description": "A monthly and yearly switch with a dot for each month. The year fills up, the free months come in green, and the prices roll.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/pricing-switch.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "landing-page"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as PricingSwitchPrice instead of PricingSwitch.Price."
+    },
+    {
+      "name": "waitlist-field",
+      "type": "registry:ui",
+      "title": "Waitlist field",
+      "description": "An email field that folds into a ticket with your place in line.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/waitlist-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "landing-page"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as WaitlistFieldPaper instead of WaitlistField.Paper."
+    },
+    {
+      "name": "testimonial-pile",
+      "type": "registry:ui",
+      "title": "Testimonial pile",
+      "description": "A loose pile of quotes. Flick the top one under the pile, or spread them all out in a row.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/testimonial-pile.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "landing-page"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as TestimonialPileCard instead of TestimonialPile.Card."
+    },
+    {
+      "name": "tear-ticket",
+      "type": "registry:ui",
+      "title": "Tear-off ticket",
+      "description": "A ticket with a stub you tear off along the perforation, with a code on the back.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/tear-ticket.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "landing-page"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as TearTicketStub instead of TearTicket.Stub."
     }
   ]
 }
