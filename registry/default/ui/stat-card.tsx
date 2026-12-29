@@ -162,7 +162,7 @@ function Rolling({ text, classNames }: { text: string; classNames?: RollingClass
   return (
     <>
       <span className="sr-only">{text}</span>
-      <span aria-hidden className="flex whitespace-pre leading-[1.2]">
+      <span aria-hidden dir="ltr" className="flex w-fit whitespace-pre leading-[1.2]">
         {chars.slice(0, first).join("")}
         <AnimatePresence initial={false}>
           {chars.slice(first, last + 1).map((char, i) => {
