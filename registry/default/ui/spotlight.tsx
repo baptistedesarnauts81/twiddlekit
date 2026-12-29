@@ -197,13 +197,13 @@ function Room({ onLit, children }: { onLit: () => void; children: React.ReactNod
     const card = tip.current;
     card?.querySelector<HTMLElement>("[data-slot=spotlight-next]")?.focus({ preventScroll: true });
     // The keys on the card go down with the real ones.
-    const release = () => { if (card) delete card.dataset.down; };
+    const release = () => card?.removeAttribute("data-down");
     release();
     const press = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return; // those belong to the browser, such as Alt and left to go back a page
       const name = ({ Escape: "skip", ArrowRight: "next", ArrowLeft: "back" } as const)[e.key];
       if (name) {
-        if (card) card.dataset.down = name;
+        card?.setAttribute("data-down", name);
         // A key that is held down goes one step, not to the end of the tour.
         if (!e.repeat) keys.current[name === "skip" ? "close" : name]();
       }
@@ -236,11 +236,11 @@ function SpotlightLight({ className, ...props }: Omit<React.ComponentProps<"canv
   );
 }
 
-/** The card that travels with the light. */
+/** The card that travels with the light. It is as wide as its buttons need, and never changes size on the way. */
 function SpotlightTip({ className, children, ...props }: React.ComponentProps<"div">) {
   const { tip, open, titleId } = useSpotlight();
   return (
-    <div ref={tip} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open} className="group/tip fixed left-0 top-0 z-50 w-[min(300px,calc(100vw-24px))] sm:pointer-fine:has-data-[slot=spotlight-back]:w-96">
+    <div ref={tip} role="dialog" aria-modal="true" aria-labelledby={titleId} inert={!open} className="group/tip fixed left-0 top-0 z-50 w-max min-w-[min(300px,calc(100vw-24px))] max-w-[min(440px,calc(100vw-24px))]">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: open ? 0.5 : 0.25, delay: open ? 0.45 : 0 }}>
         <div data-slot="spotlight-tip" className={cn("rounded-2xl border bg-card p-4 text-card-foreground shadow-lg", className)} {...props}>{children}</div>
       </motion.div>
@@ -253,7 +253,7 @@ function SpotlightText({ className, ...props }: Omit<React.ComponentProps<"div">
   const { steps, at, titleId } = useSpotlight();
   const calm = useReducedMotion();
   return (
-    <div data-slot="spotlight-text" aria-live="polite" className={cn("grid overflow-hidden", className)} {...props}>
+    <div data-slot="spotlight-text" aria-live="polite" className={cn("grid w-0 min-w-full overflow-hidden", className)} {...props}>
       {steps.map((step, i) => (
         <motion.div
           key={i} aria-hidden={i !== at} className="col-start-1 row-start-1" initial={false}
@@ -270,13 +270,23 @@ function SpotlightText({ className, ...props }: Omit<React.ComponentProps<"div">
 
 /** A row for the count and the buttons. */
 function SpotlightFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="spotlight-footer" className={cn("mt-4 flex items-center gap-1", className)} {...props} />;
+  return <div data-slot="spotlight-footer" className={cn("mt-4 flex flex-wrap items-center justify-end gap-1", className)} {...props} />;
 }
 
 /** Where you are, such as "2 of 4". */
 function SpotlightCount({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
   const { steps, at } = useSpotlight();
-  return <span data-slot="spotlight-count" className={cn("mr-auto text-sm tabular-nums text-muted-foreground", className)} {...props}>{at + 1} of {steps.length}</span>;
+  return <span data-slot="spotlight-count" className={cn("mr-auto whitespace-nowrap text-sm tabular-nums text-muted-foreground", className)} {...props}><Widest of={`${steps.length} of ${steps.length}`}>{at + 1} of {steps.length}</Widest></span>;
+}
+
+/** Keeps the room that its widest text needs, so nothing next to it moves when the text changes. */
+function Widest({ of, children }: { of: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <span className="grid">
+      <span className="col-start-1 row-start-1">{children}</span>
+      <span aria-hidden className="invisible col-start-1 row-start-1">{of}</span>
+    </span>
+  );
 }
 
 /** The key that does the same as the button it is on. Only shown where there is likely to be a keyboard. */
@@ -302,7 +312,7 @@ type SpotlightButtonProps = React.ComponentProps<"button"> & {
   showKey?: boolean;
 };
 
-const quiet = "group/button inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
+const quiet = "group/button inline-flex h-11 cursor-pointer whitespace-nowrap items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /** Leaves the tour. The Escape key does too. Not there at the last step, where "done" does the same. */
 function SpotlightSkip({ className, children = "Skip", showKey = true, ...props }: SpotlightButtonProps) {
@@ -333,10 +343,10 @@ function SpotlightNext({ className, children = "Next", last = "Done", showKey = 
   return (
     <button
       type="button" data-slot="spotlight-next" aria-keyshortcuts="ArrowRight" onClick={next}
-      className={cn("group/button inline-flex h-11 min-w-20 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 sm:pointer-fine:min-w-28 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
+      className={cn("group/button inline-flex h-11 min-w-20 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     >
-      {at === steps.length - 1 ? last : children}
+      <Widest of={at === steps.length - 1 ? children : last}>{at === steps.length - 1 ? last : children}</Widest>
       {showKey && <Key down="group-data-[down=next]/tip:translate-y-0.5 group-data-[down=next]/tip:shadow-none"><Arrow /></Key>}
     </button>
   );
