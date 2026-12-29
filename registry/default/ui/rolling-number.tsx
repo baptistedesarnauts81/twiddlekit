@@ -26,6 +26,8 @@ function RollingNumber({ value, locale = "en-US", format, className, ...props }:
     <span data-slot="rolling-number" className={cn("inline-flex whitespace-pre tabular-nums", className)} {...props}>
       <span className="sr-only">{parts.map((p) => p.value).join("")}</span>
       <span aria-hidden className="inline-flex leading-[1.2]">
+        {/* A wheel has no baseline. This empty text gives the number the one of the words around it. */}
+        <span>{"\u200b"}</span>
         <AnimatePresence initial={false}>
           {chars.map(({ char, digit }) => {
             if (digit) {
