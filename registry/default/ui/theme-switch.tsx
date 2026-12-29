@@ -18,6 +18,35 @@ const SUN = "#f5a800", MOON = "#dde2f1";
 const EASE = [0.45, 0, 0.2, 1] as [number, number, number, number];
 const RAYS = Array.from({ length: 8 }, (_, i) => i * 45);
 
+/** The sun and the moon standing still. The `dark` class of the page picks one, so the right one is there before any script runs. */
+function Still({ id }: { id: string }) {
+  return (
+    <>
+      <g className="dark:hidden" fill={SUN} stroke={SUN} strokeWidth={2.6} strokeLinecap="round">
+        <circle cx={22} cy={22} r={8.5} stroke="none" />
+        {RAYS.map((angle) => <path key={angle} d="M22 9.2v-3.6" transform={`rotate(${angle} 22 22)`} />)}
+      </g>
+      <g className="hidden dark:inline">
+        <mask id={id}><rect width="44" height="44" fill="#fff" /><circle cx={28.5} cy={17} r={11} fill="#000" /></mask>
+        <circle cx={22} cy={22} r={13} fill={MOON} mask={`url(#${id})`} />
+      </g>
+    </>
+  );
+}
+
+const never = () => () => {};
+/** False on the server and for the first moments in the browser after it, when `checked` can still be a guess. */
+function useAwake() {
+  const inBrowser = React.useSyncExternalStore(never, () => true, () => false);
+  const [awake, setAwake] = React.useState(inBrowser);
+  React.useEffect(() => {
+    if (awake) return;
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => setAwake(true)); });
+    return () => cancelAnimationFrame(frame);
+  }, [awake]);
+  return awake;
+}
+
 /**
  * A sun that goes into eclipse until only a crescent moon is left.
  * The shadow leans in a little when the pointer comes close. Set its size with `className`, such as `size-16`.
@@ -25,6 +54,7 @@ const RAYS = Array.from({ length: 8 }, (_, i) => i * 45);
 function ThemeSwitch({ checked, onCheckedChange, reveal = true, className, onClick, onPointerEnter, onPointerLeave, ...props }: ThemeSwitchProps) {
   const id = React.useId();
   const calm = useReducedMotion();
+  const awake = useAwake();
 
   // The drawing follows two numbers. Night: 0 is noon, 1 is midnight. Lean: 1 while the pointer is over it.
   const night = useMotionValue(checked ? 1 : 0);
@@ -37,10 +67,11 @@ function ThemeSwitch({ checked, onCheckedChange, reveal = true, className, onCli
   const turn = useTransform(night, [0, 1], [0, 90]);
 
   React.useEffect(() => {
-    if (calm) { night.jump(checked ? 1 : 0); return; }
+    // The server can't know the theme, so the first answer from the browser is not a change to show.
+    if (calm || !awake) { night.jump(checked ? 1 : 0); return; }
     const run = animate(night, checked ? 1 : 0, { duration: 0.95, ease: EASE });
     return () => run.stop();
-  }, [checked, night, calm]);
+  }, [checked, night, calm, awake]);
 
   return (
     <button
@@ -58,17 +89,21 @@ function ThemeSwitch({ checked, onCheckedChange, reveal = true, className, onCli
       {...props}
     >
       <svg viewBox="0 0 44 44" className="size-full" aria-hidden>
-        <mask id={id}>
-          <rect width="44" height="44" fill="#fff" />
-          <motion.circle cx={shadowX} cy={shadowY} r={11} fill="#000" />
-        </mask>
-        <g mask={`url(#${id})`}><motion.circle cx={22} cy={22} r={size} style={{ fill: color }} /></g>
-        <g transform="translate(22 22)">
-          <motion.g style={{ rotate: turn, scale: rays, opacity: rays }} stroke={SUN} strokeWidth={2.6} strokeLinecap="round">
-            <circle r={18} fill="none" stroke="none" /> {/* keeps the middle of the turn in the middle of the sun */}
-            {RAYS.map((angle) => <path key={angle} d="M0 -12.8v-3.6" transform={`rotate(${angle})`} />)}
-          </motion.g>
-        </g>
+        {!awake ? <Still id={id} /> : (
+          <>
+            <mask id={id}>
+              <rect width="44" height="44" fill="#fff" />
+              <motion.circle cx={shadowX} cy={shadowY} r={11} fill="#000" />
+            </mask>
+            <g mask={`url(#${id})`}><motion.circle cx={22} cy={22} r={size} style={{ fill: color }} /></g>
+            <g transform="translate(22 22)">
+              <motion.g style={{ rotate: turn, scale: rays, opacity: rays }} stroke={SUN} strokeWidth={2.6} strokeLinecap="round">
+                <circle r={18} fill="none" stroke="none" /> {/* keeps the middle of the turn in the middle of the sun */}
+                {RAYS.map((angle) => <path key={angle} d="M0 -12.8v-3.6" transform={`rotate(${angle})`} />)}
+              </motion.g>
+            </g>
+          </>
+        )}
       </svg>
     </button>
   );
