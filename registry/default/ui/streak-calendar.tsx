@@ -1,0 +1,300 @@
+"use client";
+
+import * as React from "react";
+import { useReducedMotion } from "motion/react";
+
+import { cn } from "@/lib/utils";
+import { useCanvas, type Frame } from "@/registry/default/hooks/use-canvas";
+
+type StreakDay = {
+  /** Such as "2026-12-29". Days you leave out count as empty. */
+  date: string;
+  value: number;
+};
+type Cell = { label: string; value: number; level: number; row: number; week: number; month: string | null; /** First and last day of the streak it belongs to. */ run: [number, number] | null };
+
+type StreakCalendarContextValue = {
+  cells: Cell[];
+  /** Days in a row up to today. An empty today doesn't break it until tomorrow. */
+  current: number;
+  best: number;
+  spot: number | null;
+  setSpot: (spot: number | null) => void;
+  count: (n: number) => string;
+};
+const StreakCalendarContext = React.createContext<StreakCalendarContextValue | null>(null);
+
+function useStreakCalendar() {
+  const context = React.useContext(StreakCalendarContext);
+  if (!context) throw new Error("StreakCalendar parts must be placed inside <StreakCalendar>.");
+  return context;
+}
+
+const DAYS = 365, DAY = 86400000;
+
+function readYear(days: StreakDay[], end: string, weekStart: number, locale: string): Cell[] {
+  const values = new Map(days.map((d) => [d.date, d.value]));
+  const last = Date.parse(`${end}T00:00:00Z`); // dates only, so time zones can't move a day
+  const name = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+  const dates = Array.from({ length: DAYS }, (_, i) => new Date(last - (DAYS - 1 - i) * DAY));
+  const found = dates.map((d) => Math.max(0, values.get(d.toISOString().slice(0, 10)) ?? 0));
+  // Four levels with as many busy days in each, so one huge day doesn't make the others look empty.
+  const busy = found.filter(Boolean).sort((a, b) => a - b);
+  const steps = [0.25, 0.5, 0.75].map((q) => busy[Math.floor(q * busy.length)]), most = busy[busy.length - 1];
+  // The busiest days are always the darkest, also when every day counts for one.
+  const levelOf = (n: number) => (!n ? 0 : n === most ? 4 : 1 + steps.filter((s) => n > s).length);
+  const shift = (dates[0].getUTCDay() - weekStart + 7) % 7;
+  const cells = dates.map((d, i): Cell => ({
+    label: name.format(d), value: found[i], level: levelOf(found[i]),
+    row: (i + shift) % 7, week: Math.floor((i + shift) / 7), month: d.getUTCDate() === 1 ? month.format(d) : null, run: null,
+  }));
+  for (let i = 0; i < DAYS; i++) {
+    if (!found[i]) continue;
+    let e = i;
+    while (e + 1 < DAYS && found[e + 1]) e++;
+    for (let k = i; k <= e; k++) cells[k].run = [i, e];
+    i = e;
+  }
+  return cells;
+}
+const daysOf = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+const lengthOf = (run: Cell["run"]) => (run ? run[1] - run[0] + 1 : 0);
+
+type StreakCalendarProps = React.ComponentProps<"div"> & {
+  days: StreakDay[];
+  /** The last day shown, such as "2026-12-29". Today in UTC when left out, so pass the date where your visitor is. */
+  today?: string;
+  /** What is being counted, for one and for many. */
+  unit?: [one: string, many: string];
+  /** 0 for Sunday, 1 for Monday. */
+  weekStart?: 0 | 1;
+  locale?: string;
+};
+
+/**
+ * A year of days that ripples out from the one you point at.
+ * Its colour is one CSS variable: `className="[--streak:var(--sale)]"`.
+ */
+function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entries"], weekStart = 1, locale = "en-US", className, children, ...props }: StreakCalendarProps) {
+  const [spot, setSpot] = React.useState<number | null>(null);
+  const [now] = React.useState(() => new Date().toISOString().slice(0, 10));
+  const end = today ?? now;
+  const cells = React.useMemo(() => readYear(days, end, weekStart, locale), [days, end, weekStart, locale]);
+  const context = React.useMemo(() => ({
+    cells, spot, setSpot,
+    current: lengthOf((cells[DAYS - 1].run ?? cells[DAYS - 2].run)),
+    best: Math.max(...cells.map((c) => lengthOf(c.run))),
+    count: (n: number) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`,
+  }), [cells, spot, one, many, locale]);
+  return (
+    <StreakCalendarContext.Provider value={context}>
+      <div
+        data-slot="streak-calendar"
+        className={cn("w-full max-w-[640px] select-none rounded-3xl border bg-card p-6 pt-5 text-card-foreground [--streak:var(--visitor)]", className)}
+        {...props}
+      >
+        {children}
+      </div>
+    </StreakCalendarContext.Provider>
+  );
+}
+
+/** A row for the title and the total. */
+function StreakCalendarHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="streak-calendar-header" className={cn("flex justify-between gap-4 text-[15px] leading-7 text-muted-foreground", className)} {...props} />;
+}
+
+/** The title. It names the day instead while someone points at one. */
+function StreakCalendarTitle({ className, children, ...props }: React.ComponentProps<"span">) {
+  const { cells, spot } = useStreakCalendar();
+  return <span data-slot="streak-calendar-title" className={className} {...props}>{spot === null ? children : cells[spot].label}</span>;
+}
+
+/** Everything in the year, added up. */
+function StreakCalendarTotal({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
+  const { cells, count } = useStreakCalendar();
+  return <span data-slot="streak-calendar-total" className={cn("tabular-nums", className)} {...props}>{count(cells.reduce((a, c) => a + c.value, 0))}</span>;
+}
+
+/** The current streak, or what happened on the day someone points at. */
+function StreakCalendarCount({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
+  const { cells, spot, current, count } = useStreakCalendar();
+  return (
+    <p data-slot="streak-calendar-count" className={cn("text-[32px] font-semibold leading-tight tracking-tight tabular-nums", className)} {...props}>
+      {spot === null ? `${daysOf(current)} in a row` : count(cells[spot].value)}
+    </p>
+  );
+}
+
+/** The best streak, or where a day sits in its own. */
+function StreakCalendarDetail({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
+  const { cells, spot, best } = useStreakCalendar();
+  const run = spot === null ? null : cells[spot].run;
+  return (
+    <p data-slot="streak-calendar-detail" className={cn("mt-1 text-[15px] text-muted-foreground tabular-nums", className)} {...props}>
+      {spot === null ? `Best this year: ${daysOf(best)}` : run ? (run[0] === run[1] ? "A day on its own" : `Day ${spot - run[0] + 1} of ${lengthOf(run)} in a row`) : "Day off"}
+    </p>
+  );
+}
+
+/* ---------- grid ---------- */
+
+const LABELS = 22, GAP = 12; // room for the months above a band of weeks, and between two bands
+type Ripple = { week: number; row: number; age: number; power: number; reach: number };
+type Memory = { size: number[]; ink: number[]; joined: number[]; ripples: Ripple[]; lens: { week: number; row: number; on: number }; cells: Cell[] | null; age: number; look: { accent: string; quiet: string; font: string } };
+
+/** One band of 53 weeks, or two bands of 27 on a narrow card. */
+function layout(width: number, height: number) {
+  const columns = height / width > 0.3 ? 27 : 53, pitch = width / columns, first = columns === 27 ? 26 : 53;
+  return {
+    pitch, columns,
+    place: (c: Cell) => {
+      const band = c.week < first ? 0 : 1;
+      return { x: (c.week - band * first + 0.5) * pitch, top: band * (pitch * 7 + LABELS + GAP), y: band * (pitch * 7 + LABELS + GAP) + LABELS + (c.row + 0.5) * pitch };
+    },
+  };
+}
+
+/** The days. Point at one, or slide a finger along them. Arrow keys work too. */
+function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+  const { cells, spot, setSpot, count } = useStreakCalendar();
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const memory = React.useRef<Memory>({
+    size: [], ink: [], joined: [], ripples: [], lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
+  });
+  const calm = useReducedMotion();
+  const later = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(later.current), []);
+
+  const { width, height } = useCanvas(canvas, (frame) => {
+    const m = memory.current;
+    if (frame.repaint) {
+      const css = getComputedStyle(canvas.current!);
+      m.look = { accent: css.color, quiet: css.caretColor, font: css.fontFamily }; // the caret colour is only a way to read a second one
+    }
+    drawYear(m, frame, cells, spot, !!calm);
+  });
+
+  const ripple = (at: number, power: number, reach: number) => {
+    const { ripples } = memory.current, { week, row } = cells[at];
+    if (calm || (ripples.length && ripples[ripples.length - 1].age < 0.09)) return;
+    ripples.push({ week, row, age: 0, power, reach });
+  };
+  const point = (e: React.PointerEvent) => {
+    const box = e.currentTarget.getBoundingClientRect(), { place, pitch } = layout(width, height);
+    if (!width) return;
+    const x = e.clientX - box.left, y = e.clientY - box.top;
+    let near = -1, best = (pitch * 1.6) ** 2;
+    cells.forEach((c, i) => { const p = place(c), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < best) { best = d; near = i; } });
+    if (near < 0) { setSpot(null); return; }
+    if (near !== spot) { setSpot(near); ripple(near, 1, 10); }
+  };
+  const leave = () => setSpot(null);
+
+  return (
+    <div data-slot="streak-calendar-grid" className={cn("@container mt-4", className)} {...props}>
+      <canvas
+        ref={canvas} role="slider" tabIndex={0} aria-label="Day" aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
+        aria-valuetext={`${cells[spot ?? DAYS - 1].label}, ${count(cells[spot ?? DAYS - 1].value)}`}
+        className="block h-[calc(200cqw/27*7+56px)] w-full cursor-crosshair touch-pan-y rounded-lg text-(--streak) caret-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card @md:h-[calc(100cqw/53*7+22px)]"
+        onPointerDown={(e) => { window.clearTimeout(later.current); e.currentTarget.setPointerCapture(e.pointerId); point(e); }}
+        onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) point(e); }}
+        // After a tap the day stays a moment, or a finger would cover it all the time it shows.
+        onPointerUp={(e) => { if (e.pointerType !== "mouse") later.current = window.setTimeout(leave, 1600); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }} onPointerCancel={leave} onBlur={leave}
+        onKeyDown={(e) => {
+          const by = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+          if (e.key === "Escape") leave();
+          if (!by) return;
+          e.preventDefault();
+          const next = Math.max(0, Math.min(DAYS - 1, spot === null ? DAYS - 1 : spot + by));
+          setSpot(next);
+          ripple(next, 1, 10);
+        }}
+      />
+    </div>
+  );
+}
+
+const SIZES = [0.34, 0.54, 0.65, 0.76, 0.86], INKS = [0.24, 0.45, 0.62, 0.82, 1];
+const toward = (from: number, to: number, dt: number, speed: number) => from + (to - from) * (1 - Math.exp(-speed * dt));
+
+function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spot: number | null, calm: boolean) {
+  const { pitch, columns, place } = layout(width, height);
+  const today = cells[DAYS - 1];
+  m.age += dt;
+  // More on a day than before: the news travels through the year from there.
+  if (m.cells && m.cells !== cells && !calm) {
+    const old = m.cells, more = cells.filter((c, i) => c.label === old[i].label && c.value > old[i].value);
+    // A few days that change are news. More than that is another set of data.
+    if (more.length < 4) for (const { week, row } of more) m.ripples.push({ week, row, age: 0, power: 1, reach: 34 });
+  }
+  m.cells = cells;
+  m.ripples = m.ripples.filter((r) => (r.age += dt) * SPEED < r.reach * 3.2).slice(-14);
+
+  const lens = m.lens, at = spot === null ? null : cells[spot];
+  if (at) {
+    if (lens.on < 0.05) { lens.week = at.week; lens.row = at.row; }
+    lens.week = toward(lens.week, at.week, dt, 22);
+    lens.row = toward(lens.row, at.row, dt, 22);
+  }
+  // The days of one streak grow until they join up: the current one, or the one pointed at.
+  const run = at ? at.run : today.run ?? cells[DAYS - 2].run;
+  lens.on = calm ? (at ? 1 : 0) : toward(lens.on, at ? 1 : 0, dt, 12);
+
+  cells.forEach((c, i) => {
+    const { x, y } = place(c);
+    const inRun = !!run && i >= run[0] && i <= run[1];
+    // At first the days appear in a wave that starts from today.
+    const born = calm || m.age * 60 > Math.hypot(today.week - c.week, today.row - c.row);
+    const k = calm ? 1000 : 9;
+    m.size[i] = toward(m.size[i] ?? 0, born ? SIZES[c.level] : 0, dt, k);
+    m.ink[i] = toward(m.ink[i] ?? INKS[c.level], INKS[c.level], dt, k);
+    m.joined[i] = toward(m.joined[i] ?? 0, inRun && born ? 1 : 0, dt, calm ? 1000 : 10);
+
+    let wave = 0;
+    for (const r of m.ripples) {
+      const far = Math.hypot(c.week - r.week, c.row - r.row), off = (far - r.age * SPEED) / 1.7;
+      if (Math.abs(off) < 3) wave += r.power * Math.exp(-off * off) * Math.exp(-far / r.reach) * Math.min(1, r.age * 8);
+    }
+    wave = Math.min(1, wave);
+    const close = lens.on * Math.exp(-((c.week - lens.week) ** 2 + (c.row - lens.row) ** 2) / 2.6);
+    const up = Math.max(wave, close);
+    // Days grow only into the space around them, so nothing ever overlaps.
+    const own = m.size[i] + (0.9 - m.size[i]) * m.joined[i] * (c.level ? 1 : 0);
+    const size = pitch * (own + (0.98 - own) * up * (c.level ? 1 : 0.6));
+    g.beginPath();
+    g.roundRect(x - size / 2, y - size / 2, size, size, size * (c.level ? 0.3 : 0.5));
+    g.fillStyle = c.level ? m.look.accent : m.look.quiet;
+    g.globalAlpha = m.ink[i] + (1 - m.ink[i]) * (c.level ? Math.max(wave, 0.25 * m.joined[i]) : wave * 0.3);
+    g.fill();
+  });
+
+  g.globalAlpha = 1;
+  g.fillStyle = m.look.quiet;
+  g.font = `12px ${m.look.font}`;
+  g.textBaseline = "top";
+  let last = -9;
+  for (const c of cells) {
+    const { x, top } = place(c), column = Math.round(x / pitch - 0.5);
+    if (!c.month || column > columns - 2.2 || (column >= last && column - last < 3)) continue;
+    g.fillText(c.month, x - pitch * 0.45, top);
+    last = column;
+  }
+}
+const SPEED = 24; // how many days a ripple crosses in a second
+
+const StreakCalendar = Object.assign(StreakCalendarRoot, {
+  Header: StreakCalendarHeader,
+  Title: StreakCalendarTitle,
+  Total: StreakCalendarTotal,
+  Count: StreakCalendarCount,
+  Detail: StreakCalendarDetail,
+  Grid: StreakCalendarGrid,
+});
+
+export {
+  StreakCalendar, StreakCalendarHeader, StreakCalendarTitle, StreakCalendarTotal, StreakCalendarCount, StreakCalendarDetail, StreakCalendarGrid,
+  type StreakDay,
+};

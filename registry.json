@@ -152,6 +152,134 @@
       "categories": [
         "controls"
       ]
+    },
+    {
+      "name": "goal-bar",
+      "type": "registry:ui",
+      "title": "Goal bar",
+      "description": "A goal that fills with liquid. Each gain falls in as a drop, and the closer it gets, the calmer the liquid.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/goal-bar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "milestones"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as GoalBarTank instead of GoalBar.Tank."
+    },
+    {
+      "name": "streak-calendar",
+      "type": "registry:ui",
+      "title": "Streak calendar",
+      "description": "A year of days that ripples out from the one you point at, with the current and best streak.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/streak-calendar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "milestones"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as StreakCalendarGrid instead of StreakCalendar.Grid."
+    },
+    {
+      "name": "flip-dots",
+      "type": "registry:ui",
+      "title": "Flip dots",
+      "description": "A board of discs that turn over one by one, like an old departures board. For numbers, words and progress.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/flip-dots.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/dot-font.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "milestones"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FlipDotsBoard instead of FlipDots.Board."
+    },
+    {
+      "name": "string-slider",
+      "type": "registry:ui",
+      "title": "String slider",
+      "description": "A slider on a taut string. Drag the bead, or pluck the string on either side of it.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/string-slider.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "controls"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as StringSliderString instead of StringSlider.String."
     }
   ]
 }
