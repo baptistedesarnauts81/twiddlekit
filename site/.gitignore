@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+next-env.d.ts
+# Copied from the registry by scripts/sync.mjs, the way shadcn would install them
+components/ui
+hooks
+lib/globe-data.ts
+lib/visitor-jar.ts
+generated
+public/components
+public/llms.txt
+.wrangler
+out-preview

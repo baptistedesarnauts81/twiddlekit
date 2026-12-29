@@ -1,0 +1,43 @@
+"use client";
+
+import * as React from "react";
+import { addCommand, managers, shadcn, type Manager } from "@/content/site";
+import { cn } from "@/lib/utils";
+import { Choice, Copy } from "./controls";
+
+export function CodeBlock({ html, title, tall }: { html: string; title: string; tall?: boolean }) {
+  const code = React.useRef<HTMLDivElement>(null);
+  return (
+    <figure className="overflow-hidden rounded-2xl bg-muted">
+      <figcaption className="flex items-center justify-between py-1.5 pl-5 pr-1.5 text-sm text-muted-foreground">
+        <span className="min-w-0 truncate">{title}</span>
+        <Copy text={() => code.current?.textContent ?? ""} className="text-foreground hover:bg-card" />
+      </figcaption>
+      {/* Made from our own source files at build time. */}
+      <div ref={code} tabIndex={0} role="region" aria-label={title} className={cn("code overflow-auto px-5 pb-5", tall && "max-h-[520px]")} dangerouslySetInnerHTML={{ __html: html }} />
+    </figure>
+  );
+}
+
+/** Remembers the package manager while someone moves around the site. */
+let chosen: Manager = "npm";
+const listeners = new Set<() => void>();
+const useManager = () => [
+  React.useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => chosen, () => "npm" as Manager),
+  (m: Manager) => { chosen = m; listeners.forEach((f) => f()); },
+] as const;
+
+/** The command that adds a component, or any other shadcn command. */
+export function Command({ name, args }: { name?: string; args?: string }) {
+  const [manager, setManager] = useManager();
+  const text = name ? addCommand(manager, name) : shadcn(manager, args!);
+  return (
+    <div className="rounded-2xl bg-muted p-2">
+      <Choice label="Package manager" items={managers.map((m) => [m, m] as const)} value={manager} onChange={setManager} className="w-fit bg-transparent p-0" />
+      <div className="flex items-center gap-2 pl-3">
+        <code tabIndex={0} className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-3 font-mono text-sm">{text}</code>
+        <Copy text={text} className="bg-primary text-primary-foreground" />
+      </div>
+    </div>
+  );
+}

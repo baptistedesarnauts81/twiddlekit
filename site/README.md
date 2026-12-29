@@ -1,0 +1,33 @@
+# twiddlekit website
+
+A static Next.js site that shows the twiddlekit components, for https://twiddlekit.dev. It copies them from the library the way `shadcn add` does, so the demos and the code always match what people install.
+
+```bash
+npm install
+npm run dev      # work on the site
+npm run build    # static site in out/
+npm run images   # sharing images and phone icon, from the real components
+npm run preview  # one-page version for a private preview, in out-preview/
+```
+
+The library is the folder above. To use another copy, set `TWIDDLEKIT` to its path.
+
+## Add a component
+
+1. Add it to the library's `registry.json`, with an example. Its first category is the kit it appears under.
+2. Add its demo in `components/demos/<name>.tsx`, and a line in `components/demos/index.tsx`. Until then the site leaves it out.
+3. Add its options to `content/props.ts`.
+4. Give its page the title people would search for, in `content/site.ts`.
+5. Run `npm run images` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
+
+The wall, the menus, the sitemap, `llms.txt` and the Markdown version of each page follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
+
+## Hosting
+
+`wrangler.jsonc` and `public/_headers` set it up as static files on Cloudflare Workers. Root directory `site`, build command `npm run build`, deploy command `npx wrangler deploy`. Until a domain is connected, nobody can open it.
+
+## Launch
+
+1. Make the GitHub repository public, so the install commands work for everyone.
+2. Turn on `launched` in `content/site.ts`. It lets search engines in and shows the GitHub links.
+3. Connect the domain in Cloudflare.

@@ -1,0 +1,10 @@
+{
+  // Hosting on Cloudflare. The site is only files, so no code runs on the server.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "twiddlekit",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" },
+  // No public test addresses: nobody can open the site until a domain is connected.
+  "workers_dev": false,
+  "preview_urls": false
+}

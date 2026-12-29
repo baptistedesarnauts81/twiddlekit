@@ -1,0 +1,38 @@
+export const site = {
+  name: "twiddlekit",
+  url: "https://twiddlekit.dev",
+  repo: "baptistedesarnauts81/twiddlekit",
+  title: "twiddlekit: playful UI components for React and shadcn",
+  description: "Free, playful UI components for React, Tailwind CSS and shadcn. Try each one live, then copy its source into your project with one command.",
+  /**
+   * Turn on for the launch, once the GitHub repository is public.
+   * Until then search engines are asked to stay away, and the site shows no GitHub links.
+   */
+  launched: false,
+};
+
+/** Every command people can copy, for each package manager. */
+export const managers = ["npm", "pnpm", "yarn", "bun"] as const;
+export type Manager = (typeof managers)[number];
+const run: Record<Manager, string> = { npm: "npx", pnpm: "pnpm dlx", yarn: "yarn dlx", bun: "bunx --bun" };
+export const shadcn = (manager: Manager, args: string) => `${run[manager]} shadcn@latest ${args}`;
+export const addCommand = (manager: Manager, name: string) => shadcn(manager, `add ${site.repo}/${name}`);
+
+/** The words people search for. A component without an entry gets a title made from its name. */
+const titles: Record<string, string> = {
+  globe: "Animated globe component for React",
+  "visitor-jar": "Live visitor counter component for React",
+  "stat-card": "Animated stat card component for React",
+  "post-lift": "Before and after bar chart component for React",
+  "theme-switch": "Animated dark mode switch for React",
+};
+export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;
+export const summaryOf = (item: { description: string }) => `${item.description} Free React component for shadcn and Tailwind CSS.`;
+
+export const questions: [question: string, answer: string][] = [
+  ["What lands in my project?", "The source files, in your own components folder, plus Motion for the animation. There is no twiddlekit package to keep up to date."],
+  ["Can I use them in paid products?", "Yes. They have the MIT licence, so you can use and change them anywhere, as long as you keep the copyright notice."],
+  ["Do I need shadcn?", "You need a React project set up with shadcn and Tailwind CSS 4. The components then follow your theme, in light and dark."],
+  ["Can I use them in server components?", "Yes. Use the plain names there, such as GlobeCountry instead of Globe.Country. They are the same parts."],
+  ["What if someone prefers less motion?", "Every component respects the reduced motion setting of their device."],
+];

@@ -1,0 +1,82 @@
+// Brings the components in exactly as `shadcn add` would, and prepares their code for display.
+// The demos and the code on the site therefore always match what people install.
+import fs from "node:fs";
+import path from "node:path";
+import { createHighlighter } from "shiki";
+import { notes } from "../content/props.ts";
+import { addCommand, questions, site } from "../content/site.ts";
+
+const root = path.resolve(import.meta.dirname, "..");
+const library = [process.env.TWIDDLEKIT, path.join(root, ".."), path.join(root, "../twiddlekit")]
+  .find((dir) => dir && fs.existsSync(path.join(dir, "registry.json")));
+if (!library) throw new Error("Can't find registry.json. Set TWIDDLEKIT to the library's folder.");
+
+const folder = { "registry:ui": "components/ui", "registry:lib": "lib", "registry:hook": "hooks" };
+const highlighter = await createHighlighter({ themes: ["github-light-default", "github-dark-default"], langs: ["tsx", "css", "bash"] });
+const html = (code, lang = "tsx") =>
+  highlighter.codeToHtml(code.trim(), { lang, themes: { light: "github-light-default", dark: "github-dark-default" }, defaultColor: false });
+const read = (file) => fs.readFileSync(path.join(library, file), "utf8")
+  .replaceAll("@/registry/default/ui/", "@/components/ui/").replaceAll("@/registry/default/lib/", "@/lib/").replaceAll("@/registry/default/hooks/", "@/hooks/");
+
+// A component goes on the site once it has a demo here, so a new one in the library never breaks the build.
+const all = JSON.parse(fs.readFileSync(path.join(library, "registry.json"), "utf8")).items;
+const items = all.filter((item) => fs.existsSync(path.join(root, `components/demos/${item.name}.tsx`)));
+const waiting = all.filter((item) => !items.includes(item));
+const generated = path.join(root, "generated"), pages = path.join(root, "public/components");
+for (const dir of [generated, pages]) fs.rmSync(dir, { recursive: true, force: true });
+fs.mkdirSync(path.join(generated, "details"), { recursive: true });
+fs.mkdirSync(pages, { recursive: true });
+const save = (file, data) => fs.writeFileSync(path.join(generated, file), JSON.stringify(data));
+
+const list = items.map((item) => ({ name: item.name, title: item.title, description: item.description, category: item.categories?.[0] ?? "more" }));
+save("list.json", list);
+for (const item of items) {
+  const files = item.files.map((file) => {
+    const code = read(file.path), target = `${folder[file.type]}/${path.basename(file.path)}`;
+    fs.mkdirSync(path.join(root, path.dirname(target)), { recursive: true });
+    fs.writeFileSync(path.join(root, target), code);
+    return { target, html: html(code) };
+  });
+  const usage = read(`registry/default/examples/${item.name}-demo.tsx`);
+  save(`details/${item.name}.json`, { dependencies: item.dependencies ?? [], colors: Object.keys(item.cssVars?.light ?? {}).length, usage: html(usage), files });
+  fs.writeFileSync(path.join(pages, `${item.name}.md`), guide(item, usage, files));
+}
+
+const css = `:root {\n  --visitor: var(--chart-1);\n  --sale: var(--chart-2);\n}`;
+const server = `import { Globe, GlobeCountry, GlobeTooltip } from "@/components/ui/globe";\n\nexport default function Page() {\n  return (\n    <Globe autoRotate>\n      <GlobeCountry code="FR" label="France, 188 visitors" />\n      <GlobeTooltip />\n    </Globe>\n  );\n}`;
+save("snippets.json", { css: html(css, "css"), server: html(server) });
+
+/** The same page as plain Markdown, for AI assistants and coding agents. */
+function guide(item, usage, files) {
+  const note = notes[item.name] ?? { parts: [] };
+  const cell = (text) => text.replaceAll("|", "\\|");
+  const parts = note.parts.map(({ part, about, props }) => [
+    `### ${part}\n\n${about}`,
+    props && `| Prop | Type | Default | What it does |\n| --- | --- | --- | --- |\n${props.map(([name, type, fallback, text]) => `| \`${name}\` | \`${cell(type)}\` | ${cell(fallback)} | ${cell(text)} |`).join("\n")}`,
+  ].filter(Boolean).join("\n\n"));
+  return [
+    `# ${item.title}`, item.description,
+    `Part of twiddlekit, a free library of React components for shadcn and Tailwind CSS. Page with a live demo: ${site.url}/components/${item.name}/`,
+    "## Install", `\`\`\`bash\n${addCommand("npm", item.name)}\n\`\`\``, `Adds ${files.map((f) => `\`${f.target}\``).join(", ")}${item.dependencies?.length ? `, and installs ${item.dependencies.join(", ")}` : ""}.`,
+    "## Example", `\`\`\`tsx\n${usage.trim()}\n\`\`\``,
+    parts.length && "## Parts", ...parts, note.types, note.colors && `## Colours\n\n${note.colors}`, note.keys && `## Keyboard\n\n${note.keys}`,
+  ].filter(Boolean).join("\n\n") + "\n";
+}
+fs.writeFileSync(path.join(root, "public/llms.txt"), `# ${site.name}
+
+> ${site.description}
+
+Components are added with the shadcn command line, which copies their source into the project. There is no package to install. The licence is MIT. React, Tailwind CSS 4 and shadcn are needed.
+
+- [Install guide](${site.url}/install/)
+
+## Components
+
+${list.map((item) => `- [${item.title}](${site.url}/components/${item.name}.md): ${item.description}`).join("\n")}
+
+## Questions
+
+${questions.map(([q, a]) => `### ${q}\n\n${a}`).join("\n\n")}
+`);
+console.log(`Synced ${items.map((i) => i.name).join(", ")} from ${library}`);
+if (waiting.length) console.warn(`Not on the site yet, no demo: ${waiting.map((i) => i.name).join(", ")}`);
