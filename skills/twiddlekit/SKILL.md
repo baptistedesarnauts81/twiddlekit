@@ -31,7 +31,8 @@ If you can't open web pages, `npx shadcn@latest view baptistedesarnauts81/twiddl
 - Start from the example in the guide. Leave out the parts you don't need, and change their order if it helps.
 - The dotted names, such as `Globe.Country`, need a client component. In a Next.js server component, use the plain names, such as `GlobeCountry`. They are the same parts.
 - Replace the sample data with the project's own. If there is none yet, keep the sample and say so.
-- Style a part with `className` first. If that isn't enough, edit the source, because it belongs to the project now.
+- Style a part with `className` first, then the elements inside it with `classNames`. If that isn't enough, edit the source, because it belongs to the project now.
+- Every word a component writes, also for screen readers, can be changed with `labels` on its root, such as `labels={{ remaining: "{left} to go" }}`. The guide lists them under "Words". If the project isn't in English, translate all of them and set `locale`. In a server component, use text and not functions.
 - Colours follow the shadcn theme. `--visitor` (blue) and `--sale` (green) are added next to it, and can point at the project's own colours.
 - Don't wrap a component in more animation. It already moves, and it respects the "reduce motion" setting.
 

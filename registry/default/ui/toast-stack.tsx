@@ -4,6 +4,7 @@ import * as React from "react";
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 /* ---------- the notifications ---------- */
 
@@ -12,7 +13,11 @@ type ToastOptions = {
   /** Reuse an id to change the text of a notification that is already there. */
   id?: string;
   description?: React.ReactNode;
-  action?: { label: string; onClick: () => void };
+  action?: { label: React.ReactNode; onClick: () => void };
+  /** Takes the place of the ring or the tick. Null for none. */
+  icon?: React.ReactNode;
+  /** Classes for the paper of this one. */
+  className?: string;
   /** Milliseconds on top of the pile before it turns over and goes. `Infinity` keeps it. */
   duration?: number;
   onDismiss?: () => void;
@@ -72,6 +77,19 @@ const toast = Object.assign((title: React.ReactNode, options?: ToastOptions) => 
 
 /* ---------- the pile ---------- */
 
+type ToastStackLabels = {
+  /** The pile, for screen readers. */
+  name: string;
+  /** The button that takes them all away. */
+  clear: Label<{ count: number }>;
+  /** The cross on each one, for screen readers. */
+  close: string;
+};
+const LABELS: ToastStackLabels = { name: "Notifications", clear: "Clear all {count}", close: "Dismiss" };
+const WordsContext = React.createContext(LABELS);
+
+type SheetClassNames = ClassNames<"sheet" | "paper" | "content" | "back">;
+
 const PILE = 3, SPREAD = 5; // sheets you can see, in a pile and spread out
 const LEVEL = 9, GAP = 8;
 /** A spring that never overshoots. A higher speed means a tighter hold. */
@@ -84,15 +102,17 @@ type ToastStackProps = Omit<React.ComponentProps<"div">, "children"> & {
   duration?: number;
   /** What is on each sheet, made of the parts below. Leave it out for the usual layout. */
   children?: React.ReactNode;
-  /** Text of the button that clears them all. */
-  clearLabel?: (count: number) => string;
+  labels?: Partial<ToastStackLabels>;
+  /** `paper` is the front of a sheet, `content` the row on it, and `back` its other side, seen when it turns over. `clear` is the button that takes them all away. */
+  classNames?: SheetClassNames & ClassNames<"clear">;
 };
 
 /** Notifications on sheets of paper. They settle on each other in a loose pile, which spreads out when you point at it. */
 function ToastStackRoot({
-  ref, side = "bottom", align = "center", duration = 5000, children, clearLabel = (count) => `Clear all ${count}`, className,
+  ref, side = "bottom", align = "center", duration = 5000, children, labels, className, classNames,
   onPointerEnter, onPointerLeave, onFocus, onBlur, ...props
 }: ToastStackProps) {
+  const words = withLabels(LABELS, labels);
   const all = React.useSyncExternalStore(store.subscribe, store.now, store.server);
   const live = all.filter((item) => !item.leaving);
   const [heights, setHeights] = React.useState<Record<string, number>>({});
@@ -141,7 +161,7 @@ function ToastStackRoot({
   const newest = [...all].reverse().find((item) => item.kind !== "error"), trouble = [...all].reverse().find((item) => item.kind === "error");
   return (
     <div
-      ref={root} role="region" data-slot="toast-stack" data-spread={spread} aria-label="Notifications"
+      ref={root} role="region" data-slot="toast-stack" data-spread={spread} aria-label={words.name}
       className={cn(
         "pointer-events-none fixed z-50 h-0 w-[min(360px,calc(100%-32px))]",
         side === "bottom" ? "bottom-[max(1rem,env(safe-area-inset-bottom))]" : "top-[max(1rem,env(safe-area-inset-top))]",
@@ -157,10 +177,10 @@ function ToastStackRoot({
       <ol>
         {visible.map((item) => (
           <Sheet
-            key={item.id} item={item} place={places.get(item.id)} up={up} spread={spread} duration={duration} measure={measure}
+            key={item.id} item={item} place={places.get(item.id)} up={up} spread={spread} duration={duration} measure={measure} classNames={classNames}
             running={!looking && !hidden && item === front} onTap={() => { if (count > 1) setTapped(true); }}
           >
-            {children ?? <ToastStackLayout />}
+            <WordsContext.Provider value={words}>{children ?? <ToastStackLayout />}</WordsContext.Provider>
           </Sheet>
         ))}
       </ol>
@@ -172,10 +192,10 @@ function ToastStackRoot({
             transition={{ ...hold(14), opacity: { duration: 0.25 } }}
           >
             <button
-              type="button" onClick={() => dismiss()} tabIndex={spread ? 0 : -1}
-              className="pointer-events-auto relative grid h-8 cursor-pointer place-items-center rounded-full border bg-card px-3.5 text-[13px] font-medium text-muted-foreground outline-none transition-colors after:absolute after:-inset-1.5 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              type="button" data-slot="toast-stack-clear" onClick={() => dismiss()} tabIndex={spread ? 0 : -1}
+              className={cn("pointer-events-auto relative grid h-8 cursor-pointer place-items-center rounded-full border bg-card px-3.5 text-[13px] font-medium text-muted-foreground outline-none transition-colors after:absolute after:-inset-1.5 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50", classNames?.clear)}
             >
-              <span className={cn("transition-opacity duration-300 [grid-area:1/1]", !spread && "opacity-0")}>{clearLabel(count)}</span>
+              <span className={cn("transition-opacity duration-300 [grid-area:1/1]", !spread && "opacity-0")}>{write(words.clear, { count })}</span>
               <span aria-hidden className={cn("transition-opacity duration-300 [grid-area:1/1]", spread && "opacity-0")}>{count}</span>
             </button>
           </motion.div>
@@ -235,9 +255,9 @@ function useItem() {
   return item;
 }
 
-function Sheet({ item, place, up, spread, running, duration, measure, onTap, children }: {
+function Sheet({ item, place, up, spread, running, duration, measure, onTap, classNames, children }: {
   item: Item; place?: { depth: number; y: number; height: number }; up: number; spread: boolean; running: boolean; duration: number;
-  measure: (id: string, height: number) => void; onTap: () => void; children: React.ReactNode;
+  measure: (id: string, height: number) => void; onTap: () => void; classNames?: SheetClassNames; children: React.ReactNode;
 }) {
   const calm = useReducedMotion();
   const sheet = React.useRef<HTMLLIElement>(null);
@@ -328,7 +348,7 @@ function Sheet({ item, place, up, spread, running, duration, measure, onTap, chi
   return (
     <motion.li
       ref={sheet} data-slot="toast-stack-sheet" data-kind={item.kind} tabIndex={0} inert={!!leaving || !(spread || depth === 0)}
-      className={cn("pointer-events-auto absolute inset-x-0 cursor-grab touch-pan-y select-none rounded-2xl outline-none after:absolute after:inset-x-0 after:-z-10 after:h-3 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing", up < 0 ? "bottom-0 after:-top-3" : "top-0 after:-bottom-3")}
+      className={cn("pointer-events-auto absolute inset-x-0 cursor-grab touch-pan-y select-none rounded-2xl outline-none after:absolute after:inset-x-0 after:-z-10 after:h-3 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing", up < 0 ? "bottom-0 after:-top-3" : "top-0 after:-bottom-3", classNames?.sheet)}
       style={{ x: left, y, rotate: lean, scale: size, height, opacity, zIndex: leaving ? 1000 : 100 - depth }}
       onKeyDown={(e) => {
         if (e.key !== "Escape" && e.key !== "Delete" && e.key !== "Backspace") return;
@@ -353,16 +373,16 @@ function Sheet({ item, place, up, spread, running, duration, measure, onTap, chi
       onPointerUp={release} onPointerCancel={release}
     >
       {/* Two shadows: one on the pile, and a wider one that is only there while the sheet is in the air. */}
-      <motion.span aria-hidden style={{ opacity: ground }} className="absolute inset-0 rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/.05),0_4px_12px_rgb(0_0_0/.06)]" />
-      <motion.span aria-hidden style={{ opacity: air }} className="absolute inset-0 rounded-2xl shadow-[0_18px_40px_rgb(0_0_0/.22)]" />
-      <motion.div className="absolute inset-0 overflow-hidden rounded-2xl border bg-card text-card-foreground" style={{ clipPath: face }}>
-        <div ref={inside} className="flex min-h-15 items-center gap-3 py-3 pr-2.5 pl-4">
+      <motion.span aria-hidden style={{ opacity: ground }} className="absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/.05),0_4px_12px_rgb(0_0_0/.06)]" />
+      <motion.span aria-hidden style={{ opacity: air }} className="absolute inset-0 rounded-[inherit] shadow-[0_18px_40px_rgb(0_0_0/.22)]" />
+      <motion.div data-slot="toast-stack-paper" className={cn("absolute inset-0 overflow-hidden rounded-[inherit] border bg-card text-card-foreground", classNames?.paper, item.className)} style={{ clipPath: face }}>
+        <div ref={inside} data-slot="toast-stack-content" className={cn("flex min-h-15 items-center gap-3 py-3 pr-2.5 pl-4", classNames?.content)}>
           <ItemContext.Provider value={item}>{children}</ItemContext.Provider>
         </div>
         <motion.span aria-hidden className="pointer-events-none absolute -inset-px" style={{ backgroundImage: shade }} />
       </motion.div>
       <motion.span
-        aria-hidden className="pointer-events-none absolute inset-0 origin-top-left rounded-2xl border bg-[color-mix(in_oklab,var(--card)_90%,var(--foreground))]"
+        aria-hidden data-slot="toast-stack-back" className={cn("pointer-events-none absolute inset-0 origin-top-left rounded-[inherit] border bg-[color-mix(in_oklab,var(--card)_90%,var(--foreground))]", classNames?.back)}
         style={{ clipPath: flap, transform: move }}
       />
     </motion.li>
@@ -384,21 +404,21 @@ function ToastStackLayout() {
   );
 }
 
-/** A ring that turns while something is loading, then closes around a tick or an exclamation mark. Nothing for plain notifications. */
+/** A ring that turns while something is loading, then closes around a tick or an exclamation mark. Nothing for plain notifications, unless they have an `icon`. */
 function ToastStackIcon({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
-  const { kind } = useItem();
+  const { kind, icon } = useItem();
   const calm = useReducedMotion();
-  if (kind === "plain") return null;
+  if (icon === null || (icon === undefined && kind === "plain")) return null;
   const mark = { initial: { pathLength: calm ? 1 : 0 }, animate: { pathLength: 1 }, transition: { duration: calm ? 0 : 0.35, delay: calm ? 0 : 0.25, ease: "easeOut" as const } };
   return (
     <span data-slot="toast-stack-icon" className={cn("size-5 shrink-0", kind === "success" ? "text-[var(--sale,#16a34a)]" : kind === "error" ? "text-destructive" : "text-muted-foreground", className)} {...props}>
-      <svg viewBox="0 0 20 20" className="size-full" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {icon ?? <svg viewBox="0 0 20 20" className="size-full" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <g className={cn("origin-center", kind === "loading" && "animate-[spin_1.1s_linear_infinite]")}>
           <motion.circle cx="10" cy="10" r="8.4" initial={{ pathLength: kind === "loading" || calm ? (kind === "loading" ? 0.3 : 1) : 0.3 }} animate={{ pathLength: kind === "loading" ? 0.3 : 1 }} transition={{ duration: calm ? 0 : 0.45, ease: "easeInOut" }} />
         </g>
         {kind === "success" && <motion.path key="tick" d="M6.5 10.3l2.4 2.4 4.6-5" {...mark} />}
         {kind === "error" && <motion.path key="mark" d="M10 5.8v5M10 14v.01" {...mark} />}
-      </svg>
+      </svg>}
     </span>
   );
 }
@@ -442,16 +462,17 @@ function ToastStackAction({ className, onClick, ...props }: Omit<React.Component
   );
 }
 
-function ToastStackClose({ className, onClick, ...props }: Omit<React.ComponentProps<"button">, "children">) {
-  const { id } = useItem();
+/** Dismisses the notification. The children take the place of the cross. */
+function ToastStackClose({ className, children, onClick, ...props }: React.ComponentProps<"button">) {
+  const { id } = useItem(), words = React.useContext(WordsContext);
   return (
     <button
-      type="button" aria-label="Dismiss" data-slot="toast-stack-close"
+      type="button" aria-label={words.close} data-slot="toast-stack-close"
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) dismiss(id); }}
       className={cn("relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none transition-colors after:absolute after:-inset-1.5 after:left-0 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     >
-      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden><path d="M2 2l8 8M10 2l-8 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+      {children ?? <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden><path d="M2 2l8 8M10 2l-8 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
     </button>
   );
 }
@@ -460,4 +481,4 @@ const ToastStack = Object.assign(ToastStackRoot, {
   Icon: ToastStackIcon, Title: ToastStackTitle, Description: ToastStackDescription, Action: ToastStackAction, Close: ToastStackClose,
 });
 
-export { toast, ToastStack, ToastStackIcon, ToastStackTitle, ToastStackDescription, ToastStackAction, ToastStackClose, type ToastOptions };
+export { toast, ToastStack, ToastStackIcon, ToastStackTitle, ToastStackDescription, ToastStackAction, ToastStackClose, type ToastOptions, type ToastStackLabels };

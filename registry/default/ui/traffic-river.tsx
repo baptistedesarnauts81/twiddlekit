@@ -5,6 +5,7 @@ import { motion, useAnimationFrame, useInView, useReducedMotion, useSpring, useT
 
 import { cn } from "@/lib/utils";
 import { along, clamp, draw as drawLights, flow, noLights, type Lights, type Stream } from "@/registry/default/lib/traffic-river";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 import { useCanvas } from "@/registry/default/hooks/use-canvas";
 
 type TrafficSource = {
@@ -12,6 +13,20 @@ type TrafficSource = {
   value: number;
   /** Any CSS colour. Left out, each source gets its own shade of the river. */
   color?: string;
+};
+/** The texts the river writes. Shares come formatted. */
+type TrafficRiverLabels = {
+  /** The stream that joins the smallest sources. */
+  others: string;
+  /** Under the total, about the biggest source. */
+  biggest: Label<{ source: string; share: string }>;
+  /** The same about the source someone points at, whose name is then the title. */
+  share: Label<{ source: string; share: string }>;
+  /** Without traffic. */
+  empty: string;
+};
+const LABELS: TrafficRiverLabels = {
+  others: "Others", biggest: "{source} brings {share} of all traffic", share: "{share} of all traffic", empty: "Nothing yet",
 };
 type Lane = TrafficSource & { color: string; /** The smallest sources together. */ others?: boolean };
 
@@ -25,6 +40,7 @@ type TrafficRiverContextValue = {
   pick: (lane: number | null) => void;
   print: (value: number) => string;
   percent: (part: number) => string;
+  words: TrafficRiverLabels;
   /** The name of each source, for the river to carry along. */
   names: React.RefObject<Map<number, HTMLElement>>;
 };
@@ -57,31 +73,30 @@ type TrafficRiverProps = React.ComponentProps<"div"> & {
   max?: number;
   /** How many streams to draw. The smallest sources beyond that flow together. */
   limit?: number;
-  /** The name of the stream that joins the smallest sources. */
-  othersLabel?: string;
   locale?: string;
   /** Any `Intl.NumberFormat` options, such as `{ notation: "compact" }`. */
   format?: Intl.NumberFormatOptions;
+  labels?: Partial<TrafficRiverLabels>;
 };
 
 /**
  * Each source is a stream, and they join into one river as wide as your traffic.
  * Its colour is one CSS variable: `className="[--river:var(--chart-1)]"`.
  */
-function TrafficRiverRoot({ sources, max, limit = 6, othersLabel = "Others", locale = "en-US", format, className, children, ...props }: TrafficRiverProps) {
+function TrafficRiverRoot({ sources, max, limit = 6, locale = "en-US", format, labels, className, children, ...props }: TrafficRiverProps) {
   const [picked, pick] = React.useState<number | null>(null);
   const names = React.useRef(new Map<number, HTMLElement>());
   const total = sources.reduce((sum, source) => sum + Math.max(0, source.value), 0);
   const [most, setMost] = React.useState(total);
   if (total > most) setMost(total);
   const context = React.useMemo<TrafficRiverContextValue>(() => {
-    const room = Math.max(1, limit);
+    const room = Math.max(1, limit), words = withLabels(LABELS, labels);
     // The biggest ones keep their place and their shade.
     const kept = sources.length > room ? new Set([...sources].sort((a, b) => b.value - a.value).slice(0, room - 1)) : new Set(sources);
     const lanes: Lane[] = sources.map((source, i) => ({ ...source, value: Math.max(0, source.value), color: source.color ?? shade(i) })).filter((_, i) => kept.has(sources[i]));
     if (kept.size < sources.length) {
       const rest = sources.filter((source) => !kept.has(source));
-      lanes.push({ label: othersLabel, others: true, value: rest.reduce((sum, source) => sum + Math.max(0, source.value), 0), color: "color-mix(in oklab, var(--muted-foreground) 45%, var(--card))" });
+      lanes.push({ label: words.others, others: true, value: rest.reduce((sum, source) => sum + Math.max(0, source.value), 0), color: "color-mix(in oklab, var(--muted-foreground) 45%, var(--card))" });
     }
     const number = new Intl.NumberFormat(locale, { maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format });
     return {
@@ -89,8 +104,9 @@ function TrafficRiverRoot({ sources, max, limit = 6, othersLabel = "Others", loc
       picked: picked !== null && picked < lanes.length ? picked : null,
       print: (value) => number.format(value),
       percent: percentIn(locale),
+      words,
     };
-  }, [sources, total, max, most, limit, othersLabel, picked, locale, format]);
+  }, [sources, total, max, most, limit, labels, picked, locale, format]);
   return (
     <TrafficRiverContext.Provider value={context}>
       <div
@@ -130,15 +146,12 @@ function TrafficRiverValue({ className, ...props }: Omit<React.ComponentProps<"p
 }
 
 /** The biggest source, or the share of the one someone points at. */
-function TrafficRiverNote({ of = "all traffic", className, ...props }: Omit<React.ComponentProps<"p">, "children"> & {
-  /** What a share is a part of. */
-  of?: React.ReactNode;
-}) {
-  const { lanes, total, picked, percent } = useTrafficRiver();
+function TrafficRiverNote({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
+  const { lanes, total, picked, percent, words } = useTrafficRiver();
   const biggest = lanes.reduce((best, lane, i) => (!lane.others && lane.value > lanes[best].value ? i : best), 0), lane = lanes[picked ?? biggest];
   return (
     <p data-slot="traffic-river-note" className={cn("truncate px-6 text-[15px] leading-7 text-muted-foreground tabular-nums", className)} {...props}>
-      {total > 0 && lane ? <>{picked === null && `${lane.label} brings `}{percent(lane.value / total)} of {of}</> : "Nothing yet"}
+      {total > 0 && lane ? write(picked === null ? words.biggest : words.share, { source: lane.label, share: percent(lane.value / total) }) : words.empty}
     </p>
   );
 }
@@ -257,7 +270,7 @@ function TrafficRiverMap({ className, style, ...props }: React.ComponentProps<"d
 }
 
 /** The name and the number of each source, above its stream. */
-function TrafficRiverSources({ className, ...props }: Omit<React.ComponentProps<"ul">, "children">) {
+function TrafficRiverSources({ className, classNames, ...props }: Omit<React.ComponentProps<"ul">, "children"> & { classNames?: ClassNames<"source" | "name" | "value"> }) {
   const { lanes, full, names, picked, pick, print } = useTrafficRiver();
   // Where they are first drawn, also on the server. From then on the river carries them.
   const [tops] = React.useState(() => courseOf(clear(lanes.map((lane) => lane.value), full), 400, 0).tops);
@@ -265,13 +278,13 @@ function TrafficRiverSources({ className, ...props }: Omit<React.ComponentProps<
     <ul data-slot="traffic-river-sources" className={cn("pointer-events-none absolute inset-0", className)} {...props}>
       {lanes.map(({ label, value }, i) => (
         <li
-          key={i} ref={(name) => { if (!name) return; const all = names.current; all.set(i, name); return () => { all.delete(i); }; }}
-          className={cn("pointer-events-auto absolute left-6 top-0 flex max-w-36 gap-1.5 whitespace-nowrap text-sm leading-[21px] transition-opacity duration-300", picked !== null && picked !== i && "opacity-40")}
+          key={i} data-slot="traffic-river-sources-source" ref={(name) => { if (!name) return; const all = names.current; all.set(i, name); return () => { all.delete(i); }; }}
+          className={cn("pointer-events-auto absolute left-6 top-0 flex max-w-36 gap-1.5 whitespace-nowrap text-sm leading-[21px] transition-opacity duration-300", picked !== null && picked !== i && "opacity-40", classNames?.source)}
           style={{ transform: `translateY(${tops[i] ?? 0}px)` }}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") pick(i); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") pick(null); }}
         >
-          <span className="truncate font-medium">{label}</span>
-          <span className="text-muted-foreground tabular-nums"><Count value={value} print={print} /></span>
+          <span data-slot="traffic-river-sources-name" className={cn("truncate font-medium", classNames?.name)}>{label}</span>
+          <span data-slot="traffic-river-sources-value" className={cn("text-muted-foreground tabular-nums", classNames?.value)}><Count value={value} print={print} /></span>
         </li>
       ))}
     </ul>
@@ -279,7 +292,9 @@ function TrafficRiverSources({ className, ...props }: Omit<React.ComponentProps<
 }
 
 /** The streams and the river. Point at the water to part it, and to follow one source all the way down. */
-function TrafficRiverWater({ className, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+function TrafficRiverWater({
+  className, classNames, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave, ...props
+}: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"bed" | "stream" | "river" | "lights"> }) {
   const { lanes, full, names, picked, pick } = useTrafficRiver();
   const calm = useReducedMotion();
   const id = React.useId();
@@ -371,16 +386,16 @@ function TrafficRiverWater({ className, ref, onPointerDown, onPointerMove, onPoi
             <stop stopColor="var(--river)" stopOpacity="0" /><stop offset="1" stopColor="var(--river)" />
           </linearGradient>
         </defs>
-        {lanes.map((_, i) => <path key={i} data-part={`bed-${i}`} d={still[i] && bedOf(still[i])} className="stroke-border" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />)}
+        {lanes.map((_, i) => <path key={i} data-slot="traffic-river-water-bed" data-part={`bed-${i}`} d={still[i] && bedOf(still[i])} className={cn("stroke-border", classNames?.bed)} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />)}
         {lanes.map(({ color }, i) => (
           <path
-            key={i} data-part={`lane-${i}`} d={still[i] && outline(still[i])} style={{ fill: color }}
-            className={cn("transition-opacity duration-300", picked !== null && picked !== i && "opacity-30")}
+            key={i} data-slot="traffic-river-water-stream" data-part={`lane-${i}`} d={still[i] && outline(still[i])} style={{ fill: color }}
+            className={cn("transition-opacity duration-300", picked !== null && picked !== i && "opacity-30", classNames?.stream)}
           />
         ))}
-        <path data-part="mix" d={still.map(outline).join("")} fill={`url(#${id}mix)`} className={cn("transition-opacity duration-300", picked !== null && "opacity-0")} />
+        <path data-slot="traffic-river-water-river" data-part="mix" d={still.map(outline).join("")} fill={`url(#${id}mix)`} className={cn("transition-opacity duration-300", picked !== null && "opacity-0", classNames?.river)} />
       </svg>
-      <canvas ref={canvas} className="pointer-events-none absolute inset-0 size-full text-white" />
+      <canvas ref={canvas} data-slot="traffic-river-water-lights" className={cn("pointer-events-none absolute inset-0 size-full text-white", classNames?.lights)} />
     </div>
   );
 }
@@ -394,4 +409,4 @@ const TrafficRiver = Object.assign(TrafficRiverRoot, {
   Sources: TrafficRiverSources,
 });
 
-export { TrafficRiver, TrafficRiverTitle, TrafficRiverValue, TrafficRiverNote, TrafficRiverMap, TrafficRiverWater, TrafficRiverSources, type TrafficSource };
+export { TrafficRiver, TrafficRiverTitle, TrafficRiverValue, TrafficRiverNote, TrafficRiverMap, TrafficRiverWater, TrafficRiverSources, type TrafficRiverLabels, type TrafficSource };

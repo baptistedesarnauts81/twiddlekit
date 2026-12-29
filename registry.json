@@ -17,6 +17,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/default/lib/globe-data.ts",
           "type": "registry:lib"
         },
@@ -54,6 +58,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "registry/default/lib/visitor-jar.ts",
           "type": "registry:lib"
         },
@@ -89,6 +97,10 @@
         {
           "path": "registry/default/ui/stat-card.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -118,6 +130,10 @@
         {
           "path": "registry/default/ui/post-lift.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -147,6 +163,10 @@
         {
           "path": "registry/default/ui/funnel.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -176,6 +196,10 @@
         {
           "path": "registry/default/ui/traffic-river.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         },
         {
           "path": "registry/default/lib/traffic-river.ts",
@@ -213,6 +237,10 @@
         {
           "path": "registry/default/ui/theme-switch.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -231,6 +259,10 @@
         {
           "path": "registry/default/ui/goal-bar.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -260,6 +292,10 @@
         {
           "path": "registry/default/ui/streak-calendar.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         },
         {
           "path": "registry/default/hooks/use-canvas.ts",
@@ -330,6 +366,10 @@
         {
           "path": "registry/default/ui/trophy-shelf.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -359,6 +399,10 @@
         {
           "path": "registry/default/ui/string-slider.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -388,6 +432,10 @@
         {
           "path": "registry/default/ui/number-stepper.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -407,6 +455,10 @@
         {
           "path": "registry/default/ui/hold-to-confirm.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -440,6 +492,10 @@
         {
           "path": "registry/default/ui/rolling-number.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -471,6 +527,10 @@
         {
           "path": "registry/default/ui/rolling-number.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -490,6 +550,10 @@
         {
           "path": "registry/default/ui/testimonial-pile.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -517,6 +581,10 @@
         {
           "path": "registry/default/ui/promo-ticket.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -536,6 +604,10 @@
         {
           "path": "registry/default/ui/before-after.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         },
         {
           "path": "registry/default/hooks/use-canvas.ts",
@@ -559,6 +631,10 @@
         {
           "path": "registry/default/ui/polite-logos.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -578,6 +654,10 @@
         {
           "path": "registry/default/ui/setup-checklist.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -607,6 +687,10 @@
         {
           "path": "registry/default/ui/step-form.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -636,6 +720,10 @@
         {
           "path": "registry/default/ui/spotlight.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -684,6 +772,10 @@
         {
           "path": "registry/default/ui/flow-tabs.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -703,6 +795,10 @@
         {
           "path": "registry/default/ui/toast-stack.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "cssVars": {
@@ -730,6 +826,10 @@
         {
           "path": "registry/default/ui/undo-shredder.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [
@@ -749,6 +849,10 @@
         {
           "path": "registry/default/ui/command-palette.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
         }
       ],
       "categories": [

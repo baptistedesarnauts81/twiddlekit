@@ -4,6 +4,16 @@ import * as React from "react";
 import { AnimatePresence, motion, useAnimationFrame, useInView, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
+
+/** The texts the shelf writes, all for screen readers. `badge` is the label of the badge. */
+type TrophyShelfLabels = {
+  /** Read out when a new one comes in. */
+  earned: Label<{ badge: string }>;
+  /** A badge that is still an outline, for screen readers. */
+  notEarned: Label<{ badge: string }>;
+};
+const LABELS: TrophyShelfLabels = { earned: "Earned: {badge}", notEarned: "{badge}, not earned yet" };
 
 /** One badge as the shelf sees it: a disc that can only roll. `x` and `y` are how far it is from its own place. */
 type Disc = {
@@ -37,6 +47,7 @@ type TrophyShelfContextValue = {
   /** How many badges there are, once they are on the page. */
   count: number;
   setCount: (count: number) => void;
+  words: TrophyShelfLabels;
 };
 const TrophyShelfContext = React.createContext<TrophyShelfContextValue | null>(null);
 
@@ -47,7 +58,7 @@ function useTrophyShelf() {
 }
 
 /** Badges on shelves. A new one drops in, lands with its own weight and rolls up to the others. */
-function TrophyShelfRoot({ className, ...props }: React.ComponentProps<"div">) {
+function TrophyShelfRoot({ labels, className, ...props }: React.ComponentProps<"div"> & { labels?: Partial<TrophyShelfLabels> }) {
   const discsRef = React.useRef(new Map<string, Disc>());
   const readyRef = React.useRef(false);
   const awakeRef = React.useRef(false);
@@ -59,7 +70,7 @@ function TrophyShelfRoot({ className, ...props }: React.ComponentProps<"div">) {
   const [count, setCount] = React.useState(0);
   React.useEffect(() => () => window.clearTimeout(timer.current), []);
   const context = React.useMemo<TrophyShelfContextValue>(() => ({
-    discsRef, readyRef, awakeRef, log, news, setNews, spot, stop, setStop, count, setCount,
+    discsRef, readyRef, awakeRef, log, news, setNews, spot, stop, setStop, count, setCount, words: withLabels(LABELS, labels),
     earn: (value) => setLog((all) => [...all.filter((v) => v !== value), value]),
     lose: (value) => setLog((all) => all.filter((v) => v !== value)),
     setSpot: (next, forHowLong) => {
@@ -67,7 +78,7 @@ function TrophyShelfRoot({ className, ...props }: React.ComponentProps<"div">) {
       show(next);
       if (forHowLong) timer.current = window.setTimeout(() => show(null), forHowLong);
     },
-  }), [log, news, spot, stop, count]);
+  }), [log, news, spot, stop, count, labels]);
   return (
     <TrophyShelfContext.Provider value={context}>
       <div data-slot="trophy-shelf" className={cn("w-full max-w-[400px] select-none overflow-hidden rounded-3xl border bg-card p-6 text-card-foreground", className)} {...props} />
@@ -106,11 +117,12 @@ type Dip = { row: number; at: number; push: number; age: number };
 type TrophyShelfShelvesProps = React.ComponentProps<"ul"> & {
   /** How wide a badge is, in pixels. Depends on how many there are when left out. */
   size?: number;
+  classNames?: ClassNames<"frame" | "shelf">;
 };
 
 /** The shelves. There are as many as it takes. */
-function TrophyShelfShelves({ ref, size, className, style, children, onKeyDown, ...props }: TrophyShelfShelvesProps) {
-  const { discsRef, readyRef, awakeRef, log, news, setStop, count } = useTrophyShelf();
+function TrophyShelfShelves({ ref, size, className, classNames, style, children, onKeyDown, ...props }: TrophyShelfShelvesProps) {
+  const { discsRef, readyRef, awakeRef, log, news, setStop, count, words } = useTrophyShelf();
   const calm = useReducedMotion();
   const list = React.useRef<HTMLUListElement>(null);
   React.useImperativeHandle(ref, () => list.current!);
@@ -209,8 +221,8 @@ function TrophyShelfShelves({ ref, size, className, style, children, onKeyDown, 
     return all.filter((d) => d.home!.y === row).sort((a, b) => Math.abs(a.home!.x - from.home!.x) - Math.abs(b.home!.x - from.home!.x))[0];
   };
   return (
-    <div className="relative mt-3">
-      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" stroke="currentColor" strokeWidth={LINE} strokeLinecap="round"><path ref={lines} /></svg>
+    <div data-slot="trophy-shelf-shelves-frame" className={cn("relative mt-3", classNames?.frame)}>
+      <svg data-slot="trophy-shelf-shelves-shelf" aria-hidden className={cn("pointer-events-none absolute inset-0 size-full overflow-visible", classNames?.shelf)} fill="none" stroke="currentColor" strokeWidth={LINE} strokeLinecap="round"><path ref={lines} /></svg>
       <ul
         ref={list} data-slot="trophy-shelf-shelves"
         className={cn("relative flex list-none flex-wrap content-start gap-x-1 px-1", className)}
@@ -229,7 +241,7 @@ function TrophyShelfShelves({ ref, size, className, style, children, onKeyDown, 
       >
         {children}
       </ul>
-      <p role="status" className="sr-only">{news && `Earned: ${news}`}</p>
+      <p role="status" className="sr-only">{news && write(words.earned, { badge: news })}</p>
     </div>
   );
 }
@@ -321,11 +333,14 @@ type TrophyShelfBadgeProps = Omit<React.ComponentProps<"button">, "value" | "col
   color?: string;
   /** Larger than the others and with a wavy edge, for what matters most. */
   big?: boolean;
+  classNames?: ClassNames<"item" | "wave" | "rim" | "outline" | "icon">;
 };
 
 /** A badge. Its children are what is on it, such as an icon or a number. Roll it along the shelf and it pushes the others. */
-function TrophyShelfBadge({ value, label, detail, earned = true, color = "var(--visitor)", big, ref, className, style, children, onFocus, onBlur, onPointerEnter, onPointerLeave, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, onClickCapture, ...props }: TrophyShelfBadgeProps) {
-  const { discsRef, readyRef, awakeRef, log, earn, lose, setNews, setSpot, stop, setStop, setCount } = useTrophyShelf();
+function TrophyShelfBadge({
+  value, label, detail, earned = true, color = "var(--visitor)", big, ref, className, classNames, style, children, onFocus, onBlur, onPointerEnter, onPointerLeave, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, onClickCapture, ...props
+}: TrophyShelfBadgeProps) {
+  const { discsRef, readyRef, awakeRef, log, earn, lose, setNews, setSpot, stop, setStop, setCount, words } = useTrophyShelf();
   const about = React.useId();
   const calm = useReducedMotion();
   const [shown, setShown] = React.useState(earned); // a badge that is taken away still has to fall
@@ -384,10 +399,10 @@ function TrophyShelfBadge({ value, label, detail, earned = true, color = "var(--
     if (mine.state === "held") mine.state = "rolling";
   };
   return (
-    <li className="flex h-(--row) items-end pb-1" style={{ order: shown ? log.indexOf(value) + 1 : 9999 }}>
+    <li data-slot="trophy-shelf-badge-item" className={cn("flex h-(--row) items-end pb-1", classNames?.item)} style={{ order: shown ? log.indexOf(value) + 1 : 9999 }}>
       <button
         ref={disc} type="button" data-slot="trophy-shelf-badge" data-value={value} data-earned={shown}
-        aria-label={earned ? label : `${label}, not earned yet`} aria-describedby={detail ? about : undefined} tabIndex={stop === value ? 0 : -1}
+        aria-label={earned ? label : write(words.notEarned, { badge: label })} aria-describedby={detail ? about : undefined} tabIndex={stop === value ? 0 : -1}
         className={cn(
           "group/badge relative grid shrink-0 touch-pan-y place-items-center rounded-full outline-none will-change-transform focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card",
           "text-[calc(var(--trophy)*0.3)] leading-none font-semibold tracking-tight [&_svg]:size-[46%]",
@@ -426,9 +441,11 @@ function TrophyShelfBadge({ value, label, detail, earned = true, color = "var(--
         }}
         {...props}
       >
-        {shown && big && <svg aria-hidden viewBox="-50 -50 100 100" className="pointer-events-none absolute inset-0 size-full!"><path d={WAVY} fill="var(--badge)" /></svg>}
-        {shown ? <span aria-hidden className="pointer-events-none absolute inset-[7%] rounded-full border-[max(1.5px,calc(var(--trophy)*0.03))] border-white/30" /> : <Outline />}
-        <span className={cn("pointer-events-none relative grid size-full place-items-center", !shown && "opacity-45")}>{children}</span>
+        {shown && big && <svg data-slot="trophy-shelf-badge-wave" aria-hidden viewBox="-50 -50 100 100" className={cn("pointer-events-none absolute inset-0 size-full!", classNames?.wave)}><path d={WAVY} fill="var(--badge)" /></svg>}
+        {shown
+          ? <span data-slot="trophy-shelf-badge-rim" aria-hidden className={cn("pointer-events-none absolute inset-[7%] rounded-full border-[max(1.5px,calc(var(--trophy)*0.03))] border-white/30", classNames?.rim)} />
+          : <Outline className={classNames?.outline} />}
+        <span data-slot="trophy-shelf-badge-icon" className={cn("pointer-events-none relative grid size-full place-items-center", !shown && "opacity-45", classNames?.icon)}>{children}</span>
       </button>
       {detail && <span id={about} hidden>{detail}</span>}
     </li>
@@ -442,21 +459,26 @@ const WAVY = `M${Array.from({ length: 180 }, (_, i) => {
 }).join("L")}Z`;
 
 /** Where a badge will stand once it is earned. */
-const Outline = () => (
-  <svg aria-hidden viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 size-full!" fill="none" stroke="currentColor">
+const Outline = ({ className }: { className?: string }) => (
+  <svg data-slot="trophy-shelf-badge-outline" aria-hidden viewBox="0 0 40 40" className={cn("pointer-events-none absolute inset-0 size-full!", className)} fill="none" stroke="currentColor">
     <circle cx="20" cy="20" r="19" pathLength={48} strokeDasharray="1.1 1.9" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinecap="round" opacity=".55" />
   </svg>
 );
 
 /** Says what the badge under the pointer is for. Its children show when there is none. */
-function TrophyShelfDetail({ className, children, ...props }: React.ComponentProps<"div">) {
+function TrophyShelfDetail({ className, classNames, children, ...props }: React.ComponentProps<"div"> & { classNames?: ClassNames<"label" | "text"> }) {
   const { spot } = useTrophyShelf();
   const calm = useReducedMotion();
   return (
     <div data-slot="trophy-shelf-detail" aria-hidden={!!spot} className={cn("mt-4 grid min-h-11 text-[15px] leading-[22px] text-muted-foreground", className)} {...props}>
       <AnimatePresence initial={false}>
         <motion.div key={spot?.value ?? ""} className="[grid-area:1/1]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: calm ? 0 : 0.18 }}>
-          {spot ? <><p className="font-medium text-card-foreground">{spot.label}</p>{spot.detail && <p>{spot.detail}</p>}</> : children}
+          {spot ? (
+            <>
+              <p data-slot="trophy-shelf-detail-label" className={cn("font-medium text-card-foreground", classNames?.label)}>{spot.label}</p>
+              {spot.detail && <p data-slot="trophy-shelf-detail-text" className={classNames?.text}>{spot.detail}</p>}
+            </>
+          ) : children}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -471,4 +493,4 @@ const TrophyShelf = Object.assign(TrophyShelfRoot, {
   Detail: TrophyShelfDetail,
 });
 
-export { TrophyShelf, TrophyShelfHeader, TrophyShelfTitle, TrophyShelfShelves, TrophyShelfBadge, TrophyShelfDetail };
+export { TrophyShelf, TrophyShelfHeader, TrophyShelfTitle, TrophyShelfShelves, TrophyShelfBadge, TrophyShelfDetail, type TrophyShelfLabels };

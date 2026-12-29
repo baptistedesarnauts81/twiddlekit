@@ -99,12 +99,12 @@ export function Palette() {
   };
 
   return (
-    <CommandPalette open={open} onOpenChange={(next) => { setOpen(next); setCopied(""); }}>
+    <CommandPalette open={open} onOpenChange={(next) => { setOpen(next); setCopied(""); }} labels={{ name: "Search twiddlekit" }}>
       <CommandPalette.Trigger className="max-sm:size-11 max-sm:justify-center max-sm:px-0 max-sm:text-foreground sm:ml-2">
         <svg viewBox="0 0 24 24" className="size-[22px] sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         <span className="flex gap-1 max-sm:hidden"><CommandPalette.Key name="Mod" /><CommandPalette.Key name="k" /></span>
       </CommandPalette.Trigger>
-      <CommandPalette.Panel label="Search twiddlekit" className="md:h-[min(560px,calc(var(--view,100dvh)-24px))] md:w-[min(880px,calc(100%-48px))] md:mt-[max(12px,min(12vh,calc(50vh-280px)))]">
+      <CommandPalette.Panel className="md:h-[min(560px,calc(var(--view,100dvh)-24px))] md:w-[min(880px,calc(100%-48px))] md:mt-[max(12px,min(12vh,calc(50vh-280px)))]">
         <CommandPalette.Input placeholder="Find a component" />
         <span role="status" className="sr-only">{said}</span>
         <div className="flex min-h-0 flex-1 md:pr-2">

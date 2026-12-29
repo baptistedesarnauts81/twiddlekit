@@ -5,7 +5,7 @@ import { BeforeAfter } from "@/components/ui/before-after";
 // Two sample pictures. Use your own instead, in the same shape and size.
 export default function BeforeAfterDemo() {
   return (
-    <BeforeAfter defaultValue={55} label="Our homepage before and after the redesign" className="max-w-[720px]">
+    <BeforeAfter defaultValue={55} labels={{ name: "Our homepage before and after the redesign" }} className="max-w-[720px]">
       <BeforeAfter.After>
         <img src="https://twiddlekit.dev/demos/shop-now.webp" alt="The new homepage" />
         <BeforeAfter.Label>After</BeforeAfter.Label>

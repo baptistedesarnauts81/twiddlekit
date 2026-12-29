@@ -4,6 +4,17 @@ import * as React from "react";
 import { motion, useAnimationFrame, useInView, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
+
+/** The texts the goal writes. Numbers come formatted. */
+type GoalBarLabels = {
+  remaining: Label<{ left: string; count: number }>;
+  /** In its place once the goal is reached. */
+  reached: string;
+  /** How far it is, for screen readers. */
+  progress: Label<{ value: string; goal: string }>;
+};
+const LABELS: GoalBarLabels = { remaining: "{left} to go", reached: "Goal reached", progress: "{value} of {goal}" };
 
 type GoalBarContextValue = {
   value: number;
@@ -13,6 +24,7 @@ type GoalBarContextValue = {
   /** The value as it pours in. The liquid and the number both follow it, so they always agree. */
   level: MotionValue<number>;
   print: (value: number) => string;
+  words: GoalBarLabels;
   /** The gains on their way into the tank. */
   gainsRef: React.RefObject<Gain[]>;
   titleId: string;
@@ -44,6 +56,7 @@ type GoalBarProps = React.ComponentProps<"div"> & {
   locale?: string;
   /** Any `Intl.NumberFormat` options, such as `{ style: "currency", currency: "EUR" }`. */
   format?: Intl.NumberFormatOptions;
+  labels?: Partial<GoalBarLabels>;
 };
 
 /**
@@ -51,14 +64,14 @@ type GoalBarProps = React.ComponentProps<"div"> & {
  * The closer it gets, the calmer the liquid.
  * Its colour is one CSS variable: `className="[--goal:var(--chart-1)]"`.
  */
-function GoalBarRoot({ value, goal, locale = "en-US", format, className, children, ...props }: GoalBarProps) {
+function GoalBarRoot({ value, goal, locale = "en-US", format, labels, className, children, ...props }: GoalBarProps) {
   const calm = useReducedMotion();
   const titleId = React.useId();
   const level = useSpring(value, { stiffness: 36, damping: 12 }); // settles without overshoot
   const latest = React.useRef(value);
   const gainsRef = React.useRef<Gain[]>([]);
   const amounts = React.useMemo(() => {
-    const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, ...format, signDisplay: "always" });
+    const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format, signDisplay: "always" });
     const short = new Intl.NumberFormat(locale, { ...format, signDisplay: "always", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 });
     return (n: number) => (n >= 10000 ? short : plain).format(n);
   }, [locale, format]);
@@ -98,15 +111,16 @@ function GoalBarRoot({ value, goal, locale = "en-US", format, className, childre
   });
   const reached = goal > 0 && value >= goal && poured >= goal * 0.995;
   const print = React.useMemo(() => {
-    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, ...format });
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format });
     return (n: number) => number.format(n);
   }, [locale, format]);
-  const context = React.useMemo(() => ({ value, goal, reached, level, titleId, gainsRef, print }), [value, goal, reached, level, titleId, print]);
+  const words = React.useMemo(() => withLabels(LABELS, labels), [labels]);
+  const context = React.useMemo(() => ({ value, goal, reached, level, titleId, gainsRef, print, words }), [value, goal, reached, level, titleId, print, words]);
   return (
     <GoalBarContext.Provider value={context}>
       <div
         data-slot="goal-bar" data-reached={reached}
-        role="progressbar" aria-labelledby={titleId} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(value, goal)} aria-valuetext={`${print(value)} of ${print(goal)}`}
+        role="progressbar" aria-labelledby={titleId} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(value, goal)} aria-valuetext={write(words.progress, { value: print(value), goal: print(goal) })}
         className={cn(
           "w-full max-w-[360px] select-none overflow-hidden rounded-3xl border bg-card text-card-foreground",
           // Mixed with the text colour, so the words on it stay readable on light and dark cards.
@@ -139,7 +153,9 @@ type Water = { y: Float32Array; v: Float32Array; drops: (Drop | null)[]; hand: {
  * Holds the liquid. Everything inside is shown twice, once dry and once under the surface,
  * so words change colour exactly where the liquid covers them. Give it a height with `className`.
  */
-function GoalBarTank({ ref, className, children, onPointerMove, onPointerLeave, ...props }: React.ComponentProps<"div">) {
+function GoalBarTank({
+  ref, className, classNames, children, onPointerMove, onPointerLeave, ...props
+}: React.ComponentProps<"div"> & { classNames?: ClassNames<"liquid" | "wave" | "drop" | "amount"> }) {
   const { goal, reached, level, gainsRef } = useGoalBar();
   const still = useReducedMotion();
   const tank = React.useRef<HTMLDivElement>(null);
@@ -194,18 +210,18 @@ function GoalBarTank({ ref, className, children, onPointerMove, onPointerLeave, 
       {...props}
     >
       <div className="absolute inset-0">{children}</div>
-      <div ref={back} aria-hidden className={cn(LIQUID, "opacity-30")} style={{ clipPath: "inset(100% 0 0)" }} />
+      <div ref={back} data-slot="goal-bar-tank-wave" aria-hidden className={cn(LIQUID, "opacity-30", classNames?.wave)} style={{ clipPath: "inset(100% 0 0)" }} />
       <div ref={beads} aria-hidden className="pointer-events-none absolute inset-0">
         {Array.from({ length: DROPS }, (_, i) => (
           <div key={i} className="absolute top-0 left-[57%] text-card opacity-0">
             <svg className="absolute overflow-visible" width="1" height="1">
-              <path className="fill-(--goal) transition-[fill] duration-1000 group-data-[reached=true]/tank:fill-(--goal-reached)" />
+              <path data-slot="goal-bar-tank-drop" className={cn("fill-(--goal) transition-[fill] duration-1000 group-data-[reached=true]/tank:fill-(--goal-reached)", classNames?.drop)} />
             </svg>
-            <span className="absolute whitespace-nowrap text-[15px] leading-none font-semibold tabular-nums" />
+            <span data-slot="goal-bar-tank-amount" className={cn("absolute whitespace-nowrap text-[15px] leading-none font-semibold tabular-nums", classNames?.amount)} />
           </div>
         ))}
       </div>
-      <div ref={front} aria-hidden inert className={cn(LIQUID, "text-card")} style={{ clipPath: "inset(100% 0 0)" }}>
+      <div ref={front} data-slot="goal-bar-tank-liquid" aria-hidden inert className={cn(LIQUID, "text-card", classNames?.liquid)} style={{ clipPath: "inset(100% 0 0)" }}>
         <WetContext.Provider value={true}>{children}</WetContext.Provider>
       </div>
     </div>
@@ -314,7 +330,7 @@ function GoalBarTitle({ className, style, ...props }: React.ComponentProps<"p">)
 }
 
 /** A line across the tank at a value. Leave `value` out for the goal itself. */
-function GoalBarMark({ value, className, children, ...props }: React.ComponentProps<"div"> & { value?: number }) {
+function GoalBarMark({ value, className, classNames, children, ...props }: React.ComponentProps<"div"> & { value?: number; classNames?: ClassNames<"label" | "line"> }) {
   const { goal, print } = useGoalBar();
   const at = value ?? goal;
   return (
@@ -323,8 +339,8 @@ function GoalBarMark({ value, className, children, ...props }: React.ComponentPr
       className={cn("absolute right-0 flex flex-col items-end text-[15px] leading-7 tabular-nums", value === undefined ? "left-0" : "w-20", className)}
       {...props}
     >
-      <span className="whitespace-nowrap pr-6">{children ?? print(at)}</span>
-      <span className="w-full border-t-2 border-dashed border-current opacity-35" />
+      <span data-slot="goal-bar-mark-label" className={cn("whitespace-nowrap pr-6", classNames?.label)}>{children ?? print(at)}</span>
+      <span data-slot="goal-bar-mark-line" className={cn("w-full border-t-2 border-dashed border-current opacity-35", classNames?.line)} />
     </div>
   );
 }
@@ -345,12 +361,12 @@ function GoalBarValue({ className, ...props }: Omit<React.ComponentProps<"p">, "
 }
 
 /** How much is left. Its children are the words shown once the goal is reached. */
-function GoalBarRemaining({ className, children = "Goal reached", ...props }: React.ComponentProps<"p">) {
-  const { level, goal, reached, print } = useGoalBar();
-  const left = useTransform(level, (v) => `${print(Math.max(0, goal - v))} to go`);
+function GoalBarRemaining({ className, children, ...props }: React.ComponentProps<"p">) {
+  const { level, goal, reached, print, words } = useGoalBar();
+  const left = useTransform(level, (v) => { const count = Math.max(0, goal - v); return write(words.remaining, { left: print(count), count }); });
   return (
     <p data-slot="goal-bar-remaining" className={cn("text-[15px] leading-7 tabular-nums", className)} {...props}>
-      {reached ? children : <motion.span>{left}</motion.span>}
+      {reached ? (children === undefined ? words.reached : children) : <motion.span>{left}</motion.span>}
     </p>
   );
 }
@@ -364,4 +380,4 @@ const GoalBar = Object.assign(GoalBarRoot, {
   Remaining: GoalBarRemaining,
 });
 
-export { GoalBar, GoalBarTank, GoalBarTitle, GoalBarMark, GoalBarFooter, GoalBarValue, GoalBarRemaining };
+export { GoalBar, GoalBarTank, GoalBarTitle, GoalBarMark, GoalBarFooter, GoalBarValue, GoalBarRemaining, type GoalBarLabels };

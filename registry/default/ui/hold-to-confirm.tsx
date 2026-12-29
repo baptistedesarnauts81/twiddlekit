@@ -4,9 +4,20 @@ import * as React from "react";
 import { AnimatePresence, motion, useAnimationFrame, useInView, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
 
 /** `wait` is the time until `onConfirm` is finished, when it returns a promise. `ask` is for people who can't hold a button. */
 type HoldState = "idle" | "hold" | "wait" | "done" | "ask";
+
+type HoldToConfirmLabels = {
+  /** Shown for a moment after a press that was too short. */
+  hint: string;
+  /** Shown to people who can't hold a button, such as with a screen reader. They press twice instead. */
+  again: string;
+  /** After the check. */
+  done: string;
+};
+const LABELS: HoldToConfirmLabels = { hint: "Keep holding", again: "Press again to confirm", done: "Done" };
 
 type HoldToConfirmContextValue = {
   state: HoldState;
@@ -15,6 +26,7 @@ type HoldToConfirmContextValue = {
   ended: boolean;
   /** Counts the `Done` parts on the page. */
   count: React.Dispatch<React.SetStateAction<number>>;
+  words: HoldToConfirmLabels;
 };
 const HoldToConfirmContext = React.createContext<HoldToConfirmContextValue | null>(null);
 /** True in the copy of the words that is drawn in the liquid. An id or a ref only goes on the other one. */
@@ -57,6 +69,8 @@ type HoldToConfirmProps = Omit<React.ComponentProps<"button">, "onClick"> & {
   duration?: number;
   /** Milliseconds before a finished button goes back to the start. Left out, it stays finished. */
   resetAfter?: number;
+  labels?: Partial<HoldToConfirmLabels>;
+  classNames?: ClassNames<"liquid" | "wave">;
 };
 
 /**
@@ -64,7 +78,7 @@ type HoldToConfirmProps = Omit<React.ComponentProps<"button">, "onClick"> & {
  * Its colour is two CSS variables: `className="[--hold:var(--destructive)] [--hold-foreground:white]"`.
  */
 function HoldToConfirmRoot({
-  onConfirm, duration = 1300, resetAfter, disabled, className, children, ref,
+  onConfirm, duration = 1300, resetAfter, labels, disabled, className, classNames, children, ref,
   onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onContextMenu, onKeyDown, onKeyUp, onBlur, ...props
 }: HoldToConfirmProps) {
   const [state, setState] = React.useState<HoldState>("idle");
@@ -145,7 +159,7 @@ function HoldToConfirmRoot({
   });
 
   const where = (e: React.PointerEvent) => { const box = e.currentTarget.getBoundingClientRect(); return { x: (e.clientX - box.left) / box.width, near: e.clientX > box.left - 24 && e.clientX < box.right + 24 && e.clientY > box.top - 24 && e.clientY < box.bottom + 24 }; };
-  const context = React.useMemo(() => ({ state, hint, count, ended: state === "done" && ends > 0 }), [state, hint, ends]);
+  const context = React.useMemo(() => ({ state, hint, count, ended: state === "done" && ends > 0, words: withLabels(LABELS, labels) }), [state, hint, ends, labels]);
   const full = state === "wait" || state === "done";
   return (
     <HoldToConfirmContext.Provider value={context}>
@@ -204,8 +218,8 @@ function HoldToConfirmRoot({
         {...props}
       >
         <span ref={dry} className="col-start-1 row-start-1 grid place-items-center">{children}</span>
-        <span ref={deep} aria-hidden className="absolute inset-0 bg-(--hold) opacity-30" style={{ clipPath: "inset(100% 0 0)" }} />
-        <span ref={wet} aria-hidden className="absolute inset-0 grid place-items-center bg-(--hold) px-7 text-(--hold-foreground)" style={{ clipPath: "inset(100% 0 0)" }}>
+        <span ref={deep} data-slot="hold-to-confirm-wave" aria-hidden className={cn("absolute inset-0 bg-(--hold) opacity-30", classNames?.wave)} style={{ clipPath: "inset(100% 0 0)" }} />
+        <span ref={wet} data-slot="hold-to-confirm-liquid" aria-hidden className={cn("absolute inset-0 grid place-items-center bg-(--hold) px-7 text-(--hold-foreground)", classNames?.liquid)} style={{ clipPath: "inset(100% 0 0)" }}>
           <Wet.Provider value>{children}</Wet.Provider>
         </span>
       </button>
@@ -305,40 +319,41 @@ function Words({ show, className, children, id, ref, ...props }: React.Component
 }
 
 type LabelProps = React.ComponentProps<"span"> & {
-  /** Shown for a moment after a press that was too short. */
+  /** In place of the text in `labels`, when it needs more than words. */
   hint?: React.ReactNode;
   /** Shown while `onConfirm` is still busy. */
   wait?: React.ReactNode;
-  /** Shown to people who can't hold a button, such as with a screen reader. They press twice instead. */
+  /** In place of the text in `labels`. */
   again?: React.ReactNode;
+  classNames?: ClassNames<"hint" | "wait" | "again">;
 };
 
 /** What the button does. Its children are drawn twice, once dry and once wet, so keep them presentational. */
-function HoldToConfirmLabel({ hint: short = "Keep holding", wait, again = "Press again to confirm", id, ref, children, ...rest }: LabelProps) {
-  const { state, hint, ended } = useHoldToConfirm();
+function HoldToConfirmLabel({ hint: short, wait, again, id, ref, className, classNames, children, ...rest }: LabelProps) {
+  const { state, hint, ended, words } = useHoldToConfirm();
   const shown = ended ? null : state === "ask" ? "again" : state === "wait" && wait ? "wait" : hint ? "hint" : "label";
   return (
     <span className="col-start-1 row-start-1 grid place-items-center">
-      <Words data-slot="hold-to-confirm-label" id={id} ref={ref} show={shown === "label"} {...rest}>{children}</Words>
-      <Words data-slot="hold-to-confirm-hint" show={shown === "hint"} {...rest}>{short}</Words>
-      <Words data-slot="hold-to-confirm-wait" show={shown === "wait"} {...rest}><span className="animate-pulse motion-reduce:animate-none">{wait}</span></Words>
-      <Words data-slot="hold-to-confirm-again" show={shown === "again"} {...rest}>{again}</Words>
+      <Words data-slot="hold-to-confirm-label" id={id} ref={ref} show={shown === "label"} className={className} {...rest}>{children}</Words>
+      <Words data-slot="hold-to-confirm-hint" show={shown === "hint"} className={cn(className, classNames?.hint)} {...rest}>{short ?? words.hint}</Words>
+      <Words data-slot="hold-to-confirm-wait" show={shown === "wait"} className={cn(className, classNames?.wait)} {...rest}><span className="animate-pulse motion-reduce:animate-none">{wait}</span></Words>
+      <Words data-slot="hold-to-confirm-again" show={shown === "again"} className={cn(className, classNames?.again)} {...rest}>{again ?? words.again}</Words>
     </span>
   );
 }
 
 /** What it says when it is done. The check draws itself. Without this part, the label stays. */
-function HoldToConfirmDone({ children = "Done", ...props }: React.ComponentProps<"span">) {
-  const { ended, count } = useHoldToConfirm();
+function HoldToConfirmDone({ children, classNames, ...props }: React.ComponentProps<"span"> & { classNames?: ClassNames<"check"> }) {
+  const { ended, count, words } = useHoldToConfirm();
   React.useEffect(() => { count((n) => n + 1); return () => count((n) => n - 1); }, [count]);
   const calm = useReducedMotion();
   return (
     <span className="col-start-1 row-start-1 grid place-items-center">
       <Words data-slot="hold-to-confirm-done" show={ended} {...props}>
-        <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg data-slot="hold-to-confirm-done-check" className={classNames?.check} viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <motion.path d="M3.5 10.8l4.3 4.2 8.7-9.6" initial={{ pathLength: calm ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, delay: 0.14, ease: "easeOut" }} />
         </svg>
-        {children}
+        {children === undefined ? words.done : children}
       </Words>
     </span>
   );
@@ -346,4 +361,4 @@ function HoldToConfirmDone({ children = "Done", ...props }: React.ComponentProps
 
 const HoldToConfirm = Object.assign(HoldToConfirmRoot, { Label: HoldToConfirmLabel, Done: HoldToConfirmDone });
 
-export { HoldToConfirm, HoldToConfirmLabel, HoldToConfirmDone };
+export { HoldToConfirm, HoldToConfirmLabel, HoldToConfirmDone, type HoldToConfirmLabels };

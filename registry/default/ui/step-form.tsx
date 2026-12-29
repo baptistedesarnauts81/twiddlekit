@@ -4,6 +4,20 @@ import * as React from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
+
+type StepFormLabels = {
+  back: string;
+  next: string;
+  /** In place of `next` at the last question. */
+  finish: string;
+  /** What is wrong with an answer: there is none, or it isn't valid. `message` is the browser's own text, in the browser's language. */
+  missing: Label<{ message: string }>;
+  invalid: Label<{ message: string }>;
+  /** The line, for screen readers. */
+  progress: string;
+};
+const LABELS: StepFormLabels = { back: "Back", next: "Next", finish: "Finish", missing: "{message}", invalid: "{message}", progress: "Progress" };
 
 type StepFormContextValue = {
   /** The question being asked. Equal to `count` when all are answered. */
@@ -19,6 +33,7 @@ type StepFormContextValue = {
   next: () => void;
   back: () => void;
   steps: React.RefObject<HTMLDivElement | null>;
+  words: StepFormLabels;
 };
 const StepFormContext = React.createContext<StepFormContextValue | null>(null);
 
@@ -37,6 +52,7 @@ type StepFormProps = Omit<React.ComponentProps<"form">, "onSubmit"> & {
   onComplete?: (answers: FormData) => void;
   /** Called with the number of the question that comes up, from 0. */
   onStepChange?: (step: number) => void;
+  labels?: Partial<StepFormLabels>;
 };
 
 /**
@@ -44,7 +60,7 @@ type StepFormProps = Omit<React.ComponentProps<"form">, "onSubmit"> & {
  * and the browser's own rules, such as `required` and `type="email"`, are checked at each step.
  * The line's colour is one CSS variable: `className="[--step:var(--primary)]"`.
  */
-function StepFormRoot({ ref, onComplete, onStepChange, className, children, onInput, ...props }: StepFormProps) {
+function StepFormRoot({ ref, onComplete, onStepChange, labels, className, children, onInput, ...props }: StepFormProps) {
   const [at, setAt] = React.useState(0);
   const [count, setCount] = React.useState(0);
   const [answered, setAnswered] = React.useState(false);
@@ -55,6 +71,7 @@ function StepFormRoot({ ref, onComplete, onStepChange, className, children, onIn
   const steps = React.useRef<HTMLDivElement>(null);
   const slide = useMotionValue(0);
   const moved = React.useRef(false);
+  const words = withLabels(LABELS, labels);
 
   const fields = React.useCallback(() => [...(steps.current?.children[at]?.querySelectorAll<Field>("input, textarea, select") ?? [])], [at]);
   const check = React.useCallback(() => {
@@ -78,11 +95,17 @@ function StepFormRoot({ ref, onComplete, onStepChange, className, children, onIn
   const next = () => {
     if (at >= count) return;
     const wrong = fields().find((field) => !field.checkValidity());
-    if (wrong) { setError(wrong.validationMessage); wrong.focus({ preventScroll: true }); return; }
+    if (wrong) {
+      const { validationMessage: message, validity } = wrong;
+      // A message of your own, from `setCustomValidity`, is shown as it is.
+      setError(validity.customError ? message : write(validity.valueMissing ? words.missing : words.invalid, { message }));
+      wrong.focus({ preventScroll: true });
+      return;
+    }
     if (at === count - 1 && form.current) onComplete?.(new FormData(form.current));
     go(at + 1);
   };
-  const context: StepFormContextValue = { at, count, setCount, slide, answered, error, errorId: React.useId(), next, back: () => { if (at > 0) go(at - 1); }, steps };
+  const context: StepFormContextValue = { at, count, setCount, slide, answered, error, errorId: React.useId(), next, back: () => { if (at > 0) go(at - 1); }, steps, words };
   return (
     <StepFormContext.Provider value={context}>
       <form
@@ -104,8 +127,8 @@ function StepFormRoot({ ref, onComplete, onStepChange, className, children, onIn
  * An elastic line from one mark to the next. A good answer stretches it most of the way, thinner as it gets longer,
  * and "next" lets it slide home. After the last answer it bends into a tick.
  */
-function StepFormProgress({ ref, className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { at, count, answered } = useStepForm();
+function StepFormProgress({ ref, className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"line" | "marks"> }) {
+  const { at, count, answered, words } = useStepForm();
   const calm = useReducedMotion();
   const finished = count > 0 && at >= count;
   const box = React.useRef<HTMLDivElement>(null);
@@ -145,15 +168,15 @@ function StepFormProgress({ ref, className, ...props }: Omit<React.ComponentProp
   const rail = useTransform(bend, [0, 0.4], [1, 0]);
   return (
     <div
-      ref={box} data-slot="step-form-progress" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={count} aria-valuenow={Math.min(at, count)}
+      ref={box} data-slot="step-form-progress" role="progressbar" aria-label={words.progress} aria-valuemin={0} aria-valuemax={count} aria-valuenow={Math.min(at, count)}
       className={cn("h-7 w-full text-(--step)", className)} {...props}
     >
       {width > 0 && count > 0 && (
         <svg width={width} height="28" className="block overflow-visible" aria-hidden>
-          <motion.g style={{ opacity: rail }} className="fill-foreground/15">
+          <motion.g data-slot="step-form-progress-marks" style={{ opacity: rail }} className={cn("fill-foreground/15", classNames?.marks)}>
             {Array.from({ length: count }, (_, i) => <circle key={i} cx={3 + ((i + 1) / count) * (width - 6)} cy={middle} r="2.5" />)}
           </motion.g>
-          <motion.path d={d} strokeWidth={strokeWidth} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+          <motion.path data-slot="step-form-progress-line" className={classNames?.line} d={d} strokeWidth={strokeWidth} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
     </div>
@@ -170,7 +193,7 @@ function StepFormSteps({ ref, className, children, ...props }: React.ComponentPr
   React.useImperativeHandle(ref, () => steps.current!, [steps]);
   const all = React.Children.toArray(children);
   // Done has no fields of its own to ask for, so it is counted out by what is on the page.
-  React.useLayoutEffect(() => { setCount(steps.current!.querySelectorAll(":scope > [data-slot=step-form-step]").length); }, [all.length, setCount, steps]);
+  React.useLayoutEffect(() => { setCount(steps.current!.querySelectorAll(":scope > :has(> [data-slot=step-form-step])").length); }, [all.length, setCount, steps]);
   return (
     <div ref={steps} data-slot="step-form-steps" className={cn("-mx-6 mt-5 grid overflow-x-clip", className)} {...props}>
       {all.map((child, i) => <PlaceContext.Provider key={i} value={i}>{child}</PlaceContext.Provider>)}
@@ -178,27 +201,30 @@ function StepFormSteps({ ref, className, children, ...props }: React.ComponentPr
   );
 }
 
-function Page({ slot, className, children, ...props }: React.ComponentProps<"div"> & { slot: string }) {
+/** `page` is the box that slides, with the room at both sides. It matches the padding of the form. */
+type StepFormPageProps = React.ComponentProps<"div"> & { classNames?: ClassNames<"page"> };
+
+function Page({ classNames, ...props }: StepFormPageProps & { "data-slot": string }) {
   const { at, slide } = useStepForm();
   const i = React.useContext(PlaceContext);
   const away = useTransform(slide, (s) => i - s);
   const x = useTransform(away, (a) => `${Math.max(-1, Math.min(1, a)) * 100}%`);
   const opacity = useTransform(away, (a) => Math.max(0, 1 - Math.abs(a) * 1.15));
   return (
-    <motion.div className="col-start-1 row-start-1 min-w-0 px-6 outline-none" data-slot={slot} tabIndex={-1} inert={at !== i} style={{ x, opacity }}>
-      <div className={className} {...props}>{children}</div>
+    <motion.div data-slot="step-form-page" className={cn("col-start-1 row-start-1 min-w-0 px-6 outline-none", classNames?.page)} tabIndex={-1} inert={at !== i} style={{ x, opacity }}>
+      <div {...props} />
     </motion.div>
   );
 }
 
 /** One question with its field. */
-function StepFormStep(props: React.ComponentProps<"div">) {
-  return <Page slot="step-form-step" {...props} />;
+function StepFormStep(props: StepFormPageProps) {
+  return <Page data-slot="step-form-step" {...props} />;
 }
 
 /** Comes after the last question. The line ends up here as a tick, in the room at the top. */
-function StepFormDone({ className, ...props }: React.ComponentProps<"div">) {
-  return <Page slot="step-form-done" className={cn("pt-14 text-center text-[15px] leading-normal text-muted-foreground", className)} {...props} />;
+function StepFormDone({ className, ...props }: StepFormPageProps) {
+  return <Page data-slot="step-form-done" className={cn("pt-14 text-center text-[15px] leading-normal text-muted-foreground", className)} {...props} />;
 }
 
 /** The question. Give it the `htmlFor` of its field. */
@@ -226,15 +252,16 @@ function StepFormInput({ className, ...props }: React.ComponentProps<"input">) {
 
 type StepFormChoicesProps = Omit<React.ComponentProps<"div">, "children" | "onChange"> & {
   name: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: React.ReactNode }[];
   /** What the choice is about, for screen readers. */
   label: string;
   required?: boolean;
   defaultValue?: string;
+  classNames?: ClassNames<"choice">;
 };
 
 /** Answers to pick from. A tap also goes on to the next question; the arrow keys only choose. */
-function StepFormChoices({ name, options, label, required = true, defaultValue, className, ...props }: StepFormChoicesProps) {
+function StepFormChoices({ name, options, label, required = true, defaultValue, className, classNames, ...props }: StepFormChoicesProps) {
   const { next, at } = useStepForm();
   const place = React.useContext(PlaceContext);
   // Someone may press "next" before the tap does.
@@ -246,8 +273,8 @@ function StepFormChoices({ name, options, label, required = true, defaultValue, 
     <div data-slot="step-form-choices" role="radiogroup" aria-label={label} className={cn("mt-4 grid grid-cols-2 gap-2", className)} {...props}>
       {options.map((option) => (
         <label
-          key={option.value}
-          className="relative flex h-12 cursor-pointer items-center justify-center rounded-xl border px-3 text-center text-[15px] font-medium transition-colors duration-300 hover:border-foreground/30 has-checked:border-(--step) has-checked:bg-(--step)/10 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+          key={option.value} data-slot="step-form-choices-choice"
+          className={cn("relative flex h-12 cursor-pointer items-center justify-center rounded-xl border px-3 text-center text-[15px] font-medium transition-colors duration-300 hover:border-foreground/30 has-checked:border-(--step) has-checked:bg-(--step)/10 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50", classNames?.choice)}
         >
           <input
             type="radio" name={name} value={option.value} required={required} defaultChecked={option.value === defaultValue} className="absolute inset-0 size-full cursor-pointer opacity-0"
@@ -267,40 +294,40 @@ function StepFormChoices({ name, options, label, required = true, defaultValue, 
 /* ---------- buttons ---------- */
 
 /** A row for the buttons, with room above it for up to two lines on what is wrong with an answer. */
-function StepFormFooter({ className, children, ...props }: React.ComponentProps<"div">) {
+function StepFormFooter({ className, classNames, children, ...props }: React.ComponentProps<"div"> & { classNames?: ClassNames<"error" | "buttons"> }) {
   const { at, count, error, errorId } = useStepForm();
   const finished = count > 0 && at >= count;
   return (
     <div data-slot="step-form-footer" inert={finished} className={cn("transition-opacity duration-500", finished && "opacity-0", className)} {...props}>
-      <p id={errorId} role="alert" className={cn("flex h-12 items-center text-sm leading-tight text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))] transition-opacity duration-300", !error && "opacity-0")}>{error}</p>
-      <div className="flex justify-between gap-2">{children}</div>
+      <p id={errorId} data-slot="step-form-footer-error" role="alert" className={cn("flex h-12 items-center text-sm leading-tight text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))] transition-opacity duration-300", classNames?.error, !error && "opacity-0")}>{error}</p>
+      <div data-slot="step-form-footer-buttons" className={cn("flex justify-between gap-2", classNames?.buttons)}>{children}</div>
     </div>
   );
 }
 
-function StepFormBack({ className, children = "Back", ...props }: React.ComponentProps<"button">) {
-  const { at, back } = useStepForm();
+function StepFormBack({ className, children, onClick, ...props }: React.ComponentProps<"button">) {
+  const { at, back, words } = useStepForm();
   return (
     <button
-      type="button" data-slot="step-form-back" onClick={back} inert={at === 0}
+      type="button" data-slot="step-form-back" onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) back(); }} inert={at === 0}
       className={cn("h-11 cursor-pointer rounded-xl px-4 text-[15px] font-medium text-muted-foreground outline-none transition-[opacity,color] duration-300 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50", at === 0 && "opacity-0", className)}
       {...props}
     >
-      {children}
+      {children === undefined ? words.back : children}
     </button>
   );
 }
 
 /** Goes on, if the answer is fine. Enter does the same. */
-function StepFormNext({ className, children = "Next", last = "Finish", ...props }: React.ComponentProps<"button"> & { /** Replaces the text at the last question. */ last?: React.ReactNode }) {
-  const { at, count } = useStepForm();
+function StepFormNext({ className, children, last, ...props }: React.ComponentProps<"button"> & { /** In place of the children at the last question. */ last?: React.ReactNode }) {
+  const { at, count, words } = useStepForm();
   return (
     <button
       type="submit" data-slot="step-form-next"
       className={cn("h-11 min-w-24 cursor-pointer rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     >
-      {count > 0 && at >= count - 1 ? last : children}
+      {count > 0 && at >= count - 1 ? last ?? words.finish : children === undefined ? words.next : children}
     </button>
   );
 }
@@ -321,5 +348,5 @@ const StepForm = Object.assign(StepFormRoot, {
 
 export {
   StepForm, StepFormProgress, StepFormSteps, StepFormStep, StepFormQuestion, StepFormHint, StepFormInput, StepFormChoices, StepFormDone,
-  StepFormFooter, StepFormBack, StepFormNext,
+  StepFormFooter, StepFormBack, StepFormNext, type StepFormLabels,
 };

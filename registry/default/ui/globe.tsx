@@ -6,6 +6,13 @@ import { useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { useCanvas, type Frame } from "@/registry/default/hooks/use-canvas";
 import { countryDots, landDots, toVec, type Vec } from "@/registry/default/lib/globe-data";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
+
+type GlobeLabels = {
+  /** What the globe is, for screen readers. */
+  name: string;
+};
+const LABELS: GlobeLabels = { name: "Globe" };
 
 /** Anything placed on the globe. The parts below add these, and the globe moves and draws them. */
 type Marker = {
@@ -44,6 +51,7 @@ type GlobeContextValue = {
   relabel: (id: string, label: React.ReactNode) => void;
   /** The marker the tooltip is about. */
   active: Marker | null;
+  locale: string;
   tooltip: React.RefObject<HTMLDivElement | null>;
 };
 const GlobeContext = React.createContext<GlobeContextValue | null>(null);
@@ -62,16 +70,28 @@ const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Turn the globe so that a point faces the viewer, slightly above the middle so a pin is seen from the side. */
 const facing = ([x, y, z]: Vec) => ({ yaw: -Math.atan2(x, z), pitch: clamp(Math.asin(y) - 0.22, -0.6, 0.8) });
 
+type GlobeProps = React.ComponentProps<"div"> & {
+  /** Turns slowly when nobody touches it. */
+  autoRotate?: boolean;
+  /** The language of the country names. */
+  locale?: string;
+  labels?: Partial<GlobeLabels>;
+  classNames?: ClassNames<"sea" | "dots">;
+};
+
 /**
  * A globe made of dots. Put countries, pins and pulses inside it, in any order.
  * Drag it to spin it. Its colours are CSS variables: `--globe-sea` and `--globe-land`.
  */
 function GlobeRoot({
   autoRotate = false,
+  locale = "en",
+  labels,
+  classNames,
   className,
   children,
   ...props
-}: React.ComponentProps<"div"> & { autoRotate?: boolean }) {
+}: GlobeProps) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const world = React.useRef<World>({
     markers: new Map(), made: 0, yaw: 1.2, pitch: 0.35, yawSpeed: 0, pitchSpeed: 0, aim: null,
@@ -101,7 +121,7 @@ function GlobeRoot({
       if (marker) marker.label = label;
     },
   }), []);
-  const context = React.useMemo(() => ({ ...actions, active, tooltip }), [actions, active]);
+  const context = React.useMemo(() => ({ ...actions, active, tooltip, locale }), [actions, active, locale]);
 
   useCanvas(canvas, (frame) => {
     const w = world.current;
@@ -126,14 +146,14 @@ function GlobeRoot({
   return (
     <GlobeContext.Provider value={context}>
       <div
-        data-slot="globe" role="group" aria-label="Globe"
+        data-slot="globe" role="group" aria-label={withLabels(LABELS, labels).name}
         className={cn("relative aspect-square w-full max-w-sm select-none", className)}
         {...props}
       >
-        <div data-slot="globe-sea" className="absolute inset-[8.8%] rounded-full bg-(--globe-sea,var(--card))" />
+        <div data-slot="globe-sea" className={cn("absolute inset-[8.8%] rounded-full bg-(--globe-sea,var(--card))", classNames?.sea)} />
         <canvas
-          ref={canvas} aria-hidden
-          className="absolute inset-0 size-full cursor-grab touch-pan-y text-(--globe-land,color-mix(in_oklab,var(--muted-foreground)_45%,transparent)) active:cursor-grabbing"
+          ref={canvas} data-slot="globe-dots" aria-hidden
+          className={cn("absolute inset-0 size-full cursor-grab touch-pan-y text-(--globe-land,color-mix(in_oklab,var(--muted-foreground)_45%,transparent)) active:cursor-grabbing", classNames?.dots)}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             Object.assign(world.current, { held: true, aim: null, yawSpeed: 0, pitchSpeed: 0, pointer: local(e) });
@@ -195,18 +215,20 @@ function middle(dots: Vec[]): Vec | undefined {
 function GlobeCountry({
   ref,
   code,
-  label = countryName(code),
+  label: ownLabel,
   focus = false,
   className,
   ...props
 }: PartProps & { /** Two-letter ISO code, such as "FR". */ code: string }) {
+  const { locale } = useGlobe();
+  const label = ownLabel ?? countryName(code, locale);
   const swatch = useMarker("country", code, label, focus, ref);
   return <span ref={swatch} data-slot="globe-country" className={cn("sr-only text-visitor", className)} {...props}>{label}</span>;
 }
 
-function countryName(code: string) {
+function countryName(code: string, locale: string) {
   try {
-    return new Intl.DisplayNames("en", { type: "region" }).of(code.toUpperCase());
+    return new Intl.DisplayNames(locale, { type: "region" }).of(code.toUpperCase());
   } catch {
     return code;
   }
@@ -390,4 +412,4 @@ const Globe = Object.assign(GlobeRoot, {
   Tooltip: GlobeTooltip,
 });
 
-export { Globe, GlobeCountry, GlobePin, GlobePulse, GlobeTooltip };
+export { Globe, GlobeCountry, GlobePin, GlobePulse, GlobeTooltip, type GlobeLabels };

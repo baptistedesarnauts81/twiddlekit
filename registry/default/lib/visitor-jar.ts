@@ -11,7 +11,7 @@ export type Visitor = {
 };
 export type Exit = "balloon" | "ufo" | "portal" | "close";
 /** Theme colours, plus the font for the numbers on groups. */
-export type Look = { visitor: string; sale: string; line: string; paper: string; font: string };
+export type Look = { visitor: string; sale: string; line: string; paper: string; font: string; /** What to write on a group of each size, if not our own. */ sizes?: string[] };
 
 type Wear = "none" | "tuft" | "antenna" | "ears" | "glasses" | "headphones" | "cheeks" | "freckles";
 export type Person = {
@@ -233,7 +233,7 @@ export function drawPerson(g: CanvasRenderingContext2D, p: Person, held: boolean
   if (p.level) {
     g.scale(0.01, 0.01); // canvas can't set type smaller than a pixel, so draw it large and scale down
     g.font = `700 ${p.level === 2 ? 46 : 52}px ${look.font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
-    g.fillText(LABELS[p.level], 0, 48);
+    g.fillText((look.sizes ?? SIZES)[p.level], 0, 48, 170);
   } else if (joy) { g.fillStyle = "#fff"; g.beginPath(); g.arc(0, my, 0.2, 0, Math.PI); g.fill(); }
   else if (surprised) { g.fillStyle = INK; g.beginPath(); g.ellipse(0, my + 0.1, 0.09, 0.12, 0, 0, 7); g.fill(); }
   else if (p.mouth || p.bought || p.out) { g.strokeStyle = "#fff"; g.lineWidth = 0.08; g.beginPath(); g.arc(0, my - 0.06, 0.17, 0.35, Math.PI - 0.35); g.stroke(); }
@@ -242,7 +242,7 @@ export function drawPerson(g: CanvasRenderingContext2D, p: Person, held: boolean
 
 /* ---------- crowds: how many characters of each size ---------- */
 
-const LABELS = ["1", "10", "100", "1k", "10k", "100k", "1M", "10M"];
+export const SIZES = ["1", "10", "100", "1k", "10k", "100k", "1M", "10M"];
 export const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
 /** counts[2] is how many characters stand for 100 people, and so on. They always add up to `n`. */
@@ -258,7 +258,7 @@ export function countCrowd(n: number, max: number, before: number[] | null): num
     counts[i]--; counts[i - 1] += 10;
   }
   for (const keep of [10, 0]) // join up from the smallest, first keeping ten of every size, then fewer if it is still too many
-    for (let i = keep ? 0 : 1; sum(counts) > max && i < LABELS.length - 1;) {
+    for (let i = keep ? 0 : 1; sum(counts) > max && i < SIZES.length - 1;) {
       if (at(i) < keep + 10) { i++; continue; }
       counts[i] -= 10; counts[i + 1] = at(i + 1) + 1;
     }

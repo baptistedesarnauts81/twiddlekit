@@ -4,6 +4,7 @@ import * as React from "react";
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import type { ClassNames } from "@/registry/default/lib/twiddlekit";
 
 type FlowTabsContextValue = {
   id: string;
@@ -87,8 +88,11 @@ const WetContext = React.createContext(false);
 /** False until the drop is placed. Until then the open tab is coloured the plain way, also on the server. */
 const PlacedContext = React.createContext(false);
 
-/** The row. When the tabs don't fit it scrolls, and keeps the open one in view. */
-function FlowTabsList({ className, children, onKeyDown, ...props }: React.ComponentProps<"div">) {
+/**
+ * The row. When the tabs don't fit it scrolls, and keeps the open one in view.
+ * The colours of the drop are two CSS variables: `className="[--tab:var(--sale)] [--tab-foreground:white]"`.
+ */
+function FlowTabsList({ className, classNames, children, onKeyDown, ...props }: React.ComponentProps<"div"> & { classNames?: ClassNames<"scroller" | "row" | "drop"> }) {
   const { value, select, setOrder } = useFlowTabs();
   const calm = useReducedMotion();
   const scroller = React.useRef<HTMLDivElement>(null);
@@ -198,7 +202,7 @@ function FlowTabsList({ className, children, onKeyDown, ...props }: React.Compon
   return (
     <div
       data-slot="flow-tabs-list" role="tablist"
-      className={cn("w-fit max-w-full overflow-hidden rounded-2xl bg-muted has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50", className)}
+      className={cn("w-fit max-w-full overflow-hidden rounded-2xl bg-muted [--tab-foreground:var(--primary-foreground)] [--tab:var(--primary)] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50", className)}
       onKeyDown={(e) => {
         onKeyDown?.(e);
         if (e.defaultPrevented) return;
@@ -214,12 +218,12 @@ function FlowTabsList({ className, children, onKeyDown, ...props }: React.Compon
       {...props}
     >
       <div
-        ref={scroller} onScroll={lookAtEnds}
-        className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        ref={scroller} data-slot="flow-tabs-list-scroller" onScroll={lookAtEnds}
+        className={cn("overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", classNames?.scroller)}
         style={ends.left || ends.right ? { maskImage: `linear-gradient(to right, ${ends.left ? "transparent" : "#000"}, #000 28px, #000 calc(100% - 28px), ${ends.right ? "transparent" : "#000"})` } : undefined}
       >
         <div
-          ref={row} className="relative flex w-max min-w-full select-none p-1"
+          ref={row} data-slot="flow-tabs-list-row" className={cn("relative flex w-max min-w-full select-none p-1", classNames?.row)}
           onPointerDown={(e) => {
             dragged.current = false;
             const own = spotOf(value);
@@ -232,7 +236,7 @@ function FlowTabsList({ className, children, onKeyDown, ...props }: React.Compon
         >
           <PlacedContext.Provider value={placed}>{children}</PlacedContext.Provider>
           {placed && (
-            <motion.div aria-hidden className="pointer-events-none absolute inset-0 flex bg-primary p-1 text-primary-foreground" style={{ clipPath: shape as MotionValue<string> }}>
+            <motion.div data-slot="flow-tabs-list-drop" aria-hidden className={cn("pointer-events-none absolute inset-0 flex bg-(--tab) p-1 text-(--tab-foreground)", classNames?.drop)} style={{ clipPath: shape as MotionValue<string> }}>
               <WetContext.Provider value>{children}</WetContext.Provider>
             </motion.div>
           )}
@@ -255,7 +259,7 @@ function FlowTabsTab({ value, className, children, onClick, ...props }: FlowTabs
     <button
       type="button" role="tab" id={`${id}-tab-${value}`} aria-controls={`${id}-panel-${value}`} aria-selected={on} tabIndex={on ? 0 : -1}
       data-slot="flow-tabs-tab" data-value={value}
-      className={cn(look, "cursor-pointer text-muted-foreground outline-none transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40", on && "touch-pan-y", on && !placed && "bg-primary text-primary-foreground hover:text-primary-foreground", className)}
+      className={cn(look, "cursor-pointer text-muted-foreground outline-none transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40", on && "touch-pan-y", on && !placed && "bg-(--tab) text-(--tab-foreground) hover:text-(--tab-foreground)", className)}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) select(value); }}
       {...props}
     >

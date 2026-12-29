@@ -6,6 +6,7 @@ import {
 } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 type StatRange = {
   /** Shown on the range's button, such as "7 days". Must be unique. */
@@ -17,6 +18,18 @@ type StatRange = {
   points: { label: string; value: number }[];
 };
 
+/** The texts the card writes. The rest comes with your ranges. */
+type StatCardLabels = {
+  /** `change` is a percentage without its sign, and `against` is what the range compares with. */
+  change: Label<{ change: string; against: string }>;
+  /** Read out before the change, because a screen reader can't see the arrow. */
+  up: string;
+  down: string;
+  /** The buttons together, for screen readers. */
+  ranges: string;
+};
+const LABELS: StatCardLabels = { change: "{change} vs {against}", up: "Up", down: "Down", ranges: "Range" };
+
 type StatCardContextValue = {
   ranges: StatRange[];
   range: StatRange;
@@ -24,6 +37,9 @@ type StatCardContextValue = {
   /** The point being looked at, while someone slides along the chart. */
   spot: number | null;
   setSpot: (spot: number | null) => void;
+  words: StatCardLabels;
+  locale: string;
+  format?: Intl.NumberFormatOptions;
 };
 const StatCardContext = React.createContext<StatCardContextValue | null>(null);
 
@@ -42,21 +58,26 @@ type StatCardProps = React.ComponentProps<"div"> & {
   range?: string;
   defaultRange?: string;
   onRangeChange?: (label: string) => void;
+  /** How numbers are written. */
+  locale?: string;
+  /** Any `Intl.NumberFormat` options for the value, such as `{ style: "currency", currency: "EUR" }`. */
+  format?: Intl.NumberFormatOptions;
+  labels?: Partial<StatCardLabels>;
 };
 
 /**
  * A stat whose digits roll like wheels and whose chart glides between ranges.
  * Its accent is one CSS variable: `className="[--stat:var(--visitor)]"`.
  */
-function StatCardRoot({ ranges, range, defaultRange, onRangeChange, className, children, ...props }: StatCardProps) {
+function StatCardRoot({ ranges, range, defaultRange, onRangeChange, locale = "en-US", format, labels, className, children, ...props }: StatCardProps) {
   const [own, setOwn] = React.useState(defaultRange);
   const [spot, setSpot] = React.useState<number | null>(null);
   const shown = ranges.find((r) => r.label === (range ?? own)) ?? ranges[0];
   const context = React.useMemo(() => ({
-    ranges, range: shown, setSpot,
+    ranges, range: shown, setSpot, locale, format, words: withLabels(LABELS, labels),
     spot: spot === null ? null : Math.min(spot, shown.points.length - 1),
     select: (label: string) => { setOwn(label); onRangeChange?.(label); },
-  }), [ranges, shown, spot, onRangeChange]);
+  }), [ranges, shown, spot, onRangeChange, locale, format, labels]);
   return (
     <StatCardContext.Provider value={context}>
       <div
@@ -82,8 +103,8 @@ function StatCardTitle({ className, children, ...props }: React.ComponentProps<"
 }
 
 /** How much the value went up or down. */
-function StatCardChange({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
-  const { range, spot } = useStatCard();
+function StatCardChange({ className, classNames, ...props }: Omit<React.ComponentProps<"span">, "children"> & { classNames?: ClassNames<"arrow"> }) {
+  const { range, spot, words, locale } = useStatCard();
   if (spot !== null) return null;
   const change = range.previous ? Math.round((range.value / range.previous - 1) * 100) : 0;
   const up = change >= 0;
@@ -98,11 +119,11 @@ function StatCardChange({ className, ...props }: Omit<React.ComponentProps<"span
       )}
       {...props}
     >
-      <motion.svg viewBox="0 0 12 12" width="12" height="12" aria-hidden initial={false} animate={{ rotate: up ? 0 : 180 }} transition={SMOOTH}>
+      <motion.svg data-slot="stat-card-change-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden className={classNames?.arrow} initial={false} animate={{ rotate: up ? 0 : 180 }} transition={SMOOTH}>
         <path d="M6 10.5v-9M2 5.5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </motion.svg>
-      <span className="sr-only">{up ? "Up" : "Down"}</span>
-      {Math.abs(change)}% vs {range.against}
+      <span className="sr-only">{up ? words.up : words.down}</span>
+      {write(words.change, { change: new Intl.NumberFormat(locale, { style: "percent" }).format(Math.abs(change) / 100), against: range.against })}
     </span>
   );
 }
@@ -110,19 +131,22 @@ function StatCardChange({ className, ...props }: Omit<React.ComponentProps<"span
 /* ---------- value ---------- */
 
 type StatCardValueProps = Omit<React.ComponentProps<"div">, "children"> & {
+  /** Set these here or on the whole card. */
   locale?: string;
-  /** Any `Intl.NumberFormat` options, such as `{ style: "currency", currency: "EUR" }`. */
   format?: Intl.NumberFormatOptions;
+  classNames?: RollingClassNames;
 };
+type RollingClassNames = ClassNames<"digit" | "symbol">;
 
 /** The number, on wheels. */
-function StatCardValue({ locale = "en-US", format, className, ...props }: StatCardValueProps) {
-  const { range, spot } = useStatCard();
-  const text = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, numberingSystem: "latn", ...format })
+function StatCardValue({ locale, format, classNames, className, ...props }: StatCardValueProps) {
+  const { range, spot, ...card } = useStatCard();
+  const own = format ?? card.format;
+  const text = new Intl.NumberFormat(locale ?? card.locale, { maximumFractionDigits: own?.minimumFractionDigits ?? 0, numberingSystem: "latn", ...own })
     .format(spot === null ? range.value : range.points[spot].value);
   return (
     <div data-slot="stat-card-value" className={cn("mt-1 px-6 text-[60px] font-semibold leading-[1.2] tracking-tight tabular-nums", className)} {...props}>
-      <Rolling text={text} />
+      <Rolling text={text} classNames={classNames} />
     </div>
   );
 }
@@ -130,7 +154,7 @@ function StatCardValue({ locale = "en-US", format, className, ...props }: StatCa
 const isDigit = (char: string) => char >= "0" && char <= "9";
 
 /** Rolls the digits of any formatted number. Everything else, such as "$" or ",", stays as it is. */
-function Rolling({ text }: { text: string }) {
+function Rolling({ text, classNames }: { text: string; classNames?: RollingClassNames }) {
   const chars = [...text];
   const first = chars.findIndex(isDigit), last = chars.length - 1 - [...chars].reverse().findIndex(isDigit);
   const digits = chars.filter(isDigit);
@@ -145,11 +169,11 @@ function Rolling({ text }: { text: string }) {
             if (isDigit(char)) {
               place--;
               // How many times this wheel has turned: 1,234 has turned the tens wheel 123 times.
-              return <Digit key={place} place={place} turns={Number(digits.slice(0, digits.length - place).join(""))} />;
+              return <Digit key={place} className={classNames?.digit} place={place} turns={Number(digits.slice(0, digits.length - place).join(""))} />;
             }
             return (
               <motion.span
-                key={`mark-${last - first - i}`} transition={SMOOTH}
+                key={`mark-${last - first - i}`} data-slot="stat-card-value-symbol" className={classNames?.symbol} transition={SMOOTH}
                 initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }}
               >
                 {char}
@@ -163,7 +187,7 @@ function Rolling({ text }: { text: string }) {
   );
 }
 
-function Digit({ turns, place }: { turns: number; place: number }) {
+function Digit({ turns, place, className }: { turns: number; place: number; className?: string }) {
   const calm = useReducedMotion();
   const stiffness = 150 - Math.min(8, place) * 14;
   const wheel = useSpring(turns - 3, { stiffness, damping: 2 * Math.sqrt(stiffness) }); // settles without overshoot
@@ -176,8 +200,8 @@ function Digit({ turns, place }: { turns: number; place: number }) {
   }, [turns, wheel, calm]);
   return (
     <motion.span
-      initial={{ width: 0, opacity: 0 }} animate={{ width: "0.62em", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={SMOOTH}
-      className="relative inline-block h-[1.2em] overflow-hidden [mask-image:linear-gradient(transparent,#000_18%,#000_82%,transparent)]"
+      data-slot="stat-card-value-digit" initial={{ width: 0, opacity: 0 }} animate={{ width: "0.62em", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={SMOOTH}
+      className={cn("relative inline-block h-[1.2em] overflow-hidden [mask-image:linear-gradient(transparent,#000_18%,#000_82%,transparent)]", className)}
     >
       {Array.from({ length: 10 }, (_, n) => <Face key={n} n={n} wheel={wheel} />)}
     </motion.span>
@@ -208,7 +232,9 @@ function sample(points: StatRange["points"]) {
 }
 
 /** The line. Slide along it and the title and value follow. Set its height with `className`. */
-function StatCardChart({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+function StatCardChart({
+  className, classNames, onPointerDown, onPointerMove, onPointerUp, onPointerLeave, onPointerCancel, ...props
+}: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"line" | "area" | "dot"> }) {
   const { range, spot, setSpot } = useStatCard();
   const { points } = range;
   const line = React.useRef<SVGPathElement>(null);
@@ -238,19 +264,19 @@ function StatCardChart({ className, ...props }: Omit<React.ComponentProps<"div">
     <div
       data-slot="stat-card-chart"
       className={cn("relative mt-2 h-25 cursor-ew-resize touch-pan-y text-(--stat)", className)}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); scrub(e); }}
-      onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) scrub(e); }}
-      onPointerUp={(e) => { if (e.pointerType !== "mouse") setSpot(null); }}
-      onPointerLeave={() => setSpot(null)} onPointerCancel={() => setSpot(null)}
+      onPointerDown={(e) => { onPointerDown?.(e); e.currentTarget.setPointerCapture(e.pointerId); scrub(e); }}
+      onPointerMove={(e) => { onPointerMove?.(e); if (e.pointerType === "mouse" || e.buttons) scrub(e); }}
+      onPointerUp={(e) => { onPointerUp?.(e); if (e.pointerType !== "mouse") setSpot(null); }}
+      onPointerLeave={(e) => { onPointerLeave?.(e); setSpot(null); }} onPointerCancel={(e) => { onPointerCancel?.(e); setSpot(null); }}
       {...props}
     >
       <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
-        <path ref={fill} fill="currentColor" opacity=".12" />
-        <path ref={line} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path ref={fill} data-slot="stat-card-chart-area" className={classNames?.area} fill="currentColor" opacity=".12" />
+        <path ref={line} data-slot="stat-card-chart-line" className={classNames?.line} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
       {at && (
         <motion.i
-          className="pointer-events-none absolute -ml-2 -mt-2 size-4 rounded-full border-[3px] border-card bg-current"
+          data-slot="stat-card-chart-dot" className={cn("pointer-events-none absolute -ml-2 -mt-2 size-4 rounded-full border-[3px] border-card bg-current", classNames?.dot)}
           initial={{ scale: 0.6, ...at }} animate={{ scale: 1, ...at }} transition={{ type: "spring", stiffness: 600, damping: 49 }}
         />
       )}
@@ -264,23 +290,23 @@ function StatCardFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /** One button for each range. */
-function StatCardRanges({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { ranges, range, select } = useStatCard();
+function StatCardRanges({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"highlight" | "button"> }) {
+  const { ranges, range, select, words } = useStatCard();
   const at = ranges.indexOf(range);
   return (
     <div
-      data-slot="stat-card-ranges" role="group" aria-label="Range"
+      data-slot="stat-card-ranges" role="group" aria-label={words.ranges}
       className={cn("relative flex rounded-2xl bg-muted p-1 in-data-[slot=stat-card-footer]:bg-card", className)}
       {...props}
     >
       {/* Placed in percentages, not measured, so it stays put when the rest of the card changes size. */}
       <span aria-hidden className="pointer-events-none absolute inset-1">
-        <motion.span className="block h-full rounded-xl bg-primary" style={{ width: `${100 / ranges.length}%` }} initial={false} animate={{ x: `${at * 100}%` }} transition={SMOOTH} />
+        <motion.span data-slot="stat-card-ranges-highlight" className={cn("block h-full rounded-xl bg-primary", classNames?.highlight)} style={{ width: `${100 / ranges.length}%` }} initial={false} animate={{ x: `${at * 100}%` }} transition={SMOOTH} />
       </span>
       {ranges.map(({ label }) => (
         <button
-          key={label} type="button" aria-pressed={label === range.label} onClick={() => select(label)}
-          className="relative h-11 min-w-0 flex-1 cursor-pointer rounded-xl text-[15px] font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:text-primary-foreground"
+          key={label} type="button" data-slot="stat-card-ranges-button" aria-pressed={label === range.label} onClick={() => select(label)}
+          className={cn("relative h-11 min-w-0 flex-1 cursor-pointer rounded-xl text-[15px] font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:text-primary-foreground", classNames?.button)}
         >
           {label}
         </button>
@@ -300,5 +326,6 @@ const StatCard = Object.assign(StatCardRoot, {
 });
 
 export {
-  StatCard, StatCardHeader, StatCardTitle, StatCardChange, StatCardValue, StatCardChart, StatCardFooter, StatCardRanges, type StatRange,
+  StatCard, StatCardHeader, StatCardTitle, StatCardChange, StatCardValue, StatCardChart, StatCardFooter, StatCardRanges,
+  type StatCardLabels, type StatRange,
 };

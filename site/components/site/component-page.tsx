@@ -3,8 +3,8 @@
 import * as React from "react";
 import { demos } from "@/components/demos";
 import { kits } from "@/content/kits";
-import { find, type Details } from "@/content/library";
-import { notes, type Notes, type Part } from "@/content/props";
+import { find, type Details, type Words } from "@/content/library";
+import { notes, wordsIntro, type Notes, type Part } from "@/content/props";
 import { site } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { AddIt } from "./add-it";
@@ -30,6 +30,22 @@ function PartDocs({ part, about, props }: Part) {
           ))}
         </dl>
       )}
+    </div>
+  );
+}
+
+/** Text with code between backticks. */
+const withCode = (text: string) => text.split("`").map((part, i) => (i % 2 ? <code key={i} className="font-mono text-[.9em] text-foreground">{part}</code> : part));
+
+/** Words that belong together, with what they say when nobody changes them. */
+function WordsDocs({ about, words }: Words) {
+  const extra = [...new Set(words.flatMap(({ text, values }) => values.filter((value) => !text.includes(`{${value}}`))))];
+  return (
+    <div className="grid gap-x-6 gap-y-1 rounded-xl bg-muted px-4 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <dt className="grid min-w-0 gap-2">
+        {words.map(({ name, text }) => <span key={name} className="block"><code className="font-mono text-sm font-semibold">{name}</code><span className="block break-words text-sm text-muted-foreground">{text}</span></span>)}
+      </dt>
+      <dd className="text-[15px]">{withCode(about)}{extra.length > 0 && <span className="block text-sm text-muted-foreground">Can also use {extra.map((value) => `{${value}}`).join(" and ")}</span>}</dd>
     </div>
   );
 }
@@ -91,6 +107,13 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
               <h2 className={heading}>{note.parts.length > 1 ? "Parts" : "Options"}</h2>
               <p className="mb-6 mt-2 text-muted-foreground">{note.parts.length > 1 ? "Each part" : "It"} also takes className and the usual props of the element it renders.{note.types && ` ${note.types}`}</p>
               {note.parts.map((part) => <PartDocs key={part.part} {...part} />)}
+            </section>
+          )}
+          {details.words.length > 0 && (
+            <section>
+              <h2 className={heading}>Words</h2>
+              <p className="mb-6 mt-2 text-muted-foreground">{withCode(wordsIntro(note.parts[0].part, details.words))}</p>
+              <dl className="grid grid-cols-1 gap-2">{details.words.map((group) => <WordsDocs key={group.words[0].name} {...group} />)}</dl>
             </section>
           )}
           <section className="grid grid-cols-1 gap-8 sm:grid-cols-2">

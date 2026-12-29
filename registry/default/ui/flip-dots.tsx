@@ -67,7 +67,7 @@ type Align = "left" | "center" | "right";
 
 /** Prints a number short enough to fit: 128,400 becomes 128.4K on a narrow board. */
 function fit(value: number, columns: number, locale: string, format?: Intl.NumberFormatOptions) {
-  const base = { numberingSystem: "latn", maximumFractionDigits: 0, ...format } as Intl.NumberFormatOptions;
+  const base = { numberingSystem: "latn", maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format } as Intl.NumberFormatOptions;
   const full = new Intl.NumberFormat(locale, base).format(value);
   if (widthOf(full) <= columns) return full;
   for (const digits of [1, 0]) {
@@ -93,11 +93,11 @@ function FlipDotsText({ children, align = "left", ...props }: LineProps & { chil
 }
 
 /** A bar of discs, for how far along something is. */
-function FlipDotsProgress({ value, max = 100, rows = 2, ...props }: LineProps & { value: number; max?: number; rows?: number }) {
+function FlipDotsProgress({ value, max = 100, rows = 2, locale = "en-US", ...props }: LineProps & { value: number; max?: number; rows?: number; locale?: string }) {
   const { columns } = useBoard();
   const done = Math.min(columns, Math.max(0, Math.floor((value / Math.max(1e-9, max)) * columns)));
   const lit = React.useMemo(() => Array.from({ length: columns * rows }, (_, i) => i % columns < done), [columns, rows, done]);
-  return <Line data-slot="flip-dots-progress" lit={lit} label={`${Math.round((value / Math.max(1e-9, max)) * 100)}%`} {...props} />;
+  return <Line data-slot="flip-dots-progress" lit={lit} label={new Intl.NumberFormat(locale, { style: "percent" }).format(value / Math.max(1e-9, max))} {...props} />;
 }
 
 function useBoard() {

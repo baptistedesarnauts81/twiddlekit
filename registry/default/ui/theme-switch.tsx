@@ -5,6 +5,13 @@ import { flushSync } from "react-dom";
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels } from "@/registry/default/lib/twiddlekit";
+
+type ThemeSwitchLabels = {
+  /** What the switch turns on, for screen readers. */
+  name: string;
+};
+const LABELS: ThemeSwitchLabels = { name: "Dark mode" };
 
 type ThemeSwitchProps = Omit<React.ComponentProps<"button">, "onChange" | "children"> & {
   /** True in dark mode. */
@@ -15,9 +22,10 @@ type ThemeSwitchProps = Omit<React.ComponentProps<"button">, "onChange" | "child
    * While you pull the switch, the page already has the new theme underneath, and gets the old one back if you let go early.
    */
   reveal?: boolean;
+  labels?: Partial<ThemeSwitchLabels>;
 };
 
-const SUN = "#f5a800", MOON = "#dde2f1";
+const SUN = "var(--sun)", MOON = "var(--moon)"; // set on the button
 const EASE = [0.45, 0, 0.2, 1] as [number, number, number, number];
 const RAYS = Array.from({ length: 8 }, (_, i) => i * 45);
 
@@ -64,8 +72,9 @@ type Pull = {
 /**
  * A sun that goes into eclipse until only a crescent moon is left. Press it, or pull it sideways to drag the night across the page.
  * The shadow leans in a little when the pointer comes close. Set its size with `className`, such as `size-16`.
+ * Its colours are two CSS variables: `className="[--sun:orange] [--moon:silver]"`.
  */
-function ThemeSwitch({ checked, onCheckedChange, reveal = true, className, onClick, onPointerEnter, onPointerLeave, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...props }: ThemeSwitchProps) {
+function ThemeSwitch({ checked, onCheckedChange, reveal = true, labels, className, onClick, onPointerEnter, onPointerLeave, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...props }: ThemeSwitchProps) {
   const id = React.useId();
   const calm = useReducedMotion();
   const awake = useAwake();
@@ -76,7 +85,7 @@ function ThemeSwitch({ checked, onCheckedChange, reveal = true, className, onCli
   const shadowX = useTransform([night, lean], ([n, l]: number[]) => 46 - 17.5 * n - l * (11.5 - 14 * n));
   const shadowY = useTransform([night, lean], ([n, l]: number[]) => 2 + 15 * n + l * (9 - 10.5 * n));
   const size = useTransform(night, [0, 1], [8.5, 13]);
-  const color = useTransform(night, [0, 1], [SUN, MOON]);
+  const color = useTransform(night, (n) => (n <= 0 ? SUN : n >= 1 ? MOON : `color-mix(in srgb-linear, ${MOON} ${(n * 100).toFixed(1)}%, ${SUN})`));
   const rays = useTransform(night, [0, 0.45], [1, 0]);
   const turn = useTransform(night, [0, 1], [0, 90]);
 
@@ -126,8 +135,8 @@ function ThemeSwitch({ checked, onCheckedChange, reveal = true, className, onCli
 
   return (
     <button
-      type="button" role="switch" aria-checked={checked} aria-label="Dark mode" data-slot="theme-switch"
-      className={cn("block size-11 shrink-0 cursor-pointer touch-pan-y select-none rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
+      type="button" role="switch" aria-checked={checked} aria-label={withLabels(LABELS, labels).name} data-slot="theme-switch"
+      className={cn("block size-11 shrink-0 cursor-pointer touch-pan-y select-none rounded-full outline-none [--moon:#dde2f1] [--sun:#f5a800] focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       onClick={(e) => {
         onClick?.(e);
         if (e.defaultPrevented || pull.current || (e.detail && pulled.current)) return;
@@ -236,4 +245,4 @@ function sweep(from: HTMLElement, way: -1 | 1, change: (on: boolean) => void, ha
   };
 }
 
-export { ThemeSwitch };
+export { ThemeSwitch, type ThemeSwitchLabels };

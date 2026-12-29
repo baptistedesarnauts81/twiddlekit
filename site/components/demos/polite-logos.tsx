@@ -23,7 +23,7 @@ function PoliteLogosDemo({ controls }: DemoProps) {
   const [drift, setDrift] = React.useState<"on" | "off">("on");
   return (
     <div className="flex w-full flex-col items-center gap-5">
-      <PoliteLogos label="Made-up customers" drift={drift === "on" ? 14 : 0}>
+      <PoliteLogos labels={{ name: "Made-up customers" }} drift={drift === "on" ? 14 : 0}>
         {counts[count].map(([name, mark, font], i) => (
           <PoliteLogos.Logo key={i}>
             <svg viewBox="0 0 24 24" className="size-[1.4em]" aria-hidden fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={mark} /></svg>

@@ -4,12 +4,35 @@ import * as React from "react";
 import { useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 import { useCanvas, type Frame } from "@/registry/default/hooks/use-canvas";
 
 type StreakDay = {
   /** Such as "2026-12-29". Days you leave out count as empty. */
   date: string;
   value: number;
+};
+/** The texts the calendar writes. Dates and numbers come formatted, and `count` is the plain number, for plurals. */
+type StreakCalendarLabels = {
+  /** What was counted, on one day or in the whole year. `unit` is one of the two words you pass as `unit`. */
+  amount: Label<{ value: string; unit: string; count: number }>;
+  /** How long a streak is, for one day and for more. */
+  day: Label<{ value: string; count: number }>;
+  days: Label<{ value: string; count: number }>;
+  /** The current streak and the best one. `days` is one of the two above. */
+  streak: Label<{ days: string; count: number }>;
+  best: Label<{ days: string; count: number }>;
+  /** Where a day sits in its streak, a streak of one, and a day without any. */
+  place: Label<{ day: string; length: string }>;
+  alone: string;
+  off: string;
+  /** The slider that the days are to a screen reader, and what it reads out for each. */
+  grid: string;
+  date: Label<{ date: string; amount: string }>;
+};
+const LABELS: StreakCalendarLabels = {
+  amount: "{value} {unit}", day: "{value} day", days: "{value} days", streak: "{days} in a row", best: "Best this year: {days}",
+  place: "Day {day} of {length} in a row", alone: "A day on its own", off: "Day off", grid: "Day", date: "{date}, {amount}",
 };
 type Cell = { label: string; value: number; level: number; row: number; week: number; month: string | null; /** First and last day of the streak it belongs to. */ run: [number, number] | null };
 
@@ -20,7 +43,11 @@ type StreakCalendarContextValue = {
   best: number;
   spot: number | null;
   setSpot: (spot: number | null) => void;
-  count: (n: number) => string;
+  /** Writes what was counted, how long a streak is, and a plain number. */
+  amount: (n: number) => string;
+  length: (n: number) => string;
+  print: (n: number) => string;
+  words: StreakCalendarLabels;
   /** False on the server when no date was passed, because it can't know the visitor's day. */
   ready: boolean;
   /** One for each row, and whether its name always shows. */
@@ -35,12 +62,15 @@ function useStreakCalendar() {
 }
 
 const DAYS = 365, DAY = 86400000;
+const DAY_FORMAT: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" };
+type Names = "short" | "narrow" | "long" | string[];
 
-function readYear(days: StreakDay[], end: string, weekStart: number, locale: string): Cell[] {
+function readYear(days: StreakDay[], end: string, weekStart: number, locale: string, dayFormat: Intl.DateTimeFormatOptions, monthNames: Names): Cell[] {
   const values = new Map(days.map((d) => [d.date, d.value]));
   const last = Date.parse(`${end}T00:00:00Z`); // dates only, so time zones can't move a day
-  const name = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+  const name = new Intl.DateTimeFormat(locale, { ...dayFormat, timeZone: "UTC" });
+  const month = typeof monthNames === "string" ? new Intl.DateTimeFormat(locale, { month: monthNames, timeZone: "UTC" }) : null;
+  const monthOf = (d: Date) => (month ? month.format(d) : (monthNames[d.getUTCMonth()] ?? ""));
   const dates = Array.from({ length: DAYS }, (_, i) => new Date(last - (DAYS - 1 - i) * DAY));
   const found = dates.map((d) => Math.max(0, values.get(d.toISOString().slice(0, 10)) ?? 0));
   // Four levels with as many busy days in each, so one huge day doesn't make the others look empty.
@@ -51,7 +81,7 @@ function readYear(days: StreakDay[], end: string, weekStart: number, locale: str
   const shift = (dates[0].getUTCDay() - weekStart + 7) % 7;
   const cells = dates.map((d, i): Cell => ({
     label: name.format(d), value: found[i], level: levelOf(found[i]),
-    row: (i + shift) % 7, week: Math.floor((i + shift) / 7), month: d.getUTCDate() === 1 ? month.format(d) : null, run: null,
+    row: (i + shift) % 7, week: Math.floor((i + shift) / 7), month: d.getUTCDate() === 1 ? monthOf(d) : null, run: null,
   }));
   for (let i = 0; i < DAYS; i++) {
     if (!found[i]) continue;
@@ -64,14 +94,13 @@ function readYear(days: StreakDay[], end: string, weekStart: number, locale: str
 }
 
 /** The names beside the rows, in the order of the rows. */
-function readWeekdays(shown: "all" | number[], names: "short" | "narrow" | "long" | string[], weekStart: number, locale: string) {
-  const write = typeof names === "string" ? new Intl.DateTimeFormat(locale, { weekday: names, timeZone: "UTC" }) : null;
+function readWeekdays(shown: "all" | number[], names: Names, weekStart: number, locale: string) {
+  const format = typeof names === "string" ? new Intl.DateTimeFormat(locale, { weekday: names, timeZone: "UTC" }) : null;
   return Array.from({ length: 7 }, (_, row) => {
     const day = (row + weekStart) % 7;
-    return { name: write ? write.format(Date.UTC(2023, 0, 1 + day)) : names[day] ?? "", shown: shown === "all" || shown.includes(day) }; // 1 January 2023 is a Sunday
+    return { name: format ? format.format(Date.UTC(2023, 0, 1 + day)) : names[day] ?? "", shown: shown === "all" || shown.includes(day) }; // 1 January 2023 is a Sunday
   });
 }
-const daysOf = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const lengthOf = (run: Cell["run"]) => (run ? run[1] - run[0] + 1 : 0);
 
 type StreakCalendarProps = React.ComponentProps<"div"> & {
@@ -88,8 +117,13 @@ type StreakCalendarProps = React.ComponentProps<"div"> & {
   /** The weekdays named beside the rows, from 0 for Sunday to 6 for Saturday, or "all". An empty list hides the names. */
   weekdays?: "all" | number[];
   /** How the weekdays are written, or seven names of your own, starting with Sunday. */
-  weekdayNames?: "short" | "narrow" | "long" | string[];
+  weekdayNames?: Names;
+  /** How the months are written, or twelve names of your own, starting with January. */
+  monthNames?: Names;
+  /** How the day someone points at is written: any `Intl.DateTimeFormat` options, such as `{ dateStyle: "long" }`. */
+  dayFormat?: Intl.DateTimeFormatOptions;
   locale?: string;
+  labels?: Partial<StreakCalendarLabels>;
 };
 const EVERY_OTHER = [1, 3, 5];
 const BLANK = "\u00a0"; // keeps the line's place
@@ -100,19 +134,29 @@ const readToday = () => new Date().toISOString().slice(0, 10);
  * A year of days that ripples out from the one you point at.
  * Its colour is one CSS variable: `className="[--streak:var(--sale)]"`.
  */
-function StreakCalendarRoot({ days, today, unit: [one, many] = ["entry", "entries"], weekStart = 1, weekdays = EVERY_OTHER, weekdayNames = "short", locale = "en-US", className, children, ...props }: StreakCalendarProps) {
+function StreakCalendarRoot({
+  days, today, unit: [one, many] = ["entry", "entries"], weekStart = 1, weekdays = EVERY_OTHER, weekdayNames = "short", monthNames = "short",
+  dayFormat = DAY_FORMAT, locale = "en-US", labels, className, children, ...props
+}: StreakCalendarProps) {
   const [spot, setSpot] = React.useState<number | null>(null);
   // The date is read in the browser only. A page made in advance would keep the day it was made.
   const now = React.useSyncExternalStore(never, readToday, () => null);
   const ready = !!(today ?? now), end = today ?? now ?? "2000-01-01";
-  const cells = React.useMemo(() => readYear(days, end, weekStart, locale), [days, end, weekStart, locale]);
+  const cells = React.useMemo(() => readYear(days, end, weekStart, locale, dayFormat, monthNames), [days, end, weekStart, locale, dayFormat, monthNames]);
+  const writing = React.useMemo(() => {
+    const words = withLabels(LABELS, labels), print = (n: number) => n.toLocaleString(locale);
+    return {
+      words, print,
+      amount: (n: number) => write(words.amount, { value: print(n), unit: n === 1 ? one : many, count: n }),
+      length: (n: number) => write(n === 1 ? words.day : words.days, { value: print(n), count: n }),
+    };
+  }, [labels, locale, one, many]);
   const context = React.useMemo(() => ({
-    cells, spot, setSpot, ready,
+    cells, spot, setSpot, ready, ...writing,
     current: lengthOf((cells[DAYS - 1].run ?? cells[DAYS - 2].run)),
     best: Math.max(...cells.map((c) => lengthOf(c.run))),
-    count: (n: number) => `${n.toLocaleString(locale)} ${n === 1 ? one : many}`,
     weekdays: readWeekdays(weekdays, weekdayNames, weekStart, locale),
-  }), [cells, spot, ready, one, many, locale, weekdays, weekdayNames, weekStart]);
+  }), [cells, spot, ready, writing, locale, weekdays, weekdayNames, weekStart]);
   return (
     <StreakCalendarContext.Provider value={context}>
       <div
@@ -139,34 +183,39 @@ function StreakCalendarTitle({ className, children, ...props }: React.ComponentP
 
 /** Everything in the year, added up. */
 function StreakCalendarTotal({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
-  const { cells, count, ready } = useStreakCalendar();
-  return <span data-slot="streak-calendar-total" className={cn("shrink-0 tabular-nums", className)} {...props}>{ready ? count(cells.reduce((a, c) => a + c.value, 0)) : BLANK}</span>;
+  const { cells, amount, ready } = useStreakCalendar();
+  return <span data-slot="streak-calendar-total" className={cn("shrink-0 tabular-nums", className)} {...props}>{ready ? amount(cells.reduce((a, c) => a + c.value, 0)) : BLANK}</span>;
 }
 
 /** The current streak, or what happened on the day someone points at. */
 function StreakCalendarCount({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { cells, spot, current, count, ready } = useStreakCalendar();
+  const { cells, spot, current, amount, length, words, ready } = useStreakCalendar();
   return (
     <p data-slot="streak-calendar-count" className={cn("text-[32px] font-semibold leading-tight tracking-tight tabular-nums max-[359px]:text-[26px]", className)} {...props}>
-      {!ready ? BLANK : spot === null ? `${daysOf(current)} in a row` : count(cells[spot].value)}
+      {!ready ? BLANK : spot === null ? write(words.streak, { days: length(current), count: current }) : amount(cells[spot].value)}
     </p>
   );
 }
 
 /** The best streak, or where a day sits in its own. */
 function StreakCalendarDetail({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { cells, spot, best, ready } = useStreakCalendar();
-  const run = spot === null ? null : cells[spot].run;
+  const { cells, spot, best, length, print, words, ready } = useStreakCalendar();
+  const about = () => {
+    if (spot === null) return write(words.best, { days: length(best), count: best });
+    const run = cells[spot].run;
+    if (!run) return words.off;
+    return run[0] === run[1] ? words.alone : write(words.place, { day: print(spot - run[0] + 1), length: print(lengthOf(run)) });
+  };
   return (
     <p data-slot="streak-calendar-detail" className={cn("mt-1 text-[15px] text-muted-foreground tabular-nums", className)} {...props}>
-      {!ready ? BLANK : spot === null ? `Best this year: ${daysOf(best)}` : run ? (run[0] === run[1] ? "A day on its own" : `Day ${spot - run[0] + 1} of ${lengthOf(run)} in a row`) : "Day off"}
+      {ready ? about() : BLANK}
     </p>
   );
 }
 
 /* ---------- grid ---------- */
 
-const LABELS = 22, GAP = 12; // room for the months above a band of weeks, and between two bands
+const HEAD = 22, GAP = 12; // room for the months above a band of weeks, and between two bands
 type Ripple = { week: number; row: number; age: number; power: number; reach: number };
 type Memory = { size: number[]; ink: number[]; joined: number[]; /** From 0 for an empty day to 1 for a busy one. */ full: number[]; ripples: Ripple[]; /** The day pointed at, until it has sent its ripple. */ rest: { at: number; age: number } | null; lens: { week: number; row: number; on: number }; cells: Cell[] | null; age: number; look: { accent: string; quiet: string; font: string } };
 
@@ -177,27 +226,34 @@ function layout(width: number, height: number) {
     pitch, columns,
     place: (c: Cell) => {
       const band = c.week < first ? 0 : 1;
-      return { band, x: (c.week - band * first + 0.5) * pitch, top: band * (pitch * 7 + LABELS + GAP), y: band * (pitch * 7 + LABELS + GAP) + LABELS + (c.row + 0.5) * pitch };
+      return { band, x: (c.week - band * first + 0.5) * pitch, top: band * (pitch * 7 + HEAD + GAP), y: band * (pitch * 7 + HEAD + GAP) + HEAD + (c.row + 0.5) * pitch };
     },
   };
 }
 
+type GridClassNames = ClassNames<"days" | "weekdays" | "weekday">;
+
 /** The weekdays beside the rows, once for each band of weeks. The one you point at always shows its name, and the ones it would touch make room. */
-function StreakCalendarWeekdays({ at, pitch }: { at: { band: number; row: number } | null; /** The height of a row, 0 until it is measured. */ pitch: number }) {
+function StreakCalendarWeekdays({ at, pitch, classNames }: {
+  at: { band: number; row: number } | null;
+  /** The height of a row, 0 until it is measured. */
+  pitch: number;
+  classNames?: GridClassNames;
+}) {
   const { weekdays } = useStreakCalendar();
   if (!weekdays.some((d) => d.shown)) return null;
   const close = weekdays.some((d, row) => d.shown && weekdays[row + 1]?.shown); // names in rows next to each other are as small as the rows
   // Rows can be too low for that. Then a name leaves room for the one above it.
   const fits = weekdays.reduce<boolean[]>((all, d, row) => [...all, pitch > 0 && d.shown && !(pitch < 9 && all[row - 1])], []);
   return (
-    <div aria-hidden data-slot="streak-calendar-weekdays" className={cn("flex flex-col pr-2 text-muted-foreground", close ? "text-[clamp(9px,3.2cqw,12px)] @md/streak:text-[clamp(9px,1.7cqw,12px)]" : "text-[clamp(9px,4cqw,12px)]")}>
+    <div aria-hidden data-slot="streak-calendar-weekdays" className={cn("flex flex-col pr-2 text-muted-foreground", close ? "text-[clamp(9px,3.2cqw,12px)] @md/streak:text-[clamp(9px,1.7cqw,12px)]" : "text-[clamp(9px,4cqw,12px)]", classNames?.weekdays)}>
       {[0, 1].map((band) => (
         <div key={band} className={cn("grid flex-1 grid-rows-7 pt-[22px]", band === 1 && "mt-3 @md/streak:hidden")}>
           {weekdays.map(({ name }, row) => {
             const off = at?.band === band ? Math.abs(at.row - row) : 9, here = off === 0;
             const seen = here || (fits[row] && !(off === 1 && !fits[at!.row]));
             // Without a height of their own, the names can't make the rows taller than the days.
-            return <span key={row} className={cn("flex h-0 items-center self-center whitespace-nowrap transition-[color,opacity] duration-200", here && "text-foreground", !seen && "opacity-0")}>{name}</span>;
+            return <span key={row} data-slot="streak-calendar-weekday" className={cn("flex h-0 items-center self-center whitespace-nowrap transition-[color,opacity] duration-200", here && "text-foreground", !seen && "opacity-0", classNames?.weekday)}>{name}</span>;
           })}
         </div>
       ))}
@@ -206,8 +262,8 @@ function StreakCalendarWeekdays({ at, pitch }: { at: { band: number; row: number
 }
 
 /** The days. Point at one, or slide a finger along them. Arrow keys work too. */
-function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { cells, spot, setSpot, count, ready } = useStreakCalendar();
+function StreakCalendarGrid({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: GridClassNames }) {
+  const { cells, spot, setSpot, amount, words, ready } = useStreakCalendar();
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const memory = React.useRef<Memory>({
     size: [], ink: [], joined: [], full: [], ripples: [], rest: null, lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
@@ -241,12 +297,12 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
   return (
     <div data-slot="streak-calendar-grid" className={cn("@container/streak mt-4", className)} {...props}>
       <div className="flex">
-        <StreakCalendarWeekdays pitch={pitch} at={spot === null ? null : { band: place(cells[spot]).band, row: cells[spot].row }} />
+        <StreakCalendarWeekdays classNames={classNames} pitch={pitch} at={spot === null ? null : { band: place(cells[spot]).band, row: cells[spot].row }} />
         <div className="@container min-w-0 flex-1">
           <canvas
-            ref={canvas} role="slider" tabIndex={0} aria-label="Day" aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
-            aria-valuetext={ready ? `${cells[spot ?? DAYS - 1].label}, ${count(cells[spot ?? DAYS - 1].value)}` : undefined}
-            className="block h-[calc(200cqw/27*7+56px)] w-full cursor-crosshair touch-pan-y rounded-lg text-(--streak) caret-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card @md/streak:h-[calc(100cqw/53*7+22px)]"
+            ref={canvas} data-slot="streak-calendar-days" role="slider" tabIndex={0} aria-label={words.grid} aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
+            aria-valuetext={ready ? write(words.date, { date: cells[spot ?? DAYS - 1].label, amount: amount(cells[spot ?? DAYS - 1].value) }) : undefined}
+            className={cn("block h-[calc(200cqw/27*7+56px)] w-full cursor-crosshair touch-pan-y rounded-lg text-(--streak) caret-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card @md/streak:h-[calc(100cqw/53*7+22px)]", classNames?.days)}
             onPointerDown={(e) => { window.clearTimeout(later.current); e.currentTarget.setPointerCapture(e.pointerId); point(e); }}
             onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) point(e); }}
             // After a tap the day stays a moment, or a finger would cover it all the time it shows.
@@ -366,5 +422,5 @@ const StreakCalendar = Object.assign(StreakCalendarRoot, {
 
 export {
   StreakCalendar, StreakCalendarHeader, StreakCalendarTitle, StreakCalendarTotal, StreakCalendarCount, StreakCalendarDetail, StreakCalendarGrid,
-  type StreakDay,
+  type StreakCalendarLabels, type StreakDay,
 };

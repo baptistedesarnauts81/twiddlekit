@@ -4,6 +4,7 @@ import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import type { ClassNames } from "@/registry/default/lib/twiddlekit";
 
 const SMOOTH = { duration: 0.35, ease: [0.3, 0, 0.1, 1] as [number, number, number, number] };
 
@@ -12,10 +13,11 @@ type RollingNumberProps = Omit<React.ComponentProps<"span">, "children"> & {
   locale?: string;
   /** Any `Intl.NumberFormat` options, such as `{ style: "currency", currency: "EUR" }`. */
   format?: Intl.NumberFormatOptions;
+  classNames?: ClassNames<"digit" | "symbol">;
 };
 
 /** A number on wheels. Its digits roll to each new value, everything else stays as it is. */
-function RollingNumber({ value, locale = "en-US", format, className, ...props }: RollingNumberProps) {
+function RollingNumber({ value, locale = "en-US", format, classNames, className, ...props }: RollingNumberProps) {
   const parts = new Intl.NumberFormat(locale, { numberingSystem: "latn", ...format }).formatToParts(value);
   const chars = parts.flatMap(({ type, value: text }) =>
     type === "integer" || type === "fraction" ? [...text].map((char) => ({ char, digit: true })) : [{ char: text, digit: false }]);
@@ -33,11 +35,11 @@ function RollingNumber({ value, locale = "en-US", format, className, ...props }:
             if (digit) {
               seen++;
               const place = digits.length - decimals - seen; // 0 for units, 1 for tens, -1 for tenths
-              return <Digit key={`d${place}`} place={place} turns={Number(digits.slice(0, seen))} />;
+              return <Digit key={`d${place}`} className={classNames?.digit} place={place} turns={Number(digits.slice(0, seen))} />;
             }
             const key = seen === 0 ? "before" : seen === digits.length ? "after" : `m${digits.length - decimals - seen}`;
             return (
-              <motion.span key={key + char} transition={SMOOTH} initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }}>
+              <motion.span key={key + char} data-slot="rolling-number-symbol" className={classNames?.symbol} transition={SMOOTH} initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }}>
                 {char}
               </motion.span>
             );
@@ -48,7 +50,7 @@ function RollingNumber({ value, locale = "en-US", format, className, ...props }:
   );
 }
 
-function Digit({ turns, place }: { turns: number; place: number }) {
+function Digit({ turns, place, className }: { turns: number; place: number; className?: string }) {
   const calm = useReducedMotion();
   const stiffness = 150 - Math.min(8, Math.max(0, place)) * 14;
   const wheel = useSpring(turns, { stiffness, damping: 2 * Math.sqrt(stiffness) }); // settles without overshoot
@@ -61,8 +63,8 @@ function Digit({ turns, place }: { turns: number; place: number }) {
   }, [turns, wheel, calm]);
   return (
     <motion.span
-      initial={{ width: 0, opacity: 0 }} animate={{ width: "0.62em", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={SMOOTH}
-      className="relative inline-block h-[1.2em] overflow-hidden [mask-image:linear-gradient(transparent,#000_7%,#000_93%,transparent)]"
+      data-slot="rolling-number-digit" initial={{ width: 0, opacity: 0 }} animate={{ width: "0.62em", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={SMOOTH}
+      className={cn("relative inline-block h-[1.2em] overflow-hidden [mask-image:linear-gradient(transparent,#000_7%,#000_93%,transparent)]", className)}
     >
       {Array.from({ length: 10 }, (_, n) => <Face key={n} n={n} wheel={wheel} />)}
     </motion.span>

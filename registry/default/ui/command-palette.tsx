@@ -4,6 +4,7 @@ import * as React from "react";
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 /** The key press or click that picked a result. `event.preventDefault()` keeps the palette open. */
 type CommandPaletteEvent = React.KeyboardEvent | React.MouseEvent;
@@ -60,6 +61,30 @@ function match(entry: Entry, words: string[][]): Hit | null {
 
 /* ---------- the palette ---------- */
 
+type CommandPaletteLabels = {
+  /** The button that opens it, the window, the field and the results, for screen readers. */
+  open: string;
+  name: string;
+  search: string;
+  list: string;
+  /** How many results there are, read out while someone searches: one, and any other number. */
+  result: Label<{ count: number }>;
+  results: Label<{ count: number }>;
+  /** Shown when nothing fits. */
+  empty: Label<{ query: string }>;
+  /** What the keys at the bottom do. */
+  move: string;
+  select: string;
+  close: string;
+  /** What is on the Control and Escape keys. */
+  ctrl: string;
+  escape: string;
+};
+const LABELS: CommandPaletteLabels = {
+  open: "Search", name: "Command palette", search: "Search", list: "Results", result: "{count} result", results: "{count} results",
+  empty: "Nothing for “{query}”", move: "Move", select: "Select", close: "Close", ctrl: "Ctrl", escape: "esc",
+};
+
 type How = "type" | "key" | "pointer";
 type PaletteContextValue = {
   id: string;
@@ -76,6 +101,7 @@ type PaletteContextValue = {
   /** The trigger that was pressed last. */
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  words: CommandPaletteLabels;
 };
 const PaletteContext = React.createContext<PaletteContextValue | null>(null);
 
@@ -112,11 +138,12 @@ type CommandPaletteProps = {
   onOpenChange?: (open: boolean) => void;
   /** The letter that opens and closes it together with ⌘, or Ctrl on Windows and Linux. Null for none. */
   shortcut?: string | null;
+  labels?: Partial<CommandPaletteLabels>;
   children?: React.ReactNode;
 };
 
 /** Finds and does things from the keyboard. Its key stretches into a search field, the results roll out of it, and closing folds it back into the key. */
-function CommandPaletteRoot({ open: openNow, onOpenChange, shortcut = "k", children }: CommandPaletteProps) {
+function CommandPaletteRoot({ open: openNow, onOpenChange, shortcut = "k", labels, children }: CommandPaletteProps) {
   const id = React.useId();
   const [own, setOwn] = React.useState(false);
   const [shown, setShown] = React.useState(false);
@@ -172,8 +199,8 @@ function CommandPaletteRoot({ open: openNow, onOpenChange, shortcut = "k", child
   });
 
   const context = React.useMemo<PaletteContextValue>(
-    () => ({ id, open, setOpen, shown, hide, query, setQuery, ...found, active, setActive, how: picked.how, add, choose, triggerRef, inputRef }),
-    [id, open, setOpen, shown, hide, query, setQuery, found, active, setActive, picked.how, add, choose],
+    () => ({ id, open, setOpen, shown, hide, query, setQuery, ...found, active, setActive, how: picked.how, add, choose, triggerRef, inputRef, words: withLabels(LABELS, labels) }),
+    [id, open, setOpen, shown, hide, query, setQuery, found, active, setActive, picked.how, add, choose, labels],
   );
   return <PaletteContext.Provider value={context}>{children}</PaletteContext.Provider>;
 }
@@ -207,13 +234,14 @@ function watchKeys(watcher: () => void) {
 }
 const useDown = (name: string) => React.useSyncExternalStore(watchKeys, () => down.has(name), () => false);
 
-const glyphs: Record<string, string> = { Enter: "↵", ArrowUp: "↑", ArrowDown: "↓", Escape: "esc" };
+const glyphs: Record<string, string> = { Enter: "↵", ArrowUp: "↑", ArrowDown: "↓" };
 
 type CommandPaletteKeyProps = Omit<React.ComponentProps<"kbd">, "name"> & { /** The name of the key, such as `k` or `Enter`. `Mod` is ⌘ on a Mac and Ctrl elsewhere. */ name: string };
 
 /** A small key that goes down when you press the real one. */
 function CommandPaletteKey({ name, className, children, ...props }: CommandPaletteKeyProps) {
-  const mac = useMac();
+  const mac = useMac(), words = React.useContext(PaletteContext)?.words ?? LABELS; // a key can also stand by itself
+  const written = name === "Mod" ? (mac === null ? "" : mac ? "⌘" : words.ctrl) : name === "Escape" ? words.escape : glyphs[name] ?? name.toUpperCase();
   return (
     <kbd
       data-slot="command-palette-key" data-key={name} data-down={useDown(name) || undefined}
@@ -224,17 +252,17 @@ function CommandPaletteKey({ name, className, children, ...props }: CommandPalet
       )}
       {...props}
     >
-      {children ?? (name === "Mod" ? mac === null ? "" : mac ? "⌘" : "Ctrl" : glyphs[name] ?? name.toUpperCase())}
+      {children ?? written}
     </kbd>
   );
 }
 
 /** Opens the palette, which comes out of the last key in it. Shows ⌘ K unless you put something else in it. */
 function CommandPaletteTrigger({ className, children, onClick, ...props }: React.ComponentProps<"button">) {
-  const { id, triggerRef, setOpen, open, shown } = usePalette();
+  const { id, triggerRef, setOpen, open, shown, words } = usePalette();
   return (
     <button
-      type="button" aria-label="Search" aria-haspopup="dialog" aria-expanded={open} aria-controls={shown ? id : undefined} data-slot="command-palette-trigger" data-palette={id} data-away={shown || undefined}
+      type="button" aria-label={words.open} aria-haspopup="dialog" aria-expanded={open} aria-controls={shown ? id : undefined} data-slot="command-palette-trigger" data-palette={id} data-away={shown || undefined}
       className={cn(
         "inline-flex h-11 cursor-pointer items-center gap-1 rounded-full px-4 text-[15px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
         // The last key is out while it is a palette. It comes back down, then springs up.
@@ -254,7 +282,7 @@ const EASE = [0.3, 0, 0.1, 1] as [number, number, number, number];
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
 
-type CommandPalettePanelProps = React.ComponentProps<"div"> & { /** What it is called for screen readers. */ label?: string };
+type CommandPalettePanelProps = React.ComponentProps<"div"> & { classNames?: ClassNames<"backdrop" | "content"> };
 
 /** The window. It holds the other parts, and they only exist while it is open. */
 function CommandPalettePanel(props: CommandPalettePanelProps) {
@@ -273,8 +301,8 @@ function lockPage() {
   return () => { if (!--locks) unlock(); };
 }
 
-function Panel({ label = "Command palette", className, children, ref, ...props }: CommandPalettePanelProps) {
-  const { id, open, setOpen, hide, triggerRef, inputRef } = usePalette();
+function Panel({ className, classNames, children, ref, ...props }: CommandPalettePanelProps) {
+  const { id, open, setOpen, hide, triggerRef, inputRef, words } = usePalette();
   const calm = useReducedMotion();
   const dialog = React.useRef<HTMLDialogElement>(null);
   const box = React.useRef<HTMLDivElement>(null);
@@ -342,7 +370,7 @@ function Panel({ label = "Command palette", className, children, ref, ...props }
 
   return (
     <dialog
-      ref={dialog} id={id} aria-label={label} data-slot="command-palette" data-state={open ? "open" : "closed"}
+      ref={dialog} id={id} aria-label={words.name} data-slot="command-palette" data-state={open ? "open" : "closed"}
       className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground backdrop:bg-transparent data-[state=closed]:pointer-events-none print:hidden"
       // A file field in it says cancel too, and the news of an earlier close can come late.
       onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); setOpen(false); }}
@@ -360,7 +388,7 @@ function Panel({ label = "Command palette", className, children, ref, ...props }
       onMouseDown={(e) => { if (!(e.target as Element).closest("a, button, input, textarea, select, [tabindex]:not([data-slot=command-palette-list]), [contenteditable]")) e.preventDefault(); }}
     >
       <motion.div
-        aria-hidden className="absolute inset-0 bg-black/30 dark:bg-black/60" onClick={() => setOpen(false)}
+        aria-hidden data-slot="command-palette-panel-backdrop" className={cn("absolute inset-0 bg-black/30 dark:bg-black/60", classNames?.backdrop)} onClick={() => setOpen(false)}
         initial={{ opacity: 0 }} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: open ? 0.25 : 0.3 }}
       />
       <div
@@ -369,7 +397,7 @@ function Panel({ label = "Command palette", className, children, ref, ...props }
         {...props}
       >
         <span ref={cap} aria-hidden className="absolute inset-0 grid place-items-center text-[13px] font-medium leading-none text-muted-foreground opacity-0" />
-        <div ref={inside} className="relative flex h-full flex-col">{children}</div>
+        <div ref={inside} data-slot="command-palette-panel-content" className={cn("relative flex h-full flex-col", classNames?.content)}>{children}</div>
       </div>
     </dialog>
   );
@@ -380,10 +408,10 @@ const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.key
 
 /** Where people type. */
 function CommandPaletteInput({ className, onKeyDown, ref, ...props }: Omit<React.ComponentProps<"input">, "value" | "onChange">) {
-  const { id, query, setQuery, hits, active, setActive, choose, inputRef } = usePalette();
+  const { id, query, setQuery, hits, active, setActive, choose, inputRef, words } = usePalette();
   return (
     <input
-      ref={useBoth(inputRef, ref)} data-slot="command-palette-input" type="text" role="combobox" aria-expanded aria-controls={`${id}-list`} aria-activedescendant={active?.id} aria-autocomplete="list" aria-label="Search"
+      ref={useBoth(inputRef, ref)} data-slot="command-palette-input" type="text" role="combobox" aria-expanded aria-controls={`${id}-list`} aria-activedescendant={active?.id} aria-autocomplete="list" aria-label={words.search}
       autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go"
       value={query} onChange={(e) => setQuery(e.target.value)}
       className={cn("block h-15 w-full shrink-0 bg-transparent px-5 text-lg outline-none placeholder:text-muted-foreground", className)}
@@ -422,8 +450,8 @@ type Row = { at: number; speed: number; to: number; height: number; seen: number
 const EDGE = 40; // px kept in view above and below the chosen row
 
 /** The results. Rows glide to their new place while you type, and the chosen one sits on a key. */
-function CommandPaletteList({ className, children, ref, onWheel, onTouchMove, ...props }: React.ComponentProps<"div">) {
-  const { id, query, groups, hits, active, how } = usePalette();
+function CommandPaletteList({ className, classNames, children, ref, onWheel, onTouchMove, ...props }: React.ComponentProps<"div"> & { classNames?: ClassNames<"highlight"> }) {
+  const { id, query, groups, hits, active, how, words } = usePalette();
   const calm = useReducedMotion();
   const view = React.useRef<HTMLDivElement>(null);
   const track = React.useRef<HTMLDivElement>(null);
@@ -519,23 +547,23 @@ function CommandPaletteList({ className, children, ref, onWheel, onTouchMove, ..
       onWheel={(e) => { moving.current.scroll.to = null; onWheel?.(e); }} onTouchMove={(e) => { moving.current.scroll.to = null; onTouchMove?.(e); }}
       {...props}
     >
-      <div ref={track} id={`${id}-list`} role="listbox" aria-label="Results" className="relative">
-        <div ref={mark} aria-hidden className="absolute inset-x-0 top-0 opacity-0"><Cap /></div>
+      <div ref={track} id={`${id}-list`} role="listbox" aria-label={words.list} className="relative">
+        <div ref={mark} aria-hidden className="absolute inset-x-0 top-0 opacity-0"><Cap className={classNames?.highlight} /></div>
         {children}
       </div>
-      <span role="status" className="sr-only">{query && `${hits.length} ${hits.length === 1 ? "result" : "results"}`}</span>
+      <span role="status" className="sr-only">{query && write(hits.length === 1 ? words.result : words.results, { count: hits.length })}</span>
     </div>
   );
 }
 
 /** The key under the chosen row. It goes down with Enter. */
-function Cap() {
-  return <div data-down={useDown("Enter") || undefined} className="absolute inset-x-0 bottom-[3px] top-px rounded-xl border bg-foreground/[.05] shadow-[0_2px_0_var(--border)] transition-[translate,box-shadow] duration-75 data-down:translate-y-0.5 data-down:shadow-[0_0_0_var(--border)] motion-reduce:transition-none" />;
+function Cap({ className }: { className?: string }) {
+  return <div data-slot="command-palette-list-highlight" data-down={useDown("Enter") || undefined} className={cn("absolute inset-x-0 bottom-[3px] top-px rounded-xl border bg-foreground/[.05] shadow-[0_2px_0_var(--border)] transition-[translate,box-shadow] duration-75 data-down:translate-y-0.5 data-down:shadow-[0_0_0_var(--border)] motion-reduce:transition-none", className)} />;
 }
 
 const GroupContext = React.createContext("");
 
-/** Results that belong together, under a heading. While someone searches, the heading moves beside each result. */
+/** Results that belong together, under a heading, which gets the `className`. While someone searches, the heading moves beside each result. */
 function CommandPaletteGroup({ label, className, children, ...props }: React.ComponentProps<"div"> & { label: string }) {
   const id = React.useId();
   return (
@@ -553,12 +581,14 @@ type CommandPaletteItemProps = Omit<React.ComponentProps<"div">, "onSelect"> & {
   keywords?: string[];
   /** Called with the key press or click. Call `event.preventDefault()` to keep the palette open. */
   onSelect?: (event: CommandPaletteEvent) => void;
+  /** `group` is the heading beside it, while someone searches. */
+  classNames?: ClassNames<"group">;
 };
 
 const NameContext = React.createContext<{ value: string; letters?: Set<number> }>({ value: "" });
 
 /** One result. Shows its name unless you put something else in it. */
-function CommandPaletteItem({ value, keywords, onSelect, className, children, onClick, onPointerMove, ref, id: ownId, ...props }: CommandPaletteItemProps) {
+function CommandPaletteItem({ value, keywords, onSelect, className, classNames, children, onClick, onPointerMove, ref, id: ownId, ...props }: CommandPaletteItemProps) {
   const { byId, active, setActive, add, choose, query } = usePalette();
   const madeId = React.useId(), id = ownId ?? madeId, group = React.useContext(GroupContext), el = React.useRef<HTMLDivElement>(null);
   const run = useLatest((event: CommandPaletteEvent) => onSelect?.(event));
@@ -577,7 +607,7 @@ function CommandPaletteItem({ value, keywords, onSelect, className, children, on
       {...props}
     >
       <NameContext.Provider value={name}>{children ?? <CommandPaletteName />}</NameContext.Provider>
-      {group && <span aria-hidden className={cn("min-w-0 flex-1 truncate text-right text-[13px] text-muted-foreground transition-opacity duration-200", !query && "opacity-0")}>{group}</span>}
+      {group && <span aria-hidden data-slot="command-palette-item-group" className={cn("min-w-0 flex-1 truncate text-right text-[13px] text-muted-foreground transition-opacity duration-200", classNames?.group, !query && "opacity-0")}>{group}</span>}
     </div>
   );
 }
@@ -593,11 +623,11 @@ function runs(text: string, letters: Set<number>) {
 }
 
 /** The name of a result, where the letters you typed stand out. For results that also have an icon or a picture. */
-function CommandPaletteName({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
+function CommandPaletteName({ className, classNames, ...props }: Omit<React.ComponentProps<"span">, "children"> & { classNames?: ClassNames<"typed"> }) {
   const { value, letters } = React.useContext(NameContext);
   return (
     <span data-slot="command-palette-name" className={cn("truncate", letters && "text-muted-foreground", className)} {...props}>
-      {letters ? runs(value, letters).map(([text, typed], i) => <span key={i} className={typed ? "text-foreground" : undefined}>{text}</span>) : value}
+      {letters ? runs(value, letters).map(([text, typed], i) => <span key={i} data-slot={typed ? "command-palette-name-typed" : undefined} className={typed ? cn("text-foreground", classNames?.typed) : undefined}>{text}</span>) : value}
     </span>
   );
 }
@@ -609,13 +639,13 @@ type CommandPaletteEmptyProps = Omit<React.ComponentProps<"div">, "children"> & 
 
 /** Shown when nothing fits. Enter presses the first link or button in it. */
 function CommandPaletteEmpty({ className, children, ...props }: CommandPaletteEmptyProps) {
-  const { hits, query } = usePalette();
+  const { hits, query, words } = usePalette();
   const calm = useReducedMotion();
   if (hits.length || !query.trim()) return null;
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: calm ? 0 : 0.2, delay: calm ? 0 : 0.06 }}>
       <div data-slot="command-palette-empty" className={cn("px-3.5 py-3 text-[15px] text-muted-foreground [overflow-wrap:anywhere]", className)} {...props}>
-        {typeof children === "function" ? children(query.trim()) : children ?? <>Nothing for “{query.trim()}”</>}
+        {typeof children === "function" ? children(query.trim()) : children ?? write(words.empty, { query: query.trim() })}
       </div>
     </motion.div>
   );
@@ -626,10 +656,11 @@ function CommandPaletteEmpty({ className, children, ...props }: CommandPaletteEm
 type CommandPalettePreviewProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** Gets the value of the chosen result. */
   children: (value: string) => React.ReactNode;
+  classNames?: ClassNames<"content">;
 };
 
 /** Shows more about the chosen result, once you stop on it. What is too tall is made smaller to fit. */
-function CommandPalettePreview({ className, children, ref, ...props }: CommandPalettePreviewProps) {
+function CommandPalettePreview({ className, classNames, children, ref, ...props }: CommandPalettePreviewProps) {
   const { active } = usePalette();
   const calm = useReducedMotion();
   const box = React.useRef<HTMLDivElement>(null);
@@ -650,7 +681,7 @@ function CommandPalettePreview({ className, children, ref, ...props }: CommandPa
       <AnimatePresence initial={false}>
         {room && value !== undefined && (
           <motion.div
-            key={value} className="absolute inset-0 p-5" initial={{ opacity: 0, y: calm ? 0 : 10 }}
+            key={value} data-slot="command-palette-preview-content" className={cn("absolute inset-0 p-5", classNames?.content)} initial={{ opacity: 0, y: calm ? 0 : 10 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.32, ease: EASE, delay: 0.05 } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
           >
             <Fit>{children(value)}</Fit>
@@ -678,17 +709,22 @@ function Fit({ children }: { children: React.ReactNode }) {
 type CommandPaletteFooterProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** Can be a function that gets the value of the chosen result. */
   children?: React.ReactNode | ((value: string | undefined) => React.ReactNode);
+  /** One key, or two, with what they do. */
+  classNames?: ClassNames<"hint">;
 };
 
 /** The line at the bottom that shows which keys work. */
-function CommandPaletteFooter({ className, children, ...props }: CommandPaletteFooterProps) {
-  const { active } = usePalette();
+function CommandPaletteFooter({ className, classNames, children, ...props }: CommandPaletteFooterProps) {
+  const { active, words } = usePalette();
+  const hint = (keys: string[], text: string, more?: string) => (
+    <span data-slot="command-palette-footer-hint" className={cn("flex items-center gap-1", more, classNames?.hint)}>
+      {keys.map((name) => <CommandPaletteKey key={name} name={name} />)}<span className="ml-1.5">{text}</span>
+    </span>
+  );
   return (
     <div data-slot="command-palette-footer" className={cn("hidden h-12 shrink-0 items-center gap-5 px-5 text-[13px] text-muted-foreground sm:flex", className)} {...props}>
       {typeof children === "function" ? children(active?.value) : children ?? <>
-        <span className="flex items-center gap-1"><CommandPaletteKey name="ArrowUp" /><CommandPaletteKey name="ArrowDown" /><span className="ml-1.5">Move</span></span>
-        <span className="flex items-center gap-1"><CommandPaletteKey name="Enter" /><span className="ml-1.5">Select</span></span>
-        <span className="ml-auto flex items-center gap-1"><CommandPaletteKey name="Escape" /><span className="ml-1.5">Close</span></span>
+        {hint(["ArrowUp", "ArrowDown"], words.move)}{hint(["Enter"], words.select)}{hint(["Escape"], words.close, "ml-auto")}
       </>}
     </div>
   );
@@ -701,5 +737,6 @@ const CommandPalette = Object.assign(CommandPaletteRoot, {
 
 export {
   CommandPalette, CommandPaletteTrigger, CommandPaletteKey, CommandPalettePanel, CommandPaletteInput, CommandPaletteList, CommandPaletteGroup,
-  CommandPaletteItem, CommandPaletteName, CommandPaletteEmpty, CommandPalettePreview, CommandPaletteFooter, type CommandPaletteEvent,
+  CommandPaletteItem, CommandPaletteName, CommandPaletteEmpty, CommandPalettePreview, CommandPaletteFooter,
+  type CommandPaletteEvent, type CommandPaletteLabels,
 };

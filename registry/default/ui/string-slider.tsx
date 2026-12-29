@@ -4,6 +4,13 @@ import * as React from "react";
 import { useAnimationFrame, useInView, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
+
+type StringSliderLabels = {
+  /** The value as a screen reader reads it, such as "{value} visitors". `count` is the plain number, for plurals. */
+  value: Label<{ value: string; count: number }>;
+};
+const LABELS: StringSliderLabels = { value: "{value}" };
 
 type StringSliderContextValue = {
   value: number;
@@ -14,6 +21,7 @@ type StringSliderContextValue = {
   set: (value: number) => void;
   labelId: string;
   print: (value: number) => string;
+  words: StringSliderLabels;
 };
 const StringSliderContext = React.createContext<StringSliderContextValue | null>(null);
 
@@ -38,6 +46,7 @@ type StringSliderProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   locale?: string;
   /** Any `Intl.NumberFormat` options, such as `{ style: "currency", currency: "EUR" }`. */
   format?: Intl.NumberFormatOptions;
+  labels?: Partial<StringSliderLabels>;
 };
 
 /**
@@ -45,7 +54,7 @@ type StringSliderProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
  * Its colour is one CSS variable: `className="[--string:var(--sale)]"`.
  */
 function StringSliderRoot({
-  value, defaultValue, onValueChange, min = 0, max = 100, step = 1, name, locale = "en-US", format, className, children, ...props
+  value, defaultValue, onValueChange, min = 0, max = 100, step = 1, name, locale = "en-US", format, labels, className, children, ...props
 }: StringSliderProps) {
   const [own, setOwn] = React.useState(defaultValue ?? min);
   const labelId = React.useId();
@@ -53,7 +62,7 @@ function StringSliderRoot({
   const context = React.useMemo(() => {
     const number = new Intl.NumberFormat(locale, format);
     return {
-      value: shown, min, max, step, labelId, print: (n: number) => number.format(n),
+      value: shown, min, max, step, labelId, print: (n: number) => number.format(n), words: withLabels(LABELS, labels),
       set: (to: number) => {
         // Rounded again, or steps of 0.1 would give 0.30000000000000004.
         const next = clamp(Number((min + Math.round((to - min) / step) * step).toFixed(6)), min, max);
@@ -62,7 +71,7 @@ function StringSliderRoot({
         onValueChange?.(next);
       },
     };
-  }, [shown, min, max, step, labelId, locale, format, onValueChange]);
+  }, [shown, min, max, step, labelId, locale, format, labels, onValueChange]);
   return (
     <StringSliderContext.Provider value={context}>
       <div
@@ -84,12 +93,12 @@ function StringSliderLabel({ className, ...props }: React.ComponentProps<"p">) {
 }
 
 /** The value. Its children are the words after the number. */
-function StringSliderValue({ className, children, ...props }: React.ComponentProps<"p">) {
+function StringSliderValue({ className, classNames, children, ...props }: React.ComponentProps<"p"> & { classNames?: ClassNames<"unit"> }) {
   const { value, print } = useStringSlider();
   return (
     <p data-slot="string-slider-value" className={cn("text-[52px] font-semibold leading-[1.15] tracking-tight tabular-nums", className)} {...props}>
       {print(value)}
-      {children && <span className="ml-1.5 text-[15px] font-normal tracking-normal text-muted-foreground">{children}</span>}
+      {children && <span data-slot="string-slider-value-unit" className={cn("ml-1.5 text-[15px] font-normal tracking-normal text-muted-foreground", classNames?.unit)}>{children}</span>}
     </p>
   );
 }
@@ -136,11 +145,12 @@ const heightAt = (s: Side, at: number) => s.out.reduce((sum, a, n) => sum + a * 
 type StringSliderStringProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** Play a soft note when the string is plucked. The shorter the side, the higher the note. */
   sound?: boolean;
+  classNames?: ClassNames<"string" | "rest" | "start" | "end" | "bead">;
 };
 
 /** The string and its bead. */
-function StringSliderString({ sound = false, className, "aria-label": label, ...props }: StringSliderStringProps) {
-  const { value, min, max, step, set, labelId, print } = useStringSlider();
+function StringSliderString({ sound = false, className, classNames, "aria-label": label, ...props }: StringSliderStringProps) {
+  const { value, min, max, step, set, labelId, print, words } = useStringSlider();
   const calm = useReducedMotion();
   const goal = max > min ? (value - min) / (max - min) : 0;
   // Where it is first drawn. From then on every frame is drawn below, so React must not move it.
@@ -255,14 +265,14 @@ function StringSliderString({ sound = false, className, "aria-label": label, ...
         onPointerCancel={drop} onPointerLeave={() => { state.current.last = null; }}
       >
         <svg viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path ref={after} vectorEffect="non-scaling-stroke" className="stroke-muted-foreground/40" d={`M${start * 100} ${MIDDLE}L100 ${MIDDLE}`} />
-          <path ref={before} vectorEffect="non-scaling-stroke" stroke="currentColor" d={`M0 ${MIDDLE}L${start * 100} ${MIDDLE}`} />
+          <path ref={after} data-slot="string-slider-string-rest" vectorEffect="non-scaling-stroke" className={cn("stroke-muted-foreground/40", classNames?.rest)} d={`M${start * 100} ${MIDDLE}L100 ${MIDDLE}`} />
+          <path ref={before} data-slot="string-slider-string-string" vectorEffect="non-scaling-stroke" className={classNames?.string} stroke="currentColor" d={`M0 ${MIDDLE}L${start * 100} ${MIDDLE}`} />
         </svg>
-        <i aria-hidden className="absolute left-0 size-2.5 -translate-1/2 rounded-full bg-current" style={{ top: MIDDLE }} />
-        <i aria-hidden className="absolute left-full size-2.5 -translate-1/2 rounded-full bg-[color-mix(in_oklab,var(--muted-foreground)_40%,var(--card))]" style={{ top: MIDDLE }} />
+        <i data-slot="string-slider-string-start" aria-hidden className={cn("absolute left-0 size-2.5 -translate-1/2 rounded-full bg-current", classNames?.start)} style={{ top: MIDDLE }} />
+        <i data-slot="string-slider-string-end" aria-hidden className={cn("absolute left-full size-2.5 -translate-1/2 rounded-full bg-[color-mix(in_oklab,var(--muted-foreground)_40%,var(--card))]", classNames?.end)} style={{ top: MIDDLE }} />
         <div
-          ref={bead} role="slider" tabIndex={0} aria-label={label} aria-labelledby={label ? undefined : labelId} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={print(value)}
-          className="absolute size-8 -translate-1/2 cursor-grab rounded-full border-[3px] border-card bg-current outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
+          ref={bead} data-slot="string-slider-string-bead" role="slider" tabIndex={0} aria-label={label} aria-labelledby={label ? undefined : labelId} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={write(words.value, { value: print(value), count: value })}
+          className={cn("absolute size-8 -translate-1/2 cursor-grab rounded-full border-[3px] border-card bg-current outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing", classNames?.bead)}
           style={{ left: `${start * 100}%`, top: MIDDLE }}
           onKeyDown={(e) => {
             const leap = Math.max(step, (max - min) / 10);
@@ -296,4 +306,4 @@ const StringSlider = Object.assign(StringSliderRoot, {
   String: StringSliderString,
 });
 
-export { StringSlider, StringSliderLabel, StringSliderValue, StringSliderString };
+export { StringSlider, StringSliderLabel, StringSliderValue, StringSliderString, type StringSliderLabels };
