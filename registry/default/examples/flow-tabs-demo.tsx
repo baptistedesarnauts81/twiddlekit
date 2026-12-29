@@ -10,14 +10,14 @@ const orders = [
 
 export default function FlowTabsDemo() {
   return (
-    <FlowTabs defaultValue="overview" className="max-w-[400px] rounded-3xl border bg-card p-4 text-card-foreground">
+    <FlowTabs defaultValue="today" className="max-w-[400px] rounded-3xl border bg-card p-4 text-card-foreground">
       <FlowTabs.List className="w-full">
-        <FlowTabs.Tab value="overview">Overview</FlowTabs.Tab>
+        <FlowTabs.Tab value="today">Today</FlowTabs.Tab>
         <FlowTabs.Tab value="orders">Orders</FlowTabs.Tab>
         <FlowTabs.Tab value="notes">Notes</FlowTabs.Tab>
       </FlowTabs.List>
       <FlowTabs.Panels>
-        <FlowTabs.Panel value="overview" className="px-2 pb-1">
+        <FlowTabs.Panel value="today" className="px-2 pb-1">
           <p className="text-[42px] font-semibold leading-tight tracking-tight">$109</p>
           <p className="text-[15px] text-muted-foreground">Three orders today, all paid.</p>
         </FlowTabs.Panel>

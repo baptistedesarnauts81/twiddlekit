@@ -11,9 +11,9 @@ const steps = [
 export default function SpotlightDemo() {
   const [open, setOpen] = React.useState(false);
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <button id="tour-new" className="h-11 rounded-xl border px-4">New project</button>
-      <input id="tour-search" placeholder="Search" className="h-11 rounded-xl border px-4" />
+      <input id="tour-search" placeholder="Search" className="h-11 w-36 rounded-xl border px-4" />
       <button onClick={() => setOpen(true)} className="h-11 rounded-xl px-4 underline">Take the tour</button>
       <Spotlight steps={steps} open={open} onOpenChange={setOpen}>
         <Spotlight.Light />

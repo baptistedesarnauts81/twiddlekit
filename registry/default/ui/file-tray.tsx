@@ -365,7 +365,7 @@ function FileTraySummary({ className, ...props }: Omit<React.ComponentProps<"spa
   );
 }
 
-const button = "h-11 cursor-pointer rounded-xl px-4 text-[15px] font-medium outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-0";
+const button = "h-11 cursor-pointer rounded-xl px-4 text-[15px] font-medium outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-0 whitespace-nowrap";
 
 /** Sorts the files into decks, and tips them out again. It hides when there is nothing to choose. */
 function FileTraySort({ labels = ["Sort", "Mix up"], className, onClick, ...props }: Omit<React.ComponentProps<"button">, "children"> & { /** Its text while the files lie in a pile, and while they are sorted. */ labels?: [string, string] }) {
