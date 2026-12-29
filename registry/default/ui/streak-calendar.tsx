@@ -174,17 +174,19 @@ function layout(width: number, height: number) {
 }
 
 /** The weekdays beside the rows, once for each band of weeks. The one you point at always shows its name, and the ones it would touch make room. */
-function StreakCalendarWeekdays({ at }: { at: { band: number; row: number } | null }) {
+function StreakCalendarWeekdays({ at, pitch }: { at: { band: number; row: number } | null; /** The height of a row, 0 until it is measured. */ pitch: number }) {
   const { weekdays } = useStreakCalendar();
   if (!weekdays.some((d) => d.shown)) return null;
   const close = weekdays.some((d, row) => d.shown && weekdays[row + 1]?.shown); // names in rows next to each other are as small as the rows
+  // Rows can be too low for that. Then a name leaves room for the one above it.
+  const fits = weekdays.reduce<boolean[]>((all, d, row) => [...all, pitch > 0 && d.shown && !(pitch < 9 && all[row - 1])], []);
   return (
-    <div aria-hidden data-slot="streak-calendar-weekdays" className={cn("flex flex-col pr-2 text-muted-foreground", close ? "text-[clamp(9px,3.2cqw,12px)] @md/streak:text-[clamp(9px,1.7cqw,12px)]" : "text-xs")}>
+    <div aria-hidden data-slot="streak-calendar-weekdays" className={cn("flex flex-col pr-2 text-muted-foreground", close ? "text-[clamp(9px,3.2cqw,12px)] @md/streak:text-[clamp(9px,1.7cqw,12px)]" : "text-[clamp(9px,4cqw,12px)]")}>
       {[0, 1].map((band) => (
         <div key={band} className={cn("grid flex-1 grid-rows-7 pt-[22px]", band === 1 && "mt-3 @md/streak:hidden")}>
-          {weekdays.map(({ name, shown }, row) => {
+          {weekdays.map(({ name }, row) => {
             const off = at?.band === band ? Math.abs(at.row - row) : 9, here = off === 0;
-            const seen = here || (shown && !(off === 1 && !weekdays[at!.row].shown));
+            const seen = here || (fits[row] && !(off === 1 && !fits[at!.row]));
             // Without a height of their own, the names can't make the rows taller than the days.
             return <span key={row} className={cn("flex h-0 items-center self-center whitespace-nowrap transition-[color,opacity] duration-200", here && "text-foreground", !seen && "opacity-0")}>{name}</span>;
           })}
@@ -224,11 +226,12 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
     if (near !== spot) { setSpot(near); memory.current.rest = { at: near, age: 0 }; }
   };
   const leave = () => { memory.current.rest = null; setSpot(null); };
+  const { place, pitch } = layout(width, height);
 
   return (
     <div data-slot="streak-calendar-grid" className={cn("@container/streak mt-4", className)} {...props}>
       <div className="flex">
-        <StreakCalendarWeekdays at={spot === null ? null : { band: layout(width, height).place(cells[spot]).band, row: cells[spot].row }} />
+        <StreakCalendarWeekdays pitch={pitch} at={spot === null ? null : { band: place(cells[spot]).band, row: cells[spot].row }} />
         <div className="@container min-w-0 flex-1">
           <canvas
             ref={canvas} role="slider" tabIndex={0} aria-label="Day" aria-valuemin={0} aria-valuemax={DAYS - 1} aria-valuenow={spot ?? DAYS - 1}
@@ -332,12 +335,13 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
   g.fillStyle = m.look.quiet;
   g.font = `12px ${m.look.font}`;
   g.textBaseline = "top";
-  let last = -9;
+  let last = -9, end = -9;
   for (const c of cells) {
-    const { x, top } = place(c), column = Math.round(x / pitch - 0.5);
-    if (!c.month || column > columns - 2.2 || (column >= last && column - last < 3)) continue;
-    g.fillText(c.month, Math.max(2, x - pitch * 0.45), top); // the first letter may lean out a little
+    const { x, top } = place(c), column = Math.round(x / pitch - 0.5), from = Math.max(2, x - pitch * 0.45); // the first letter may lean out a little
+    if (!c.month || column > columns - 2.2 || (column >= last && (column - last < 3 || from < end + 3))) continue;
+    g.fillText(c.month, from, top);
     last = column;
+    end = from + g.measureText(c.month).width;
   }
 }
 
