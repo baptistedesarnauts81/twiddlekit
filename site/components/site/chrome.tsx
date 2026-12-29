@@ -6,6 +6,7 @@ import { kits } from "@/content/kits";
 import { cn } from "@/lib/utils";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
 import { Link } from "./link";
+import { Palette } from "./palette";
 import { useDark } from "./theme";
 
 const focus = "rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60";
@@ -36,7 +37,7 @@ function Logo() {
 
 function SiteThemeSwitch() {
   const [dark, setDark] = useDark();
-  return <ThemeSwitch checked={dark} onCheckedChange={setDark} className="-mr-1.5 ml-1 sm:ml-2" />;
+  return <ThemeSwitch checked={dark} onCheckedChange={setDark} className="-mr-1.5 sm:ml-1" />;
 }
 
 const nav = "inline-flex h-11 items-center px-4 text-[15px] font-medium hover:bg-muted";
@@ -46,9 +47,10 @@ export function Header() {
     <header className="mx-auto flex h-18 max-w-[1320px] items-center justify-between px-4 sm:px-6">
       <Link href="/" className={cn("flex h-11 items-center gap-2 text-xl sm:gap-2.5 sm:pr-2 font-semibold tracking-tight", focus)}><Logo />{site.name}</Link>
       <nav aria-label="Main" className="flex items-center">
-        <Link href="/components" className={cn(nav, focus, "max-sm:px-2")}>Components</Link>
+        <Link href="/components" className={cn(nav, focus, "max-sm:px-2 max-[359px]:hidden")}>Components</Link>
         <Link href="/install" className={cn(nav, focus, "max-sm:hidden")}>Install</Link>
         {site.github && <a href={`https://github.com/${site.repo}`} className={cn(nav, focus, "max-sm:hidden")}>GitHub</a>}
+        <Palette />
         <SiteThemeSwitch />
       </nav>
     </header>

@@ -66,12 +66,24 @@ const views = {
     await page.waitForTimeout(2300);
     return demo.screenshot();
   },
+  // It is only two keys until it opens.
+  async "command-palette"(page) {
+    const demo = page.locator('[data-demo="command-palette"]');
+    await demo.getByRole("tab", { name: "Music" }).click();
+    await demo.locator('[data-slot="command-palette-trigger"]').click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1600);
+    return page.locator('[data-slot="command-palette-panel"]').screenshot();
+  },
 };
+
+/** How round the corners of a picture are, when they show the page behind it. */
+const round = { spotlight: 28, "command-palette": 19 };
 
 async function card(name, title, line, pictures) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: "light" });
   await page.goto(address);
-  await page.evaluate(({ name, title, line, pictures }) => {
+  await page.evaluate(({ title, line, pictures, round }) => {
     const logo = document.querySelector("header svg").outerHTML;
     document.body.innerHTML = `<div style="position:relative;width:1200px;height:630px;overflow:hidden;background:var(--muted);display:grid;grid-template-columns:500px 1fr;gap:40px;padding:64px">
       <div style="display:flex;flex-direction:column;justify-content:space-between">
@@ -80,9 +92,9 @@ async function card(name, title, line, pictures) {
       </div>
       <div style="position:relative;display:grid;place-items:center">${pictures.length > 1
           ? `<img src="${pictures[0]}" style="position:absolute;width:480px;max-width:none;left:236px;top:-124px"><img src="${pictures[1]}" style="position:absolute;height:350px;max-width:none;left:0;bottom:-10px">`
-          : `<img src="${pictures[0]}" style="max-width:100%;max-height:502px;border-radius:${name === "spotlight" ? 28 : 0}px">`}</div></div>`;
+          : `<img src="${pictures[0]}" style="max-width:100%;max-height:502px;border-radius:${round}px">`}</div></div>`;
     for (const [key, value] of Object.entries({ width: 44, height: 44 })) document.querySelector("#brand svg").setAttribute(key, value);
-  }, { name, title, line, pictures });
+  }, { title, line, pictures, round: round[name] ?? 0 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(out, `${name}.png`) });

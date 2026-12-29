@@ -47,6 +47,7 @@ const titles: Record<string, string> = {
   "toast-stack": "Stacked toast notifications for React",
   shredder: "Delete animation with undo for React",
   "file-tray": "Drag and drop file upload component for React",
+  "command-palette": "Command palette (⌘K) component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;
 export const summaryOf = (item: { description: string }) => `${item.description} Free React component for shadcn and Tailwind CSS.`;

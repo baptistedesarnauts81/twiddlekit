@@ -6,7 +6,8 @@ import { build } from "esbuild";
 
 const root = path.resolve(import.meta.dirname, "..");
 process.chdir(root);
-const link = { name: "link", setup: (b) => b.onResolve({ filter: /^\.\/link$/ }, () => ({ path: path.join(root, "preview/link.tsx") })) };
+// Links and the router work with a #name for each page here.
+const link = { name: "link", setup: (b) => b.onResolve({ filter: /^\.\/(link|go)$/ }, ({ path: file }) => ({ path: path.join(root, "preview", `${file}.tsx`) })) };
 const json = (file) => JSON.parse(fs.readFileSync(`generated/${file}`, "utf8"));
 fs.writeFileSync("generated/all.json", JSON.stringify({ details: Object.fromEntries(json("list.json").map(({ name }) => [name, json(`details/${name}.json`)])), snippets: json("snippets.json") }));
 fs.mkdirSync("out-preview", { recursive: true });

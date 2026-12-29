@@ -582,6 +582,25 @@
         "everyday"
       ],
       "docs": "In a Next.js server component, use the plain names, such as FileTrayBox instead of FileTray.Box."
+    },
+    {
+      "name": "command-palette",
+      "type": "registry:ui",
+      "title": "Command palette",
+      "description": "Finds pages and runs actions with ⌘K or Ctrl K. The key stretches into a search field, the results roll out of it, and closing folds it back into the key.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/command-palette.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as CommandPaletteItem instead of CommandPalette.Item."
     }
   ]
 }

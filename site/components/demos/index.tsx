@@ -52,4 +52,5 @@ export const demos: Record<string, Entry> = {
   "toast-stack": { ...later(() => import("./toast-stack")), hint: "Send a few, then flick them away or point at the pile.", room: "h-[380px]" },
   shredder: { ...later(() => import("./shredder")), hint: "Drag something into the slot, or press its bin.", room: "h-[384px]" },
   "file-tray": { ...later(() => import("./file-tray")), hint: "Drop your own files, or toss these. They stay on your device.", room: "h-[380px]" },
+  "command-palette": { ...later(() => import("./command-palette")), hint: "Press these keys, then start typing. The ones on your keyboard search this site.", room: "h-[214px]" },
 };

@@ -407,4 +407,29 @@ export const notes: Record<string, Notes> = {
     colors: "Each kind of file has its own colour, in KINDS in lib/file-tray.ts. Add your own kinds there.",
     keys: "The arrow keys move between the files, and Delete removes one.",
   },
+  "command-palette": {
+    parts: [
+      { part: "CommandPalette", about: "Holds the trigger and the panel, and listens for the shortcut.", props: [
+        ["shortcut", "string | null", "\"k\"", "The letter that opens and closes it together with ⌘, or Ctrl on Windows and Linux. Null for none."],
+        ["open", "boolean", "none", "Whether it is open, to control it yourself. Use it with onOpenChange."],
+        ["onOpenChange", "(open: boolean) => void", "none", "Called when it opens or closes."],
+      ] },
+      { part: "CommandPalette.Trigger", about: "The button on your page. The palette comes out of the last key in it, or out of the whole button when it has no keys. If it is out of sight, the palette opens from its own place." },
+      { part: "CommandPalette.Key", about: "A small key that goes down when someone presses the real one. Use it anywhere inside the palette.", props: [["name", "string", "required", "The key, such as \"k\", \"Enter\" or \"ArrowUp\". \"Mod\" is ⌘ on a Mac and Ctrl elsewhere."]] },
+      { part: "CommandPalette.Panel", about: "The window, with everything below in it. Set its size with className.", props: [["label", "string", "\"Command palette\"", "What screen readers call it."]] },
+      { part: "CommandPalette.Input", about: "The search field. It is ready to type in as soon as the palette opens." },
+      { part: "CommandPalette.List", about: "The results. They glide to their new place while someone types." },
+      { part: "CommandPalette.Group", about: "Results that belong together. While someone searches, all results are one list with the best first, and the group is named beside each one.", props: [["label", "string", "required", "Its heading."]] },
+      { part: "CommandPalette.Item", about: "One result.", props: [
+        ["value", "string", "required", "Its name, which people search for and see."],
+        ["keywords", "string[]", "none", "Other words that should find it."],
+        ["onSelect", "(event: CommandPaletteEvent) => void", "none", "Called on Enter, a click or a tap. Then the palette closes, unless you call event.preventDefault(). Check event.metaKey or event.ctrlKey for a second action."],
+      ] },
+      { part: "CommandPalette.Name", about: "The name of the result, where the letters someone typed stand out. Use it when you put your own content in an item, such as an icon." },
+      { part: "CommandPalette.Empty", about: "Shown when nothing fits. Enter presses the first link or button in it.", props: [["children", "ReactNode | (query: string) => ReactNode", "\"Nothing for …\"", "Can be a function that gets what was typed."]] },
+      { part: "CommandPalette.Preview", about: "A place beside the list for more about the chosen result. It is left out on small screens. What is too tall is made smaller to fit.", props: [["children", "(value: string) => ReactNode", "required", "Gets the value of the chosen result, once someone stops on it."]] },
+      { part: "CommandPalette.Footer", about: "The line at the bottom that shows which keys work. It is left out on phones.", props: [["children", "ReactNode | (value?: string) => ReactNode", "arrows, Enter and Escape", "Can be a function that gets the value of the chosen result."]] },
+    ],
+    keys: "⌘K or Ctrl K opens and closes it. The arrow keys move through the results and go round at the ends, Page Up and Page Down take bigger steps, Enter selects, and Escape closes.",
+  },
 };

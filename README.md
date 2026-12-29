@@ -31,6 +31,7 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `toast-stack` | Notifications that settle on each other like paper. Flick them away or spread them out. |
 | `shredder` | Deletes things by shredding them. The strips hang around until undo runs out. |
 | `file-tray` | Uploads that land with the weight they have, and sort themselves when there are many. |
+| `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
 
 ## Put the parts together
 
@@ -69,6 +70,7 @@ import { Globe } from "@/components/ui/globe";
 | `ToastStack` | `Icon`, `Title`, `Description`, `Action`, `Close` |
 | `Shredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
 | `FileTray` | `Box`, `Hint`, `Footer`, `Summary`, `Sort`, `Browse` |
+| `CommandPalette` | `Trigger`, `Key`, `Panel`, `Input`, `List`, `Group`, `Item`, `Name`, `Empty`, `Preview`, `Footer` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 
