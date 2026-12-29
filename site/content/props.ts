@@ -296,6 +296,44 @@ export const notes: Record<string, Notes> = {
     colors: "The string is --string, which starts as --visitor. Change it with className=\"[--string:var(--sale)]\".",
     keys: "Tab to the bead, then use the arrow keys. Page Up and Page Down take bigger steps, Home and End go to the ends.",
   },
+  "number-stepper": {
+    parts: [
+      { part: "NumberStepper", about: "Holds the number.", props: [
+        ["defaultValue", "number", "min", "The number to start on."],
+        ["value", "number", "none", "Set it with onValueChange to control it yourself."],
+        ["onValueChange", "(value: number) => void", "none", "Called when the number changes."],
+        ["min, max", "number", "0 and no limit", "The smallest and the largest number."],
+        ["step", "number", "1", "The size of one step. It can be a fraction, such as 0.5."],
+        ["disabled", "boolean", "false", "Turns it off."],
+        ["name", "string", "none", "Sends the number along with a form."],
+        ["format", "Intl.NumberFormatOptions", "as many decimals as the step", "Such as { style: \"currency\", currency: \"EUR\" }. Everything but notation, because the wheels need every digit."],
+        ["locale", "string", "\"en-US\"", "How the number is written."],
+      ] },
+      { part: "NumberStepper.Label", about: "What the number is." },
+      { part: "NumberStepper.Field", about: "Holds the number and its two buttons." },
+      { part: "NumberStepper.Value", about: "The number, on wheels. Drag or flick a digit to roll it, or click to type.", props: [["children", "ReactNode", "none", "The words after the number."], ["aria-label", "string", "the label", "What the number is, for screen readers, when there is no NumberStepper.Label."]] },
+      { part: "NumberStepper.Increase", about: "One step up. Hold it to go faster and faster, or circle it to wind it like a crank. Wind back to go back.", props: [["children", "ReactNode", "a plus", "Your own sign. It turns too."]] },
+      { part: "NumberStepper.Decrease", about: "One step down. It winds in the same way.", props: [["children", "ReactNode", "a minus", "Your own sign. It turns too."]] },
+    ],
+    keys: "Tab to the number, then type it or use the up and down arrow keys. Page Up and Page Down take ten steps, Home and End go to the ends.",
+  },
+  "hold-to-confirm": {
+    parts: [
+      { part: "HoldToConfirm", about: "The button. It fills with liquid while you hold it.", props: [
+        ["onConfirm", "() => unknown", "none", "Called once the button is full. Return a promise to keep it full until that is finished. If it fails, the button drains."],
+        ["duration", "number", "1300", "Milliseconds to hold."],
+        ["resetAfter", "number", "none", "Milliseconds before a finished button goes back to the start. Left out, it stays finished."],
+      ] },
+      { part: "HoldToConfirm.Label", about: "What the button does. Every word floats on the liquid by itself. It is drawn twice, once dry and once wet, so keep to words and icons.", props: [
+        ["hint", "ReactNode", "\"Keep holding\"", "Shown for a moment after a press that was too short."],
+        ["wait", "ReactNode", "none", "Shown while onConfirm is still busy."],
+        ["again", "ReactNode", "\"Press again to confirm\"", "Shown to people who can't hold a button, such as with a screen reader. They press twice instead."],
+      ] },
+      { part: "HoldToConfirm.Done", about: "What it says when it is done, after a check that draws itself. Without it, the label stays.", props: [["children", "ReactNode", "\"Done\"", "The words after the check."]] },
+    ],
+    colors: "The liquid is --hold, which starts as --visitor, and the words in it are --hold-foreground. Change them with className, such as \"[--hold:var(--destructive)] [--hold-foreground:white]\".",
+    keys: "Tab to the button, then hold Space or Enter.",
+  },
   "setup-checklist": {
     parts: [
       { part: "SetupChecklist", about: "Holds the steps and which are done.", props: [

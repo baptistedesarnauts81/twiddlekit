@@ -32,6 +32,8 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `flow-tabs` | Tabs with a highlight that flows like a drop of liquid. You can slide it too. |
 | `toast-stack` | Notifications that settle on each other like paper. Flick them away or spread them out. |
 | `shredder` | Deletes things by shredding them. The strips hang around until undo runs out. |
+| `number-stepper` | A number you wind up like a crank, by circling the plus. Hold it to go faster, or roll a digit. |
+| `hold-to-confirm` | A button that fills with liquid while you hold it. The words float on the surface. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
 
 ## With your coding agent
@@ -82,6 +84,8 @@ import { Globe } from "@/components/ui/globe";
 | `FlowTabs` | `List`, `Tab`, `Panels`, `Panel` |
 | `ToastStack` | `Icon`, `Title`, `Description`, `Action`, `Close` |
 | `Shredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
+| `NumberStepper` | `Label`, `Field`, `Decrease`, `Value`, `Increase` |
+| `HoldToConfirm` | `Label`, `Done` |
 | `CommandPalette` | `Trigger`, `Key`, `Panel`, `Input`, `List`, `Group`, `Item`, `Name`, `Empty`, `Preview`, `Footer` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).

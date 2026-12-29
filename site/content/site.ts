@@ -63,6 +63,8 @@ const titles: Record<string, string> = {
   "streak-calendar": "Streak calendar heatmap component for React",
   "flip-dots": "Flip-dot display component for React",
   "string-slider": "Animated range slider component for React",
+  "number-stepper": "Number input with stepper buttons for React",
+  "hold-to-confirm": "Hold to confirm button for React",
   "setup-checklist": "Onboarding checklist component for React",
   "step-form": "Multi-step form component for React",
   spotlight: "Product tour component for React",

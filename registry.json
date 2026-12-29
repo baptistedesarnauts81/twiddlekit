@@ -348,6 +348,54 @@
       "docs": "In a Next.js server component, use the plain names, such as StringSliderString instead of StringSlider.String."
     },
     {
+      "name": "number-stepper",
+      "type": "registry:ui",
+      "title": "Number stepper",
+      "description": "A number you wind up like a crank. Circle the plus with a finger, hold it to go faster and faster, or roll a digit by hand.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/number-stepper.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": [
+        "controls"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as NumberStepperValue instead of NumberStepper.Value."
+    },
+    {
+      "name": "hold-to-confirm",
+      "type": "registry:ui",
+      "title": "Hold to confirm",
+      "description": "A button that fills with liquid while you hold it. The words float on the surface, and it drains if you let go too soon.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/hold-to-confirm.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "controls"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as HoldToConfirmLabel instead of HoldToConfirm.Label."
+    },
+    {
       "name": "pricing-switch",
       "type": "registry:ui",
       "title": "Pricing switch",

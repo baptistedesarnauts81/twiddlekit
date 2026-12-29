@@ -23,6 +23,8 @@ const words: Record<string, string[]> = {
   "streak-calendar": ["contributions", "commits", "habit", "activity"],
   "flip-dots": ["counter", "departures", "display", "led"],
   "string-slider": ["input", "range", "volume"],
+  "number-stepper": ["input", "quantity", "counter", "spinner", "crank"],
+  "hold-to-confirm": ["button", "long press", "delete", "pay", "publish"],
   "pricing-switch": ["billing", "toggle", "plans", "yearly"],
   "waitlist-field": ["signup", "newsletter", "email", "input", "form"],
   "testimonial-pile": ["reviews", "quotes", "cards", "social proof"],

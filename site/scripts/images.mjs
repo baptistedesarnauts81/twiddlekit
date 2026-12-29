@@ -66,6 +66,24 @@ const views = {
     await page.waitForTimeout(2300);
     return demo.screenshot();
   },
+  // Plain until someone winds it.
+  async "number-stepper"(page, demo) {
+    const { x, y, width, height } = await demo.locator('[data-slot="number-stepper-increase"]').boundingBox();
+    const at = (turn) => [x + width / 2 + 40 * Math.cos(turn), y + height / 2 + 40 * Math.sin(turn)];
+    await page.mouse.move(x + width - 4, y + height / 2);
+    await page.mouse.down();
+    for (let turn = 0; turn < 7; turn += 0.2) await page.mouse.move(...at(turn));
+    await page.waitForTimeout(900);
+    return demo.screenshot();
+  },
+  // Plain until someone holds it, so this takes all three while the first one fills.
+  async "hold-to-confirm"(page, demo) {
+    const { x, y, width, height } = await demo.boundingBox();
+    await page.mouse.move(x + width * 0.3, y + height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(620);
+    return page.screenshot({ clip: { x, y, width, height: height * 3 + 24 } });
+  },
   // It is only two keys until it opens.
   async "command-palette"(page) {
     const demo = page.locator('[data-demo="command-palette"]');
