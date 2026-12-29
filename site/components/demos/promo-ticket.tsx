@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 function PromoTicketDemo() {
   const [torn, setTorn] = React.useState(false);
   return (
-    <PromoTicket torn={torn} onTornChange={setTorn}>
+    <PromoTicket torn={torn} onTornChange={setTorn} labels={{ tear: "Tear off the stub to get the code" }}>
       <PromoTicket.Body className="flex h-48 flex-col justify-between">
         <p className="text-[15px] font-medium">Early bird</p>
         <div>
@@ -18,7 +18,7 @@ function PromoTicketDemo() {
       </PromoTicket.Body>
       {/* Where the stub was, so nothing moves when it shows up. */}
       <div className="relative"><PushButton disabled={!torn} onClick={() => setTorn(false)} className={cn("absolute top-5 left-1/2 -translate-x-1/2 transition-opacity", !torn && "opacity-0")}>Put it back</PushButton></div>
-      <PromoTicket.Stub label="Tear off the stub to get the code" back={<PromoTicket.Code value="EARLY20" />}>
+      <PromoTicket.Stub back={<PromoTicket.Code value="EARLY20" />}>
         <div className="flex h-full items-center px-6 pt-1 text-[17px] font-medium">Tear here for the code</div>
       </PromoTicket.Stub>
       <div className="mt-10"><PromoTicket.Field placeholder="Promo code" /></div>

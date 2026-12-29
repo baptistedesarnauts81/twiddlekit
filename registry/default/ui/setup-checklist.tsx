@@ -4,12 +4,26 @@ import * as React from "react";
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 type SetupStep = {
   id: string;
   title: string;
   /** A few words shown next to the title while the step waits its turn, such as "2 min". */
-  note?: string;
+  note?: React.ReactNode;
+};
+
+/** The texts the checklist writes. `count` is the total as a plain number, for plurals. */
+type SetupChecklistLabels = {
+  count: Label<{ done: string; total: string; count: number }>;
+  /** Read out by screen readers when a step is finished. */
+  status: Label<{ done: string; total: string; count: number }>;
+  /** A place in the progress row, for screen readers: with a finished step in it, which opens again, and without. */
+  reopen: Label<{ step: string }>;
+  waiting: Label<{ step: string }>;
+};
+const LABELS: SetupChecklistLabels = {
+  count: "{done} of {total}", status: "{done} of {total} done", reopen: "{step}, done. Open again", waiting: "{step}, not done",
 };
 
 type Box = { left: number; top: number; width: number; height: number };
@@ -31,6 +45,7 @@ type SetupChecklistContextValue = {
   show: (id: string) => void;
   card: React.RefObject<HTMLDivElement | null>;
   slots: React.RefObject<Map<string, HTMLElement>>;
+  words: SetupChecklistLabels;
 };
 const SetupChecklistContext = React.createContext<SetupChecklistContextValue | null>(null);
 
@@ -54,15 +69,16 @@ type SetupChecklistProps = React.ComponentProps<"div"> & {
   done?: string[];
   defaultDone?: string[];
   onDoneChange?: (done: string[]) => void;
+  labels?: Partial<SetupChecklistLabels>;
 };
 
 let sheetKeys = 0;
 
 /**
  * A setup checklist where a finished step folds up like a sheet of paper and is filed in the progress row.
- * The back of the paper is one CSS variable: `className="[--setup:var(--primary)]"`.
+ * The back of the paper and the tick on it are two CSS variables: `className="[--setup:var(--primary)] [--setup-foreground:var(--primary-foreground)]"`.
  */
-function SetupChecklistRoot({ ref, steps, done: controlled, defaultDone, onDoneChange, className, children, ...props }: SetupChecklistProps) {
+function SetupChecklistRoot({ ref, steps, done: controlled, defaultDone, onDoneChange, labels, className, children, ...props }: SetupChecklistProps) {
   const [own, setOwn] = React.useState(defaultDone ?? []);
   const [picked, setPicked] = React.useState<string | null>(null);
   const [sheets, setSheets] = React.useState<Sheet[]>([]);
@@ -134,19 +150,20 @@ function SetupChecklistRoot({ ref, steps, done: controlled, defaultDone, onDoneC
     hadFocus.current = false;
   }, [current]);
 
+  const words = withLabels(LABELS, labels);
   const context: SetupChecklistContextValue = {
-    steps, done, current, sheets, card, slots, complete, reopen, show: setPicked,
+    steps, done, current, sheets, card, slots, complete, reopen, show: setPicked, words,
   };
   return (
     <SetupChecklistContext.Provider value={context}>
       <div
         ref={root} data-slot="setup-checklist"
-        className={cn("relative w-full max-w-[380px] rounded-3xl border bg-card p-4 text-card-foreground [--setup:var(--sale)]", className)}
+        className={cn("relative w-full max-w-[380px] rounded-3xl border bg-card p-4 text-card-foreground [--setup-foreground:white] [--setup:var(--sale)]", className)}
         {...props}
       >
         <LastLook of={list} take={look} />
         {children}
-        <span className="sr-only" role="status">{done.length} of {steps.length} done</span>
+        <span className="sr-only" role="status">{write(words.status, countOf(done, steps))}</span>
         {sheets.map((sheet) => <FoldingSheet key={sheet.key} sheet={sheet} onEnd={() => setSheets((all) => all.filter((other) => other !== sheet))} />)}
       </div>
     </SetupChecklistContext.Provider>
@@ -172,23 +189,25 @@ function SetupChecklistTitle({ className, ...props }: React.ComponentProps<"h2">
   return <h2 data-slot="setup-checklist-title" className={cn("text-[19px] font-semibold tracking-tight", className)} {...props} />;
 }
 
+const countOf = (done: string[], steps: SetupStep[]) => ({ done: `${done.length}`, total: `${steps.length}`, count: steps.length });
+
 /** How many steps are done, such as "2 of 5". */
 function SetupChecklistCount({ className, ...props }: Omit<React.ComponentProps<"span">, "children">) {
-  const { steps, done } = useSetupChecklist();
-  return <span data-slot="setup-checklist-count" className={cn("text-[15px] tabular-nums text-muted-foreground", className)} {...props}>{done.length} of {steps.length}</span>;
+  const { steps, done, words } = useSetupChecklist();
+  return <span data-slot="setup-checklist-count" className={cn("text-[15px] tabular-nums text-muted-foreground", className)} {...props}>{write(words.count, countOf(done, steps))}</span>;
 }
 
 /* ---------- progress ---------- */
 
-const Tick = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 16 16" className={cn("size-4 text-white", className)} aria-hidden>
+const Tick = ({ className, ...props }: React.ComponentProps<"svg">) => (
+  <svg viewBox="0 0 16 16" className={cn("size-4 text-(--setup-foreground)", className)} aria-hidden {...props}>
     <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 /** One place for each step. Folded steps are filed here; press one to unfold it again. When all are in, they close up into one bar. */
-function SetupChecklistProgress({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { steps, done, sheets, slots, reopen } = useSetupChecklist();
+function SetupChecklistProgress({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"step" | "tick" | "all"> }) {
+  const { steps, done, sheets, slots, reopen, words } = useSetupChecklist();
   // A step counts as filed when its paper has arrived.
   const smooth = useSmooth(0.7);
   const filed = (id: string) => done.includes(id) && !sheets.some((sheet) => sheet.id === id);
@@ -204,8 +223,8 @@ function SetupChecklistProgress({ className, ...props }: Omit<React.ComponentPro
           >
             <motion.button
               ref={(element) => { if (element) slots.current.set(id, element); else slots.current.delete(id); }}
-              type="button" disabled={!full} onClick={() => reopen(id)}
-              aria-label={full ? `${title}, done. Open again` : `${title}, not done`} title={full ? title : undefined}
+              type="button" data-slot="setup-checklist-progress-step" data-done={full} disabled={!full} onClick={() => reopen(id)}
+              aria-label={write(full ? words.reopen : words.waiting, { step: title })} title={full ? title : undefined}
               initial={false} transition={smooth}
               animate={{
                 borderTopLeftRadius: all && !first ? 0 : 9, borderBottomLeftRadius: all && !first ? 0 : 9,
@@ -213,15 +232,15 @@ function SetupChecklistProgress({ className, ...props }: Omit<React.ComponentPro
               }}
               className={cn(
                 "grid size-full place-items-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                full ? "cursor-pointer bg-(--setup)" : "bg-muted",
+                full ? "cursor-pointer bg-(--setup)" : "bg-muted", classNames?.step,
               )}
             >
-              {full && <Tick className={cn("transition-opacity duration-500", all && "opacity-0")} />}
+              {full && <Tick data-slot="setup-checklist-progress-tick" className={cn("transition-opacity duration-500", classNames?.tick, all && "opacity-0")} />}
             </motion.button>
           </motion.div>
         );
       })}
-      <span className={cn("pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-500", all && "opacity-100 delay-300")}><Tick className="size-5" /></span>
+      <span className={cn("pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-500", all && "opacity-100 delay-300")}><Tick data-slot="setup-checklist-progress-all" className={cn("size-5", classNames?.all)} /></span>
     </div>
   );
 }
@@ -231,7 +250,7 @@ function SetupChecklistProgress({ className, ...props }: Omit<React.ComponentPro
 const StepContext = React.createContext<string | null>(null);
 
 /** The card for the step to do now. Put every `Step` inside, and `Done` for when there are none left. */
-function SetupChecklistCard({ ref, className, children, ...props }: React.ComponentProps<"div">) {
+function SetupChecklistCard({ ref, className, classNames, children, ...props }: React.ComponentProps<"div"> & { classNames?: ClassNames<"frame"> }) {
   const { card, current, sheets } = useSetupChecklist();
   React.useImperativeHandle(ref, () => card.current!, [card]);
   const inside = React.useRef<HTMLDivElement>(null);
@@ -249,7 +268,7 @@ function SetupChecklistCard({ ref, className, children, ...props }: React.Compon
   const smooth = useSmooth(0.6);
   const unfolding = sheets.some((sheet) => sheet.back && sheet.id === current);
   return (
-    <motion.div className="relative mt-3" initial={false} animate={{ height }} transition={ready ? smooth : { duration: 0 }}>
+    <motion.div data-slot="setup-checklist-card-frame" className={cn("relative mt-3", classNames?.frame)} initial={false} animate={{ height }} transition={ready ? smooth : { duration: 0 }}>
       <div ref={inside}>
         <div
           ref={card} data-slot="setup-checklist-card" tabIndex={-1}
@@ -264,7 +283,11 @@ function SetupChecklistCard({ ref, className, children, ...props }: React.Compon
 }
 
 /** What there is to do in one step. The title comes from `steps`. */
-function SetupChecklistStep({ id, className, children, ...props }: Omit<React.ComponentProps<"div">, "id"> & { /** The id from `steps`. */ id: string }) {
+function SetupChecklistStep({ id, className, classNames, children, ...props }: Omit<React.ComponentProps<"div">, "id"> & {
+  /** The id from `steps`. */
+  id: string;
+  classNames?: ClassNames<"title">;
+}) {
   const { steps, current } = useSetupChecklist();
   const calm = useReducedMotion();
   const element = React.useRef<HTMLDivElement>(null);
@@ -281,7 +304,7 @@ function SetupChecklistStep({ id, className, children, ...props }: Omit<React.Co
     <StepContext.Provider value={id}>
       <motion.div ref={element} initial={calm ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SMOOTH, delay: 0.1 }}>
         <div data-slot="setup-checklist-step" className={cn("text-[15px] leading-normal text-muted-foreground", className)} {...props}>
-          <h3 className="mb-1 text-[17px] font-semibold text-card-foreground">{steps.find((step) => step.id === id)?.title}</h3>
+          <h3 data-slot="setup-checklist-step-title" className={cn("mb-1 text-[17px] font-semibold text-card-foreground", classNames?.title)}>{steps.find((step) => step.id === id)?.title}</h3>
           {children}
         </div>
       </motion.div>
@@ -316,7 +339,7 @@ function SetupChecklistDone({ className, ...props }: React.ComponentProps<"div">
 }
 
 /** The steps that wait their turn. Press one to do it first. */
-function SetupChecklistNext({ className, ...props }: Omit<React.ComponentProps<"ul">, "children">) {
+function SetupChecklistNext({ className, classNames, ...props }: Omit<React.ComponentProps<"ul">, "children"> & { classNames?: ClassNames<"button" | "title" | "note"> }) {
   const { steps, done, current, show } = useSetupChecklist();
   const smooth = useSmooth(0.6);
   return (
@@ -328,11 +351,11 @@ function SetupChecklistNext({ className, ...props }: Omit<React.ComponentProps<"
             initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
           >
             <button
-              type="button" onClick={() => show(id)}
-              className="flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-left text-[15px] outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
+              type="button" data-slot="setup-checklist-next-button" onClick={() => show(id)}
+              className={cn("flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-left text-[15px] outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50", classNames?.button)}
             >
-              <span className="truncate">{title}</span>
-              {note && <span className="shrink-0 text-muted-foreground">{note}</span>}
+              <span data-slot="setup-checklist-next-title" className={cn("truncate", classNames?.title)}>{title}</span>
+              {note && <span data-slot="setup-checklist-next-note" className={cn("shrink-0 text-muted-foreground", classNames?.note)}>{note}</span>}
             </button>
           </motion.li>
         ))}
@@ -427,5 +450,6 @@ const SetupChecklist = Object.assign(SetupChecklistRoot, {
 
 export {
   SetupChecklist, SetupChecklistHeader, SetupChecklistTitle, SetupChecklistCount, SetupChecklistProgress, SetupChecklistCard,
-  SetupChecklistStep, SetupChecklistComplete, SetupChecklistDone, SetupChecklistNext, type SetupStep,
+  SetupChecklistStep, SetupChecklistComplete, SetupChecklistDone, SetupChecklistNext,
+  type SetupChecklistLabels, type SetupStep,
 };

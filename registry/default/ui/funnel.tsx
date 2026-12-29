@@ -4,8 +4,30 @@ import * as React from "react";
 import { motion, useAnimationFrame, useInView, useReducedMotion, useSpring, useTransform } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 type FunnelStep = { label: string; value: number };
+/** The texts the funnel writes. Numbers and shares come formatted. */
+type FunnelLabels = {
+  /** Under the big share. `count` is the plain value, for plurals. */
+  note: Label<{ value: string; total: string; count: number }>;
+  /** On the way to a step: how many leave, and the same where most people do. */
+  leave: Label<{ rate: string }>;
+  worst: Label<{ rate: string }>;
+  /** While someone tries out a change: the title, and the note, where `real` is the real number. */
+  trying: Label<{ step: string; rate: string }>;
+  instead: Label<{ value: string; real: string }>;
+  /** Without steps. */
+  empty: string;
+  /** A grip and where it is, for screen readers. `value` is how many get to the last step, `last`. */
+  whatIf: Label<{ step: string }>;
+  whatIfValue: Label<{ rate: string; value: string; last: string }>;
+};
+const LABELS: FunnelLabels = {
+  note: "{value} of {total}", leave: "{rate} leave", worst: "Biggest leak, {rate}",
+  trying: "{step} at {rate}", instead: "{value} instead of {real}", empty: "Nothing yet",
+  whatIf: "What if more people went on to: {step}", whatIfValue: "{rate}, {value} {last}",
+};
 
 type FunnelContextValue = {
   steps: FunnelStep[];
@@ -23,6 +45,7 @@ type FunnelContextValue = {
   pull: (what: { step: number; rate: number } | null) => void;
   print: (value: number) => string;
   percent: (part: number) => string;
+  words: FunnelLabels;
   /** The grips on the edge of the stream, for the stream to carry along. */
   grips: React.RefObject<Map<number, HTMLElement>>;
 };
@@ -52,13 +75,14 @@ type FunnelProps = React.ComponentProps<"div"> & {
   locale?: string;
   /** Any `Intl.NumberFormat` options, such as `{ notation: "compact" }`. */
   format?: Intl.NumberFormatOptions;
+  labels?: Partial<FunnelLabels>;
 };
 
 /**
  * Visitors pour from step to step, and the ones who leave sink away under the stream.
  * Its colours are two CSS variables: `className="[--funnel:var(--chart-1)] [--funnel-end:var(--chart-2)]"`.
  */
-function FunnelRoot({ steps, locale = "en-US", format, className, children, ...props }: FunnelProps) {
+function FunnelRoot({ steps, locale = "en-US", format, labels, className, children, ...props }: FunnelProps) {
   const [picked, pick] = React.useState<number | null>(null);
   const [what, pull] = React.useState<{ step: number; rate: number } | null>(null);
   const grips = React.useRef(new Map<number, HTMLElement>());
@@ -76,8 +100,9 @@ function FunnelRoot({ steps, locale = "en-US", format, className, children, ...p
       worst: Math.max(...lost) > 0 ? lost.indexOf(Math.max(...lost)) : 0,
       print: (value) => number.format(value),
       percent: percentIn(locale),
+      words: withLabels(LABELS, labels),
     };
-  }, [steps, what, picked, locale, format]);
+  }, [steps, what, picked, locale, format, labels]);
   return (
     <FunnelContext.Provider value={context}>
       <div
@@ -93,19 +118,19 @@ function FunnelRoot({ steps, locale = "en-US", format, className, children, ...p
 
 /* ---------- words ---------- */
 
-/** A number that counts to its new value. */
-function Count({ value, print }: { value: number; print: (value: number) => string }) {
+/** A number that counts to its new value, with the words around it. */
+function Count({ value, text }: { value: number; text: (value: number) => string }) {
   const smooth = useSpring(value, { stiffness: 240, damping: 31 });
   React.useEffect(() => { smooth.set(value); }, [value, smooth]);
-  return <motion.span>{useTransform(smooth, (v) => print(Math.max(0, v)))}</motion.span>;
+  return <motion.span>{useTransform(smooth, (v) => text(Math.max(0, v)))}</motion.span>;
 }
 
 /** The title. It names the step someone points at, or the change they are trying out. */
 function FunnelTitle({ className, children, ...props }: React.ComponentProps<"p">) {
-  const { steps, rates, picked, pulled, percent } = useFunnel();
+  const { steps, rates, picked, pulled, percent, words } = useFunnel();
   return (
     <p data-slot="funnel-title" className={cn("truncate px-6 text-[15px] leading-7 text-muted-foreground", className)} {...props}>
-      {pulled !== null ? `${steps[pulled].label} at ${percent(rates[pulled])}` : picked !== null ? steps[picked].label : children}
+      {pulled !== null ? write(words.trying, { step: steps[pulled].label, rate: percent(rates[pulled]) }) : picked !== null ? steps[picked].label : children}
     </p>
   );
 }
@@ -116,18 +141,23 @@ function FunnelValue({ className, ...props }: Omit<React.ComponentProps<"p">, "c
   const to = pulled === null && picked !== null ? picked : steps.length - 1;
   return (
     <p data-slot="funnel-value" className={cn("px-6 text-[52px] font-semibold leading-[1.15] tracking-tight tabular-nums", className)} {...props}>
-      <Count value={flow[0] ? flow[to] / flow[0] : 0} print={percent} />
+      <Count value={flow[0] ? flow[to] / flow[0] : 0} text={percent} />
     </p>
   );
 }
 
 /** The same in numbers, such as "168 of 4,820". While someone tries out a change it compares: "255 instead of 168". */
 function FunnelNote({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { steps, flow, picked, pulled, print } = useFunnel();
+  const { steps, flow, picked, pulled, print, words } = useFunnel();
   const last = steps.length - 1, to = pulled === null && picked !== null ? picked : last;
   return (
     <p data-slot="funnel-note" className={cn("px-6 text-[15px] leading-7 text-muted-foreground tabular-nums", className)} {...props}>
-      {!steps.length ? "Nothing yet" : <><Count value={flow[to]} print={print} /> {pulled === null ? `of ${print(flow[0])}` : `instead of ${print(steps[last].value)}`}</>}
+      {!steps.length ? words.empty : (
+        <Count
+          value={flow[to]}
+          text={(v) => pulled === null ? write(words.note, { value: print(v), total: print(flow[0]), count: v }) : write(words.instead, { value: print(v), real: print(steps[last].value) })}
+        />
+      )}
     </p>
   );
 }
@@ -170,23 +200,26 @@ function FunnelFlow({ className, style, onPointerDown, onPointerMove, onPointerU
 }
 
 /** The words of each step, and how many leave before the next one. */
-function FunnelSteps({ className, ...props }: Omit<React.ComponentProps<"ol">, "children">) {
-  const { steps, flow, rates, worst, picked, print, percent } = useFunnel();
+function FunnelSteps({ className, classNames, ...props }: Omit<React.ComponentProps<"ol">, "children"> & { classNames?: ClassNames<"step" | "leave" | "value" | "label"> }) {
+  const { steps, flow, rates, worst, picked, print, percent, words } = useFunnel();
   const gap = gapOf(steps.length);
   return (
     <ol data-slot="funnel-steps" className={cn("absolute inset-y-0 left-6 w-32", className)} {...props}>
       {steps.map((step, i) => (
-        <li key={i} className="absolute inset-x-0 flex flex-col justify-center" style={{ top: i * (ROW + gap), height: ROW }}>
+        <li key={i} data-slot="funnel-steps-step" className={cn("absolute inset-x-0 flex flex-col justify-center", classNames?.step)} style={{ top: i * (ROW + gap), height: ROW }}>
           {i > 0 && (
             <span
-              data-worst={i === worst} style={{ top: -gap, height: gap }}
-              className="absolute inset-x-0 flex items-center whitespace-nowrap text-sm text-muted-foreground tabular-nums data-[worst=true]:font-medium data-[worst=true]:text-[color-mix(in_oklab,var(--destructive)_80%,var(--foreground))]"
+              data-slot="funnel-steps-leave" data-worst={i === worst} style={{ top: -gap, height: gap }}
+              className={cn(
+                "absolute inset-x-0 flex items-center whitespace-nowrap text-sm text-muted-foreground tabular-nums data-[worst=true]:font-medium data-[worst=true]:text-[color-mix(in_oklab,var(--destructive)_80%,var(--foreground))]",
+                classNames?.leave,
+              )}
             >
-              {rates[i] < 1 && flow[i - 1] > 0 && <span>{i === worst && "Biggest leak, "}<Count value={1 - rates[i]} print={percent} />{i !== worst && " leave"}</span>}
+              {rates[i] < 1 && flow[i - 1] > 0 && <Count value={1 - rates[i]} text={(v) => write(i === worst ? words.worst : words.leave, { rate: percent(v) })} />}
             </span>
           )}
-          <span className="text-xl font-semibold leading-6 tracking-tight tabular-nums"><Count value={flow[i]} print={print} /></span>
-          <span className={cn("line-clamp-2 shrink-0 text-[15px] leading-5 text-muted-foreground transition-colors duration-200", i === picked && "text-foreground")}>{step.label}</span>
+          <span data-slot="funnel-steps-value" className={cn("text-xl font-semibold leading-6 tracking-tight tabular-nums", classNames?.value)}><Count value={flow[i]} text={print} /></span>
+          <span data-slot="funnel-steps-label" className={cn("line-clamp-2 shrink-0 text-[15px] leading-5 text-muted-foreground transition-colors duration-200", i === picked && "text-foreground", classNames?.label)}>{step.label}</span>
         </li>
       ))}
     </ol>
@@ -251,7 +284,7 @@ const sheetAt = (start: number, clock: number) => {
 };
 
 /** The stream. It is as wide as the number of people in it. What is lost sinks away under each step. */
-function FunnelStream({ className, ref, ...props }: Omit<React.ComponentProps<"svg">, "children">) {
+function FunnelStream({ className, classNames, ref, ...props }: Omit<React.ComponentProps<"svg">, "children"> & { classNames?: ClassNames<"flow" | "loss"> }) {
   const { flow, rates, full, pulled, grips } = useFunnel();
   const calm = useReducedMotion();
   const id = React.useId();
@@ -305,8 +338,8 @@ function FunnelStream({ className, ref, ...props }: Omit<React.ComponentProps<"s
           <stop stopColor="var(--funnel)" /><stop offset="1" stopColor="var(--funnel-end)" />
         </linearGradient>
       </defs>
-      {SHEETS.map((start) => <g key={start} data-part="sheet" {...sheetAt(start, 0)}><path data-part="body" d={still} fill="currentColor" /></g>)}
-      <path data-part="body" d={still} fill={`url(#${id}body)`} />
+      {SHEETS.map((start) => <g key={start} data-slot="funnel-stream-loss" data-part="sheet" className={classNames?.loss} {...sheetAt(start, 0)}><path data-part="body" d={still} fill="currentColor" /></g>)}
+      <path data-slot="funnel-stream-flow" data-part="body" className={classNames?.flow} d={still} fill={`url(#${id}body)`} />
     </svg>
   );
 }
@@ -315,8 +348,8 @@ function FunnelStream({ className, ref, ...props }: Omit<React.ComponentProps<"s
  * A grip on the edge of the stream at each step, to try out what would happen if more people went on.
  * The stream goes back to the real numbers when someone lets go. Leave it out for a plain chart.
  */
-function FunnelWhatIf({ className, ref, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { steps, flow, rates, full, pull, pulled, grips, print, percent } = useFunnel();
+function FunnelWhatIf({ className, classNames, ref, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"handle" | "grip"> }) {
+  const { steps, flow, rates, full, pull, pulled, grips, print, percent, words } = useFunnel();
   const track = React.useRef<HTMLDivElement>(null);
   React.useImperativeHandle(ref, () => track.current as HTMLDivElement);
   const held = React.useRef<{ x: number; from: number; wide: number } | null>(null);
@@ -327,10 +360,10 @@ function FunnelWhatIf({ className, ref, ...props }: Omit<React.ComponentProps<"d
       {steps.map(({ label }, i) => i > 0 && flow[i - 1] > 0 && (
         <div
           key={i} ref={(grip) => { if (!grip) return; const all = grips.current; all.set(i, grip); return () => { all.delete(i); }; }}
-          role="slider" tabIndex={0} aria-label={`What if more people went on to: ${label}`} aria-valuemin={0} aria-valuemax={100}
-          aria-valuenow={Math.round(rates[i] * 100)} aria-valuetext={`${percent(rates[i])}, ${print(flow[last])} ${steps[last].label}`}
-          data-pulled={pulled === i}
-          className="group/grip pointer-events-auto absolute z-10 -ml-4 grid w-8 cursor-ew-resize touch-pan-y place-items-center outline-none"
+          role="slider" tabIndex={0} aria-label={write(words.whatIf, { step: label })} aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={Math.round(rates[i] * 100)} aria-valuetext={write(words.whatIfValue, { rate: percent(rates[i]), value: print(flow[last]), last: steps[last].label })}
+          data-slot="funnel-what-if-handle" data-pulled={pulled === i}
+          className={cn("group/grip pointer-events-auto absolute z-10 -ml-4 grid w-8 cursor-ew-resize touch-pan-y place-items-center outline-none", classNames?.handle)}
           style={{ top: i * (ROW + gap), height: ROW, left: leftOf(flow[i] / full) }}
           onPointerDown={(e) => {
             if (e.pointerType === "mouse" && e.button) return;
@@ -352,7 +385,13 @@ function FunnelWhatIf({ className, ref, ...props }: Omit<React.ComponentProps<"d
             pull({ step: i, rate: clamp(to, 0, 1) });
           }}
         >
-          <span className={cn("h-6 w-1.5 rounded-full ring-2 ring-card transition-[height] duration-200 group-hover/grip:h-9", i === last ? "bg-(--funnel-end)" : "bg-(--funnel)", "group-focus-visible/grip:outline-[2.5px] outline-offset-3 outline-foreground group-focus-visible/grip:outline-solid group-data-[pulled=true]/grip:h-9 motion-reduce:transition-none")} />
+          <span
+            data-slot="funnel-what-if-grip"
+            className={cn(
+              "h-6 w-1.5 rounded-full ring-2 ring-card transition-[height] duration-200 group-hover/grip:h-9", i === last ? "bg-(--funnel-end)" : "bg-(--funnel)",
+              "group-focus-visible/grip:outline-[2.5px] outline-offset-3 outline-foreground group-focus-visible/grip:outline-solid group-data-[pulled=true]/grip:h-9 motion-reduce:transition-none", classNames?.grip,
+            )}
+          />
         </div>
       ))}
     </div>
@@ -369,4 +408,4 @@ const Funnel = Object.assign(FunnelRoot, {
   WhatIf: FunnelWhatIf,
 });
 
-export { Funnel, FunnelTitle, FunnelValue, FunnelNote, FunnelFlow, FunnelStream, FunnelSteps, FunnelWhatIf, type FunnelStep };
+export { Funnel, FunnelTitle, FunnelValue, FunnelNote, FunnelFlow, FunnelStream, FunnelSteps, FunnelWhatIf, type FunnelLabels, type FunnelStep };

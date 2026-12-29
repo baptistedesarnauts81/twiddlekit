@@ -4,15 +4,30 @@ import * as React from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
 import { RollingNumber } from "@/registry/default/ui/rolling-number";
 
 type Status = "idle" | "sending" | "joined";
+
+type WaitlistFieldLabels = {
+  join: string;
+  /** Shown when the email doesn't look like one, and when saving it failed without a message of its own. */
+  invalid: string;
+  failed: string;
+  /** What the input is, for screen readers, and what stands in it while it is empty. */
+  email: string;
+  placeholder: string;
+};
+const LABELS: WaitlistFieldLabels = {
+  join: "Join", invalid: "That email looks incomplete.", failed: "That didn't work. Try again.", email: "Email", placeholder: "you@example.com",
+};
 
 type WaitlistFieldContextValue = {
   status: Status; email: string; setEmail: (email: string) => void;
   place: number; error: string | null; noteId: string;
   submit: () => void; reset: () => void;
   input: React.RefObject<HTMLInputElement | null>;
+  words: WaitlistFieldLabels;
 };
 const WaitlistFieldContext = React.createContext<WaitlistFieldContextValue | null>(null);
 
@@ -27,33 +42,33 @@ const EASE = [0.45, 0, 0.15, 1] as [number, number, number, number];
 type WaitlistFieldProps = React.ComponentProps<"div"> & {
   /** Save the email and return the person's place in line. Throw an `Error` to show its message instead. */
   onJoin: (email: string) => number | Promise<number>;
-  /** Shown when the email doesn't look like one. */
-  invalid?: string;
+  labels?: Partial<WaitlistFieldLabels>;
 };
 
 /** An email field that folds into a ticket with your place in line. It keeps its height, so nothing around it moves. */
-function WaitlistFieldRoot({ onJoin, invalid = "That email looks incomplete.", className, ...props }: WaitlistFieldProps) {
+function WaitlistFieldRoot({ onJoin, labels, className, ...props }: WaitlistFieldProps) {
   const [status, setStatus] = React.useState<Status>("idle");
   const [email, setEmail] = React.useState("");
   const [place, setPlace] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const noteId = React.useId();
+  const words = withLabels(LABELS, labels);
 
   const submit = async () => {
     if (status !== "idle") return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError(invalid); input.current?.focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError(words.invalid); input.current?.focus(); return; }
     setError(null); setStatus("sending");
     try {
       setPlace(await onJoin(email.trim()));
       setStatus("joined");
     } catch (reason) {
-      setError(reason instanceof Error && reason.message ? reason.message : "That didn't work. Try again.");
+      setError(reason instanceof Error && reason.message ? reason.message : words.failed);
       setStatus("idle");
     }
   };
   const context: WaitlistFieldContextValue = {
-    status, email, place, error, input, noteId, submit,
+    status, email, place, error, input, noteId, submit, words,
     setEmail: (next) => { setEmail(next); setError(null); },
     reset: () => { setStatus("idle"); setError(null); },
   };
@@ -72,10 +87,11 @@ type WaitlistFieldPaperProps = Omit<React.ComponentProps<"div">, "children"> & {
   ticket: React.ReactNode;
   /** The input and the button. */
   children: React.ReactNode;
+  classNames?: ClassNames<"form">;
 };
 
 /** The strip of paper. The input and button are on the inside, the ticket is on the outside. */
-function WaitlistFieldPaper({ ref, ticket, className, children, ...props }: WaitlistFieldPaperProps) {
+function WaitlistFieldPaper({ ref, ticket, className, classNames, children, ...props }: WaitlistFieldPaperProps) {
   const { status, submit, input } = useWaitlistField();
   const calm = useReducedMotion();
   const joined = status === "joined";
@@ -131,9 +147,9 @@ function WaitlistFieldPaper({ ref, ticket, className, children, ...props }: Wait
   return (
     <div ref={paper} tabIndex={-1} role="group" data-slot="waitlist-field-paper" className={cn("relative h-16 outline-none perspective-[1100px]", className)} {...props}>
       <motion.form
-        ref={form} noValidate inert={folded}
+        ref={form} data-slot="waitlist-field-paper-form" noValidate inert={folded}
         onSubmit={(e) => { e.preventDefault(); submit(); }}
-        className={cn("absolute inset-0 flex items-center gap-2 rounded-2xl border bg-card p-2 pl-5 text-card-foreground transition-[box-shadow] has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50", closed && "invisible")}
+        className={cn("absolute inset-0 flex items-center gap-2 rounded-2xl border bg-card p-2 pl-5 text-card-foreground transition-[box-shadow] has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50", classNames?.form, closed && "invisible")}
         style={{ clipPath: folded ? middle : "none" }}
       >
         {children}
@@ -184,11 +200,11 @@ function Flap({ side, turn, corner, outer, form, children }: {
 }
 
 function WaitlistFieldInput({ ref, className, onChange, ...props }: Omit<React.ComponentProps<"input">, "value" | "type">) {
-  const { email, setEmail, input, error, noteId, status } = useWaitlistField();
+  const { email, setEmail, input, error, noteId, status, words } = useWaitlistField();
   React.useImperativeHandle(ref, () => input.current!, [input]);
   return (
     <input
-      ref={input} type="email" autoComplete="email" inputMode="email" aria-label="Email" placeholder="you@example.com"
+      ref={input} type="email" autoComplete="email" inputMode="email" aria-label={words.email} placeholder={words.placeholder}
       aria-invalid={error !== null} aria-describedby={noteId} readOnly={status === "sending"}
       data-slot="waitlist-field-input" value={email}
       onChange={(e) => { setEmail(e.target.value); onChange?.(e); }}
@@ -199,8 +215,8 @@ function WaitlistFieldInput({ ref, className, onChange, ...props }: Omit<React.C
 }
 
 /** The submit button. A light passes over it while the email is being saved. */
-function WaitlistFieldButton({ className, children = "Join", ...props }: React.ComponentProps<"button">) {
-  const { status } = useWaitlistField();
+function WaitlistFieldButton({ className, classNames, children, ...props }: React.ComponentProps<"button"> & { classNames?: ClassNames<"light"> }) {
+  const { status, words } = useWaitlistField();
   const calm = useReducedMotion();
   const sending = status === "sending";
   return (
@@ -209,10 +225,10 @@ function WaitlistFieldButton({ className, children = "Join", ...props }: React.C
       className={cn("relative h-full shrink-0 cursor-pointer overflow-hidden rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50", sending && calm && "opacity-60", className)}
       {...props}
     >
-      {children}
+      {children === undefined ? words.join : children}
       {sending && !calm && (
         <motion.span
-          aria-hidden className="absolute inset-y-0 left-0 w-full bg-linear-to-r from-transparent via-primary-foreground/45 to-transparent"
+          data-slot="waitlist-field-button-light" aria-hidden className={cn("absolute inset-y-0 left-0 w-full bg-linear-to-r from-transparent via-primary-foreground/45 to-transparent", classNames?.light)}
           initial={{ x: "-100%" }} animate={{ x: "100%" }} transition={{ duration: 0.9, ease: "easeInOut", repeat: Infinity }}
         />
       )}
@@ -221,11 +237,11 @@ function WaitlistFieldButton({ className, children = "Join", ...props }: React.C
 }
 
 /** The face of the ticket: what you put in, a perforation, and a stub. */
-function WaitlistFieldTicket({ stub, className, children, ...props }: React.ComponentProps<"div"> & { stub?: React.ReactNode }) {
+function WaitlistFieldTicket({ stub, className, classNames, children, ...props }: React.ComponentProps<"div"> & { stub?: React.ReactNode; classNames?: ClassNames<"main" | "stub"> }) {
   return (
     <div data-slot="waitlist-field-ticket" className={cn("flex h-full items-center text-[13px] font-medium whitespace-nowrap", className)} {...props}>
-      <div className="flex h-full w-[68%] items-center justify-center">{children}</div>
-      <div className="flex h-full w-[32%] items-center justify-center border-l-2 border-dotted border-current/50">{stub}</div>
+      <div data-slot="waitlist-field-ticket-main" className={cn("flex h-full w-[68%] items-center justify-center", classNames?.main)}>{children}</div>
+      <div data-slot="waitlist-field-ticket-stub" className={cn("flex h-full w-[32%] items-center justify-center border-l-2 border-dotted border-current/50", classNames?.stub)}>{stub}</div>
     </div>
   );
 }
@@ -241,17 +257,19 @@ function WaitlistFieldPlace({ className, ...props }: Omit<React.ComponentProps<t
 type WaitlistFieldNoteProps = React.ComponentProps<"div"> & {
   /** Shown once the person is on the list. */
   joined?: React.ReactNode | ((email: string, place: number) => React.ReactNode);
+  classNames?: ClassNames<"text" | "error">;
 };
 
 /** The line below. Shows its children, then an error or the `joined` text in the same place. */
-function WaitlistFieldNote({ joined, className, children, ...props }: WaitlistFieldNoteProps) {
+function WaitlistFieldNote({ joined, className, classNames, children, ...props }: WaitlistFieldNoteProps) {
   const { status, error, email, place, noteId } = useWaitlistField();
   const key = error ? "error" : status === "joined" ? "joined" : "idle";
   return (
     <div id={noteId} role="status" data-slot="waitlist-field-note" className={cn("mt-2 flex min-h-11 items-center justify-center text-center text-[15px] text-muted-foreground", className)} {...props}>
       <motion.div
         key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: key === "joined" ? 0.7 : 0 }}
-        className={cn("min-w-0", error && "text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))]")}
+        data-slot={error ? "waitlist-field-note-error" : "waitlist-field-note-text"}
+        className={cn("min-w-0", classNames?.text, error && "text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))]", error && classNames?.error)}
       >
         {error ?? (key === "joined" ? (typeof joined === "function" ? joined(email, place) : joined) : children)}
       </motion.div>
@@ -260,11 +278,11 @@ function WaitlistFieldNote({ joined, className, children, ...props }: WaitlistFi
 }
 
 /** Unfolds the paper again, to use another email. */
-function WaitlistFieldReset({ className, ...props }: React.ComponentProps<"button">) {
+function WaitlistFieldReset({ className, onClick, ...props }: React.ComponentProps<"button">) {
   const { reset } = useWaitlistField();
   return (
     <button
-      type="button" data-slot="waitlist-field-reset" onClick={reset}
+      type="button" data-slot="waitlist-field-reset" onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) reset(); }}
       className={cn("min-h-11 cursor-pointer rounded-md font-medium text-foreground underline decoration-current/30 underline-offset-4 outline-none hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     />
@@ -283,4 +301,5 @@ const WaitlistField = Object.assign(WaitlistFieldRoot, {
 
 export {
   WaitlistField, WaitlistFieldPaper, WaitlistFieldInput, WaitlistFieldButton, WaitlistFieldTicket, WaitlistFieldPlace, WaitlistFieldNote, WaitlistFieldReset,
+  type WaitlistFieldLabels,
 };

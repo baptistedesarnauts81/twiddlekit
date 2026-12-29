@@ -4,6 +4,17 @@ import * as React from "react";
 import { useAnimationFrame, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
+
+/** The texts the stepper writes, all for screen readers. */
+type NumberStepperLabels = {
+  /** The two buttons, for screen readers. */
+  decrease: string;
+  increase: string;
+  /** The number as a screen reader reads it, such as "{value} seats". `count` is the plain number, for plurals. */
+  value: Label<{ value: string; count: number }>;
+};
+const LABELS: NumberStepperLabels = { decrease: "Decrease", increase: "Increase", value: "{value}" };
 
 type NumberStepperContextValue = {
   value: number;
@@ -28,6 +39,7 @@ type NumberStepperContextValue = {
   number: Intl.NumberFormat;
   /** How many times bigger the number is written than it is: 100 for percent. */
   scale: number;
+  words: NumberStepperLabels;
 };
 const NumberStepperContext = React.createContext<NumberStepperContextValue | null>(null);
 
@@ -56,11 +68,12 @@ type NumberStepperProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   locale?: string;
   /** Any `Intl.NumberFormat` options but `notation`, such as `{ style: "currency", currency: "EUR" }`. */
   format?: Omit<Intl.NumberFormatOptions, "notation" | "compactDisplay">;
+  labels?: Partial<NumberStepperLabels>;
 };
 
 /** A number on wheels. Press a button for one step, hold it to go faster and faster, wind it like a crank, or roll any digit yourself. */
 function NumberStepperRoot({
-  value, defaultValue, onValueChange, min = 0, max = Infinity, step = 1, disabled = false, name, locale = "en-US", format, className, children, ...props
+  value, defaultValue, onValueChange, min = 0, max = Infinity, step = 1, disabled = false, name, locale = "en-US", format, labels, className, children, ...props
 }: NumberStepperProps) {
   const base = Number.isFinite(min) ? min : 0;
   const [own, setOwn] = React.useState(() => clamp(defaultValue ?? base, min, max));
@@ -117,7 +130,7 @@ function NumberStepperRoot({
     const least = format?.minimumFractionDigits ?? Math.min(decimals, format?.maximumFractionDigits ?? decimals);
     const settle = () => { const take = typing.current; typing.current = null; take?.(); run.current = null; };
     return {
-      value: shown, min, max, step, disabled, stuck, typingRef: typing, labelId, scale,
+      value: shown, min, max, step, disabled, stuck, typingRef: typing, labelId, scale, words: withLabels(LABELS, labels),
       number: new Intl.NumberFormat(locale, { numberingSystem: "latn", ...format, minimumFractionDigits: least, maximumFractionDigits: format?.maximumFractionDigits ?? Math.max(decimals, least) }),
       // The ends count as well, when they are not on a step.
       set: (to) => { run.current = null; if (!disabled) go(to >= max ? max : to <= min ? min : base + Math.round((to - base) / step) * step); },
@@ -126,7 +139,7 @@ function NumberStepperRoot({
       stop: () => { run.current = null; },
       flick: (speed, by) => { if (!disabled) run.current = { kind: "flick", way: Math.sign(speed), by, speed: Math.min(40, Math.abs(speed)), time: 0, part: 0 }; },
     };
-  }, [shown, min, max, step, disabled, labelId, locale, format, base, go, move]);
+  }, [shown, min, max, step, disabled, labelId, locale, format, labels, base, go, move]);
   return (
     <NumberStepperContext.Provider value={context}>
       <div data-slot="number-stepper" data-disabled={disabled || undefined} className={cn("w-fit select-none data-disabled:pointer-events-none data-disabled:opacity-50", className)} {...props}>
@@ -179,14 +192,17 @@ function angleIn(e: React.PointerEvent) {
 /** The shortest way round, from -180 to 180. */
 const turnTo = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180;
 
+/** The children take the place of the sign. */
+type NumberStepperButtonProps = React.ComponentProps<"button"> & { classNames?: ClassNames<"sign" | "grip"> };
+
 /**
  * A button whose sign is a crank, with a small grip that comes to the pointer. Every press turns it: a quarter turn for
  * the plus, half a turn for the minus. Circle it with a finger to wind it yourself, wind back to go back, or let go in
  * the middle of a turn to let it run on.
  */
 function Turn({
-  way, className, children, onPointerEnter, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave, onLostPointerCapture, onContextMenu, onMouseDown, onClick, ...props
-}: React.ComponentProps<"button"> & { way: 1 | -1 }) {
+  way, className, classNames, children, onPointerEnter, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave, onLostPointerCapture, onContextMenu, onMouseDown, onClick, ...props
+}: NumberStepperButtonProps & { way: 1 | -1 }) {
   const { value, min, max, disabled, move, hold, stop, flick } = useNumberStepper();
   const calm = useReducedMotion();
   const sign = React.useRef<HTMLSpanElement>(null), grip = React.useRef<HTMLSpanElement>(null);
@@ -293,10 +309,10 @@ function Turn({
       onClick={(e) => { onClick?.(e); if (!e.detail) move(way); }} // from a screen reader, without a pointer
       {...props}
     >
-      <span ref={sign} className="absolute inset-0 grid place-items-center">
+      <span ref={sign} data-slot="number-stepper-sign" className={cn("absolute inset-0 grid place-items-center", classNames?.sign)}>
         {children ?? <Sign plus={way > 0} />}
         <span ref={grip} aria-hidden className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/turn:opacity-35 group-active/turn:opacity-35 group-data-winding/turn:opacity-60 motion-reduce:transition-none">
-          <span className="absolute right-[10%] top-1/2 size-[5px] -translate-y-1/2 rounded-full bg-current" />
+          <span data-slot="number-stepper-grip" className={cn("absolute right-[10%] top-1/2 size-[5px] -translate-y-1/2 rounded-full bg-current", classNames?.grip)} />
         </span>
       </span>
     </button>
@@ -307,12 +323,14 @@ const Sign = ({ plus }: { plus: boolean }) => (
 );
 
 /** One step down. Hold it to keep going, or wind it. */
-function NumberStepperDecrease(props: React.ComponentProps<"button">) {
-  return <Turn data-slot="number-stepper-decrease" aria-label="Decrease" way={-1} {...props} />;
+function NumberStepperDecrease(props: NumberStepperButtonProps) {
+  const { words } = useNumberStepper();
+  return <Turn data-slot="number-stepper-decrease" aria-label={words.decrease} way={-1} {...props} />;
 }
 /** One step up. Hold it to keep going, or wind it. */
-function NumberStepperIncrease(props: React.ComponentProps<"button">) {
-  return <Turn data-slot="number-stepper-increase" aria-label="Increase" way={1} {...props} />;
+function NumberStepperIncrease(props: NumberStepperButtonProps) {
+  const { words } = useNumberStepper();
+  return <Turn data-slot="number-stepper-increase" aria-label={words.increase} way={1} {...props} />;
 }
 
 /* ---------- the number ---------- */
@@ -357,8 +375,10 @@ function faceStyle(face: number, at: number) {
 }
 
 /** The number. Click it to type, or roll any of its digits. Its children are the words after the number. */
-function NumberStepperValue({ className, children, "aria-label": name, "aria-labelledby": namedBy, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...props }: React.ComponentProps<"div">) {
-  const { value, min, max, step, disabled, set, move, stop, flick, stuck, typingRef, labelId, number, scale } = useNumberStepper();
+function NumberStepperValue({
+  className, classNames, children, "aria-label": name, "aria-labelledby": namedBy, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...props
+}: React.ComponentProps<"div"> & { classNames?: ClassNames<"digit" | "symbol" | "unit" | "input"> }) {
+  const { value, min, max, step, disabled, set, move, stop, flick, stuck, typingRef, labelId, number, scale, words } = useNumberStepper();
   const calm = useReducedMotion();
   const id = React.useId();
   const now = React.useMemo(() => read(number, value), [number, value]);
@@ -476,25 +496,26 @@ function NumberStepperValue({ className, children, "aria-label": name, "aria-lab
           {Array.from({ length: places }, (_, i) => places - 1 - i).map((place) => (
             <React.Fragment key={place}>
               <span
-                data-place={place} className={cn(room, "relative h-[1.5em] cursor-ns-resize [mask-image:linear-gradient(transparent,#000_16%,#000_84%,transparent)]")}
+                data-slot="number-stepper-value-digit" data-place={place}
+                className={cn(room, "relative h-[1.5em] cursor-ns-resize [mask-image:linear-gradient(transparent,#000_16%,#000_84%,transparent)]", classNames?.digit)}
                 style={{ gridTemplateColumns: place < now.count ? "1fr" : "0fr" }}
               >
                 <svg width="0" height="0" className="absolute"><filter id={`${id}${place}`} x="-10%" width="120%" y="-30%" height="160%"><feGaussianBlur stdDeviation="0 0" /></filter></svg>
                 <span className="invisible min-w-0 self-center overflow-hidden text-center">0</span>
                 {Array.from({ length: 10 }, (_, face) => <span key={face} data-face className="absolute inset-0 grid place-items-center" style={faceStyle(face, turnsOf(first, place)) as React.CSSProperties}>{face}</span>)}
               </span>
-              {marks.has(place) && <span className={cn(room, "self-center")} style={{ gridTemplateColumns: now.marks.has(place) ? "1fr" : "0fr" }}><span className="min-w-0 overflow-hidden">{marks.get(place)}</span></span>}
+              {marks.has(place) && <span data-slot="number-stepper-value-symbol" className={cn(room, "self-center", classNames?.symbol)} style={{ gridTemplateColumns: now.marks.has(place) ? "1fr" : "0fr" }}><span className="min-w-0 overflow-hidden">{marks.get(place)}</span></span>}
             </React.Fragment>
           ))}
         </span>
         {now.after}
-        {children && <span className="ml-1.5 text-[15px] font-normal tracking-normal text-muted-foreground">{children}</span>}
+        {children && <span data-slot="number-stepper-value-unit" className={cn("ml-1.5 text-[15px] font-normal tracking-normal text-muted-foreground", classNames?.unit)}>{children}</span>}
       </span>
       <input
-        ref={input} type="text" inputMode={now.decimals || decimalsOf(step * scale) ? "decimal" : "numeric"} autoComplete="off" role="spinbutton" disabled={disabled}
+        ref={input} data-slot="number-stepper-value-input" type="text" inputMode={now.decimals || decimalsOf(step * scale) ? "decimal" : "numeric"} autoComplete="off" role="spinbutton" disabled={disabled}
         aria-label={name} aria-labelledby={namedBy ?? (name ? undefined : labelId)}
-        aria-valuenow={value} aria-valuemin={Number.isFinite(min) ? min : undefined} aria-valuemax={Number.isFinite(max) ? max : undefined} aria-valuetext={number.format(value)}
-        className={cn("absolute inset-0 w-full bg-transparent text-center outline-none", typed === null && "pointer-events-none text-transparent caret-transparent selection:bg-transparent")}
+        aria-valuenow={value} aria-valuemin={Number.isFinite(min) ? min : undefined} aria-valuemax={Number.isFinite(max) ? max : undefined} aria-valuetext={write(words.value, { value: number.format(value), count: value })}
+        className={cn("absolute inset-0 w-full bg-transparent text-center outline-none", typed === null && "pointer-events-none text-transparent caret-transparent selection:bg-transparent", classNames?.input)}
         value={typed ?? text}
         onChange={(e) => setTyped(e.target.value)} onFocus={(e) => e.target.select()} onBlur={type}
         onKeyDown={(e) => {
@@ -518,4 +539,4 @@ const NumberStepper = Object.assign(NumberStepperRoot, {
   Increase: NumberStepperIncrease,
 });
 
-export { NumberStepper, NumberStepperLabel, NumberStepperField, NumberStepperDecrease, NumberStepperValue, NumberStepperIncrease };
+export { NumberStepper, NumberStepperLabel, NumberStepperField, NumberStepperDecrease, NumberStepperValue, NumberStepperIncrease, type NumberStepperLabels };

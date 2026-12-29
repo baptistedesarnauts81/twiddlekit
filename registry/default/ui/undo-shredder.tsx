@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
 
 /* ---------- the paper ---------- */
 
@@ -315,6 +316,16 @@ class Paper {
 
 /* ---------- the parts ---------- */
 
+type UndoShredderLabels = {
+  undo: string;
+  /** The button with the bin, for screen readers. */
+  delete: string;
+  /** Read out by screen readers when a sheet went in, and when it came back. */
+  deleted: string;
+  undone: string;
+};
+const LABELS: UndoShredderLabels = { undo: "Undo", delete: "Delete", deleted: "Deleted. You can still undo.", undone: "Undone." };
+
 type UndoShredderContextValue = {
   /** "away": its place is kept. "gone": its place has closed. */
   places: Record<string, "away" | "gone">;
@@ -330,6 +341,7 @@ type UndoShredderContextValue = {
   /** The strips that hang there now, to play with or to pull back up. */
   strips: () => Paper | null;
   setBusy: (busy: boolean) => void;
+  words: UndoShredderLabels;
 };
 const UndoShredderContext = React.createContext<UndoShredderContextValue | null>(null);
 
@@ -347,18 +359,20 @@ type UndoShredderProps = React.ComponentProps<"div"> & {
   onUndo?: (value: string) => void;
   /** The strips have fallen, so there is no way back. Delete it for real here. */
   onDelete?: (value: string) => void;
+  labels?: Partial<UndoShredderLabels>;
 };
 
 /**
  * Deletes things, with an undo you can see. The strips let go one by one until the time is up.
  * Before that, pull them back up or press `Undo`, and even the ones that fell come back.
  */
-function UndoShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className, children, ...props }: UndoShredderProps) {
+function UndoShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, labels, className, children, ...props }: UndoShredderProps) {
   const calm = useReducedMotion() ?? false;
   const [places, setPlaces] = React.useState<UndoShredderContextValue["places"]>({});
   const [hanging, setHanging] = React.useState<UndoShredderContextValue["hanging"]>(null);
   const [active, setActive] = React.useState(false);
-  const [said, setSaid] = React.useState("");
+  const [said, setSaid] = React.useState<"deleted" | "undone">();
+  const words = withLabels(LABELS, labels);
   const sheets = React.useRef(new Map<string, HTMLElement>());
   const layer = React.useRef<HTMLDivElement>(null);
   const undoButton = React.useRef<HTMLButtonElement>(null);
@@ -386,11 +400,11 @@ function UndoShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className
       if (mode === "cutting" || mode === "hanging") for (const other of all) if (other !== paper) other.drop(); // the new strips push out the old ones
       if (mode === "hanging") {
         busy.current = false; paper.pause(false);
-        setHanging({ id, at: paper.at, width: paper.width, height: paper.height }); setSaid("Deleted. You can still undo.");
+        setHanging({ id, at: paper.at, width: paper.width, height: paper.height }); setSaid("deleted");
         if (keyboard.current) requestAnimationFrame(() => undoButton.current?.focus({ preventScroll: true }));
       } else if (mode !== "held") setHanging((now) => (now?.id === id ? null : now));
       if (mode === "rising" || mode === "leaving") {
-        if (paper.sent && !paper.undone) { paper.undone = true; setSaid("Undone."); tell.current.onUndo?.(id); }
+        if (paper.sent && !paper.undone) { paper.undone = true; setSaid("undone"); tell.current.onUndo?.(id); }
         place(id, "away");
       }
       if (mode === "gone") {
@@ -421,12 +435,12 @@ function UndoShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className
   const strips = () => (hanging && papers.current.get(hanging.id)) || null;
   const setBusy = (now: boolean) => { busy.current = now; strips()?.pause(now); };
   const context: UndoShredderContextValue = {
-    places, hanging, active, sheets, layer, undoButton, take, strips, setBusy,
+    places, hanging, active, sheets, layer, undoButton, take, strips, setBusy, words,
     shred: (id, byKeyboard) => { keyboard.current = byKeyboard; take(id)?.shred(); },
     undo: (byKeyboard) => {
       const paper = strips();
       if (!paper || (paper.mode !== "hanging" && paper.mode !== "held")) return;
-      keyboard.current = byKeyboard; paper.undone = true; setBusy(false); setSaid("Undone.");
+      keyboard.current = byKeyboard; paper.undone = true; setBusy(false); setSaid("undone");
       tell.current.onUndo?.(paper.id);
       paper.undo();
     },
@@ -435,7 +449,7 @@ function UndoShredderRoot({ undoFor = 6000, onShred, onUndo, onDelete, className
     <UndoShredderContext.Provider value={context}>
       <div data-slot="undo-shredder" className={cn("relative w-full", className)} {...props}>
         {children}
-        <span role="status" className="sr-only">{said}</span>
+        <span role="status" className="sr-only">{said && words[said]}</span>
       </div>
     </UndoShredderContext.Provider>
   );
@@ -451,10 +465,12 @@ const SheetContext = React.createContext<string | null>(null);
 type UndoShredderSheetProps = React.ComponentProps<"div"> & {
   /** Its id. You get it back in `onShred`, `onUndo` and `onDelete`. */
   value: string;
+  /** `frame` is the place it leaves, which closes. */
+  classNames?: ClassNames<"frame">;
 };
 
 /** Something that can be shredded. Drag it into the slot, or put a `Button` in it. On a touch screen, hold it first. */
-function UndoShredderSheet({ ref, value, className, children, ...props }: UndoShredderSheetProps) {
+function UndoShredderSheet({ ref, value, className, classNames, children, ...props }: UndoShredderSheetProps) {
   const { places, sheets, take } = useUndoShredder();
   React.useImperativeHandle(ref, () => sheets.current.get(value) as HTMLDivElement, [sheets, value]);
   const calm = useReducedMotion();
@@ -492,9 +508,9 @@ function UndoShredderSheet({ ref, value, className, children, ...props }: UndoSh
   return (
     <SheetContext.Provider value={value}>
       <motion.div
-        ref={frame} initial={false} transition={{ duration: calm ? 0 : 0.5, ease: [0.45, 0, 0.15, 1] }}
+        ref={frame} data-slot="undo-shredder-sheet-frame" initial={false} transition={{ duration: calm ? 0 : 0.5, ease: [0.45, 0, 0.15, 1] }}
         animate={parent.row ? { width: gone ? 0 : "auto", marginRight: gone ? -parent.gap : 0 } : { height: gone ? 0 : "auto", marginBottom: gone ? -parent.gap : 0 }}
-        inert={!!state} className={cn("touch-manipulation select-none", parent.row && "shrink-0", state ? "invisible" : "cursor-grab")} style={{ WebkitTouchCallout: "none" }}
+        inert={!!state} className={cn("touch-manipulation select-none", parent.row && "shrink-0", state ? "invisible" : "cursor-grab", classNames?.frame)} style={{ WebkitTouchCallout: "none" }}
         onPointerDown={(e) => {
           if ((e.pointerType === "mouse" && e.button) || (e.target as Element).closest("button, a, input, textarea, select")) return;
           grip.current = { x: e.clientX, y: e.clientY, paper: null };
@@ -525,13 +541,13 @@ function UndoShredderSheet({ ref, value, className, children, ...props }: UndoSh
   );
 }
 
-/** Shreds the sheet it is on. */
+/** Shreds the sheet it is on. The children take the place of the bin. */
 function UndoShredderButton({ className, children, onClick, ...props }: React.ComponentProps<"button">) {
-  const { shred } = useUndoShredder();
+  const { shred, words } = useUndoShredder();
   const value = React.useContext(SheetContext);
   return (
     <button
-      type="button" data-slot="undo-shredder-button" aria-label={children ? undefined : "Delete"}
+      type="button" data-slot="undo-shredder-button" aria-label={children ? undefined : words.delete}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented && value !== null) shred(value, e.detail === 0); }}
       className={cn("grid h-11 min-w-11 shrink-0 cursor-pointer place-items-center rounded-xl text-[15px] text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
@@ -546,7 +562,7 @@ function UndoShredderButton({ className, children, onClick, ...props }: React.Co
 }
 
 /** The slot. It opens a little when a sheet comes near. Leave room below it for the strips, which you can pull back up. */
-function UndoShredderSlot({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+function UndoShredderSlot({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"bar"> }) {
   const { layer, active, hanging, strips, setBusy } = useUndoShredder();
   const calm = useReducedMotion();
   const last = React.useRef<{ x: number; time: number } | null>(null);
@@ -556,7 +572,7 @@ function UndoShredderSlot({ className, ...props }: Omit<React.ComponentProps<"di
     <div aria-hidden data-slot="undo-shredder-slot" className={cn("relative z-10 h-4 w-full text-foreground", className)} {...props}>
       <div ref={layer} className="absolute top-1/2 left-1/2 size-0" />
       <motion.span
-        className="absolute inset-x-0 top-1/2 rounded-full bg-current" initial={false}
+        data-slot="undo-shredder-slot-bar" className={cn("absolute inset-x-0 top-1/2 rounded-full bg-current", classNames?.bar)} initial={false}
         animate={{ height: active ? 14 : 8, y: active ? -7 : -4 }} transition={{ duration: calm ? 0 : 0.35, ease: [0.3, 0, 0.1, 1] }}
       />
       {hanging && (
@@ -585,22 +601,22 @@ function UndoShredderSlot({ className, ...props }: Omit<React.ComponentProps<"di
 }
 
 /** Pulls the strips back together. It shows while they hang, and always keeps its space. */
-function UndoShredderUndo({ ref, className, children = "Undo", onClick, ...props }: React.ComponentProps<"button">) {
-  const { hanging, undo, undoButton, setBusy } = useUndoShredder();
+function UndoShredderUndo({ ref, className, children, onClick, onPointerEnter, onPointerLeave, ...props }: React.ComponentProps<"button">) {
+  const { hanging, undo, undoButton, setBusy, words } = useUndoShredder();
   React.useImperativeHandle(ref, () => undoButton.current!, [undoButton]);
   return (
     <button
       ref={undoButton} type="button" data-slot="undo-shredder-undo" disabled={!hanging}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) undo(e.detail === 0); }}
-      onPointerEnter={() => setBusy(true)} onPointerLeave={() => setBusy(false)}
+      onPointerEnter={(e) => { onPointerEnter?.(e); setBusy(true); }} onPointerLeave={(e) => { onPointerLeave?.(e); setBusy(false); }}
       className={cn("relative z-10 flex h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-[15px] font-medium text-primary-foreground outline-none transition-opacity duration-300 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-0", className)}
       {...props}
     >
-      {children}
+      {children === undefined ? words.undo : children}
     </button>
   );
 }
 
 const UndoShredder = Object.assign(UndoShredderRoot, { List: UndoShredderList, Sheet: UndoShredderSheet, Button: UndoShredderButton, Slot: UndoShredderSlot, Undo: UndoShredderUndo });
 
-export { UndoShredder, UndoShredderList, UndoShredderSheet, UndoShredderButton, UndoShredderSlot, UndoShredderUndo };
+export { UndoShredder, UndoShredderList, UndoShredderSheet, UndoShredderButton, UndoShredderSlot, UndoShredderUndo, type UndoShredderLabels };

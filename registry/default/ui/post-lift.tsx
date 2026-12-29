@@ -4,12 +4,38 @@ import * as React from "react";
 import { motion, useReducedMotion, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 
 type PostLiftDay = { label: string; value: number };
 /** The compared days: the first one, and the one after the last. `[12, 16]` is four days. */
 type PostLiftRange = [start: number, end: number];
 type Part = "all" | "start" | "end";
 type Trend = "up" | "flat" | "down";
+
+/** The texts the chart writes. Numbers come formatted. */
+type PostLiftLabels = {
+  /** The compared days, when there is more than one. */
+  dates: Label<{ from: string; to: string }>;
+  /** The average of the compared days. `count` is the plain number, for plurals. */
+  value: Label<{ value: string; count: number }>;
+  /** `verdict` is one of the three below. */
+  summary: Label<{ usual: string; verdict: string }>;
+  /** What the verdict can be. */
+  up: string;
+  flat: string;
+  down: string;
+  /** Above the window. */
+  badge: Label<{ times: string }>;
+  /** The window and its two edges, for screen readers. */
+  window: string;
+  start: string;
+  end: string;
+};
+const LABELS: PostLiftLabels = {
+  dates: "{from} to {to}", value: "{value} a day", summary: "{usual} on a usual day. {verdict}.",
+  up: "Above usual", flat: "No clear change", down: "Below usual", badge: "{times}× usual",
+  window: "Compared days", start: "First day", end: "Last day",
+};
 
 type PostLiftContextValue = {
   days: PostLiftDay[];
@@ -23,6 +49,9 @@ type PostLiftContextValue = {
   times: number;
   trend: Trend;
   top: number;
+  words: PostLiftLabels;
+  print: (value: number) => string;
+  printTimes: (value: number) => string;
 };
 const PostLiftContext = React.createContext<PostLiftContextValue | null>(null);
 
@@ -49,10 +78,17 @@ type PostLiftProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   onValueChange?: (range: PostLiftRange) => void;
   /** Times the usual day before it counts as a real change. A rule of thumb, not a statistical test. */
   threshold?: number;
+  /** How numbers are written. */
+  locale?: string;
+  /** Any `Intl.NumberFormat` options, such as `{ style: "currency", currency: "EUR" }`. */
+  format?: Intl.NumberFormatOptions;
+  labels?: Partial<PostLiftLabels>;
 };
 
 /** Did that post work? Compares the days after it with a usual day. */
-function PostLiftRoot({ days, value, defaultValue = [0, 4], onValueChange, threshold = 1.5, className, children, ...props }: PostLiftProps) {
+function PostLiftRoot({
+  days, value, defaultValue = [0, 4], onValueChange, threshold = 1.5, locale = "en-US", format, labels, className, children, ...props
+}: PostLiftProps) {
   const count = days.length;
   const [own, setOwn] = React.useState(defaultValue);
   const [a, b] = value ?? own;
@@ -69,6 +105,11 @@ function PostLiftRoot({ days, value, defaultValue = [0, 4], onValueChange, thres
     if (Math.round(aim.current[0]) !== start || Math.round(aim.current[1]) !== end) steer(start, end);
   }, [start, end, steer]);
 
+  const writing = React.useMemo(() => {
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format });
+    const times = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return { words: withLabels(LABELS, labels), print: (value: number) => number.format(value), printTimes: (value: number) => times.format(value) };
+  }, [locale, format, labels]);
   const context = React.useMemo(() => {
     const inside = mean(days.slice(start, end).map((d) => d.value));
     const usual = median([...days.slice(0, start), ...days.slice(end)].map((d) => d.value));
@@ -87,9 +128,9 @@ function PostLiftRoot({ days, value, defaultValue = [0, 4], onValueChange, thres
     return {
       days, range: [start, end] as PostLiftRange, shift, left, right, inside, usual, times,
       trend: (times >= threshold ? "up" : times <= 1 / threshold ? "down" : "flat") as Trend,
-      top: Math.max(1, ...days.map((d) => d.value)) * 1.08,
+      top: Math.max(1, ...days.map((d) => d.value)) * 1.08, ...writing,
     };
-  }, [days, count, start, end, threshold, left, right, steer, onValueChange]);
+  }, [days, count, start, end, threshold, left, right, steer, onValueChange, writing]);
 
   return (
     <PostLiftContext.Provider value={context}>
@@ -104,38 +145,39 @@ function PostLiftRoot({ days, value, defaultValue = [0, 4], onValueChange, thres
   );
 }
 
-/** A number that counts to its new value. */
-function Count({ value, digits = 0 }: { value: number; digits?: number }) {
+/** A number that counts to its new value, with the words around it. */
+function Count({ value, text }: { value: number; text: (value: number) => string }) {
   const smooth = useSpring(value, { stiffness: 200, damping: 29 });
   React.useEffect(() => { smooth.set(value); }, [value, smooth]);
-  return <motion.span>{useTransform(smooth, (v) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }))}</motion.span>;
+  return <motion.span>{useTransform(smooth, (v) => text(v))}</motion.span>;
 }
 
 /** The compared days, such as "13 Dec to 16 Dec". */
 function PostLiftDates({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { days, range: [a, b] } = usePostLift();
-  return <p data-slot="post-lift-dates" className={cn("text-[15px] leading-7 text-muted-foreground", className)} {...props}>{datesOf(days, a, b)}</p>;
+  const { days, range: [a, b], words } = usePostLift();
+  return <p data-slot="post-lift-dates" className={cn("text-[15px] leading-7 text-muted-foreground", className)} {...props}>{datesOf(days, a, b, words)}</p>;
 }
-const datesOf = (days: PostLiftDay[], a: number, b: number) => (b - a > 1 ? `${days[a].label} to ${days[b - 1].label}` : days[a].label);
+const datesOf = (days: PostLiftDay[], a: number, b: number, words: PostLiftLabels) =>
+  b - a > 1 ? write(words.dates, { from: days[a].label, to: days[b - 1].label }) : days[a].label;
 
 /** The daily average inside the window. Its children are the words after the number. */
-function PostLiftValue({ className, children = "a day", ...props }: React.ComponentProps<"p">) {
-  const { inside } = usePostLift();
+function PostLiftValue({ className, children, ...props }: React.ComponentProps<"p">) {
+  const { inside, words, print } = usePostLift();
   return (
     <p data-slot="post-lift-value" className={cn("text-[32px] font-semibold leading-tight tracking-tight tabular-nums", className)} {...props}>
-      <Count value={inside} /> {children}
+      {children === undefined
+        ? <Count value={inside} text={(v) => write(words.value, { value: print(v), count: v })} />
+        : <><Count value={inside} text={print} /> {children}</>}
     </p>
   );
 }
 
-const VERDICT: Record<Trend, string> = { up: "Above usual", flat: "No clear change", down: "Below usual" };
-
 /** What a usual day looks like, and whether the window beats it. */
 function PostLiftSummary({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
-  const { usual, trend } = usePostLift();
+  const { usual, trend, words, print } = usePostLift();
   return (
     <p data-slot="post-lift-summary" className={cn("mt-1 text-[15px] text-muted-foreground tabular-nums", className)} {...props}>
-      <Count value={usual} /> on a usual day. {VERDICT[trend]}.
+      <Count value={usual} text={(v) => write(words.summary, { usual: print(v), verdict: words[trend] })} />
     </p>
   );
 }
@@ -148,16 +190,16 @@ function PostLiftChart({ className, ...props }: React.ComponentProps<"div">) {
 const percent = (value: number, of: number) => `${(value / of) * 100}%`;
 
 /** One bar for each day. The compared days take the accent colour. */
-function PostLiftBars({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+function PostLiftBars({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"day" | "bar"> }) {
   const { days, range: [a, b], top } = usePostLift();
   const calm = useReducedMotion();
   return (
     <div data-slot="post-lift-bars" aria-hidden className={cn("pointer-events-none absolute inset-0 z-10 flex items-end text-visitor", className)} {...props}>
       {days.map((day, i) => (
-        <div key={day.label} className="flex h-full flex-1 items-end px-[1.5px]">
+        <div key={day.label} data-slot="post-lift-bars-day" className={cn("flex h-full flex-1 items-end px-[1.5px]", classNames?.day)}>
           <motion.div
-            data-active={i >= a && i < b}
-            className="w-full rounded-[4px] bg-muted-foreground/35 transition-colors duration-300 data-[active=true]:bg-current"
+            data-slot="post-lift-bars-bar" data-active={i >= a && i < b}
+            className={cn("w-full rounded-[4px] bg-muted-foreground/35 transition-colors duration-300 data-[active=true]:bg-current", classNames?.bar)}
             initial={calm ? false : { height: "0%" }} animate={{ height: percent(day.value, top) }} transition={{ duration: 0.6, ease: [0.3, 0, 0.1, 1] }}
           />
         </div>
@@ -180,21 +222,21 @@ function PostLiftUsual({ className, ...props }: Omit<React.ComponentProps<typeof
 }
 
 /** The window. Drag it to compare other days, or pull an edge to resize it. Arrow keys work too. */
-function PostLiftWindow({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
-  const { days, range: [a, b], left, right } = usePostLift();
+function PostLiftWindow({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"box" | "edge" | "grip"> }) {
+  const { days, range: [a, b], left, right, words } = usePostLift();
   const count = days.length;
   const boxLeft = useTransform(left, (v) => percent(v, count));
   const boxRight = useTransform(right, (v) => percent(count - v, count));
-  const handle = "z-30 grid w-7 cursor-ew-resize place-items-center focus-visible:*:ring-[3px] focus-visible:*:ring-ring/50";
-  const grip = <span className="h-9 w-1.5 rounded-full bg-current ring-2 ring-card" />;
+  const edge = "z-30 grid w-7 cursor-ew-resize place-items-center focus-visible:*:ring-[3px] focus-visible:*:ring-ring/50";
+  const grip = <span data-slot="post-lift-window-grip" className={cn("h-9 w-1.5 rounded-full bg-current ring-2 ring-card", classNames?.grip)} />;
   return (
     <div data-slot="post-lift-window" className={cn("absolute inset-0 text-visitor", className)} {...props}>
       <Slider
-        part="all" aria-label="Compared days" aria-valuenow={a} aria-valuetext={datesOf(days, a, b)} style={{ left: boxLeft, right: boxRight }}
-        className="cursor-grab rounded-xl bg-current/12 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
+        part="all" data-slot="post-lift-window-box" aria-label={words.window} aria-valuenow={a} aria-valuetext={datesOf(days, a, b, words)} style={{ left: boxLeft, right: boxRight }}
+        className={cn("cursor-grab rounded-xl bg-current/12 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing", classNames?.box)}
       />
-      <Slider part="start" aria-label="First day" aria-valuenow={a} aria-valuetext={days[a].label} style={{ left: boxLeft }} className={cn(handle, "-ml-4")}>{grip}</Slider>
-      <Slider part="end" aria-label="Last day" aria-valuenow={b} aria-valuetext={days[b - 1].label} style={{ right: boxRight }} className={cn(handle, "-mr-4")}>{grip}</Slider>
+      <Slider part="start" data-slot="post-lift-window-edge" aria-label={words.start} aria-valuenow={a} aria-valuetext={days[a].label} style={{ left: boxLeft }} className={cn(edge, "-ml-4", classNames?.edge)}>{grip}</Slider>
+      <Slider part="end" data-slot="post-lift-window-edge" aria-label={words.end} aria-valuenow={b} aria-valuetext={days[b - 1].label} style={{ right: boxRight }} className={cn(edge, "-mr-4", classNames?.edge)}>{grip}</Slider>
     </div>
   );
 }
@@ -229,9 +271,9 @@ function Slider({ part, className, ...props }: React.ComponentProps<typeof motio
   );
 }
 
-/** A tag above the window with how many times a usual day it is. It swings a little when you drag. */
-function PostLiftBadge({ className, children = "usual", ...props }: React.ComponentProps<"span">) {
-  const { days, left, right, times, trend } = usePostLift();
+/** A tag above the window with how many times a usual day it is. Its children are the words after the number. It swings a little when you drag. */
+function PostLiftBadge({ className, children, ...props }: React.ComponentProps<"span">) {
+  const { days, left, right, times, trend, words, printTimes } = usePostLift();
   const count = days.length;
   const calm = useReducedMotion();
   const middle = useTransform([left, right], ([a, b]: number[]) => `clamp(58px, ${percent((a + b) / 2, count)}, calc(100% - 58px))`);
@@ -247,19 +289,21 @@ function PostLiftBadge({ className, children = "usual", ...props }: React.Compon
         )}
         {...props}
       >
-        <Count value={times} digits={1} />× {children}
+        {children === undefined
+          ? <Count value={times} text={(v) => write(words.badge, { times: printTimes(v) })} />
+          : <><Count value={times} text={printTimes} />× {children}</>}
       </span>
     </motion.div>
   );
 }
 
 /** The first and last day, below the chart. */
-function PostLiftAxis({ className, ...props }: Omit<React.ComponentProps<"div">, "children">) {
+function PostLiftAxis({ className, classNames, ...props }: Omit<React.ComponentProps<"div">, "children"> & { classNames?: ClassNames<"first" | "last"> }) {
   const { days } = usePostLift();
   return (
     <div data-slot="post-lift-axis" className={cn("mt-2 flex justify-between text-sm text-muted-foreground", className)} {...props}>
-      <span>{days[0].label}</span>
-      <span>{days[days.length - 1].label}</span>
+      <span data-slot="post-lift-axis-first" className={classNames?.first}>{days[0].label}</span>
+      <span data-slot="post-lift-axis-last" className={classNames?.last}>{days[days.length - 1].label}</span>
     </div>
   );
 }
@@ -278,5 +322,5 @@ const PostLift = Object.assign(PostLiftRoot, {
 
 export {
   PostLift, PostLiftDates, PostLiftValue, PostLiftSummary, PostLiftChart, PostLiftBars, PostLiftUsual, PostLiftWindow, PostLiftBadge, PostLiftAxis,
-  type PostLiftDay, type PostLiftRange,
+  type PostLiftDay, type PostLiftLabels, type PostLiftRange,
 };

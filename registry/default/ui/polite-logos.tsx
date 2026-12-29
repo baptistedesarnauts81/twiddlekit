@@ -4,6 +4,13 @@ import * as React from "react";
 import { useAnimationFrame, useInView, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
+
+type PoliteLogosLabels = {
+  /** Whose logos they are, for screen readers. */
+  name: string;
+};
+const LABELS: PoliteLogosLabels = { name: "Our customers" };
 
 /** A logo as the field sees it: its place in the page's own layout, and how far it is pushed from there. */
 type Body = { el: HTMLElement; x: number; y: number; row: number; px: number; py: number; vx: number; vy: number; lit: number; at: number };
@@ -27,19 +34,19 @@ const columnsFor = (count: number) => Object.fromEntries([2, 3, 4, 5, 6].map((mo
 const COLUMNS = "[--columns:var(--fit-2)] @lg:[--columns:var(--fit-3)] @2xl:[--columns:var(--fit-4)] @4xl:[--columns:var(--fit-5)] @6xl:[--columns:var(--fit-6)]";
 
 type PoliteLogosProps = React.ComponentProps<"div"> & {
-  /** Read out by screen readers. */
-  label?: string;
   /** How fast the logos drift to the left, in pixels a second. A negative number drifts to the right, and 0 lets them float in place. */
   drift?: number;
   /** How hard the pointer pushes. 0 switches it off. */
   strength?: number;
+  labels?: Partial<PoliteLogosLabels>;
+  classNames?: ClassNames<"list">;
 };
 
 /**
  * A wall of logos that drifts by. They make way for the pointer and lean away from it, all but the one you point at.
  * Any number fits, in as many rows as it takes.
  */
-function PoliteLogosRoot({ label = "Our customers", drift = 14, strength = 1, className, children, ...props }: PoliteLogosProps) {
+function PoliteLogosRoot({ drift = 14, strength = 1, labels, className, classNames, children, ...props }: PoliteLogosProps) {
   const list = React.useRef<HTMLUListElement>(null);
   const logos = React.useRef(new Set<HTMLElement>());
   const [joined, setJoined] = React.useState<HTMLElement[]>([]); // the same, once they are on the page
@@ -133,8 +140,8 @@ function PoliteLogosRoot({ label = "Our customers", drift = 14, strength = 1, cl
     <PoliteLogosContext.Provider value={context}>
       <div data-slot="polite-logos" className={cn("@container w-full text-foreground", className)} {...props}>
       <ul
-        ref={list} aria-label={label} style={columnsFor(joined.length || countOf(children)) as React.CSSProperties}
-        className={cn(COLUMNS, "relative flex list-none flex-wrap justify-center gap-y-3 overflow-clip py-6 touch-pan-y mask-[linear-gradient(to_right,transparent,#000_min(56px,8%),#000_calc(100%-min(56px,8%)),transparent)]")}
+        ref={list} data-slot="polite-logos-list" aria-label={withLabels(LABELS, labels).name} style={columnsFor(joined.length || countOf(children)) as React.CSSProperties}
+        className={cn(COLUMNS, "relative flex list-none flex-wrap justify-center gap-y-3 overflow-clip py-6 touch-pan-y mask-[linear-gradient(to_right,transparent,#000_min(56px,8%),#000_calc(100%-min(56px,8%)),transparent)]", classNames?.list)}
         onPointerMove={point} onPointerDown={point} onPointerLeave={leave} onPointerCancel={leave}
         onPointerUp={(e) => { if (e.pointerType !== "mouse") leave(); }}
         onFocus={(e) => { if (e.target.matches(":focus-visible")) hand.current.focus = e.target.closest<HTMLElement>("[data-slot=polite-logos-logo]"); }}
@@ -148,7 +155,7 @@ function PoliteLogosRoot({ label = "Our customers", drift = 14, strength = 1, cl
 }
 
 /** One logo: a picture, an SVG or a word, with a link around it if you like. Its colour is the text colour, and its size follows the text size. */
-function PoliteLogosLogo({ ref, className, style, ...props }: React.ComponentProps<"div">) {
+function PoliteLogosLogo({ ref, className, classNames, style, ...props }: React.ComponentProps<"div"> & { classNames?: ClassNames<"item"> }) {
   const context = React.useContext(PoliteLogosContext);
   if (!context) throw new Error("PoliteLogos.Logo must be placed inside <PoliteLogos>.");
   const { logos, setJoined } = context;
@@ -160,7 +167,7 @@ function PoliteLogosLogo({ ref, className, style, ...props }: React.ComponentPro
     return () => { all.delete(el); setJoined([...all]); };
   }, [logos, setJoined]);
   return (
-    <li className="flex min-w-0 shrink-0 basis-[calc(100%/var(--columns))] justify-center px-1.5">
+    <li data-slot="polite-logos-logo-item" className={cn("flex min-w-0 shrink-0 basis-[calc(100%/var(--columns))] justify-center px-1.5", classNames?.item)}>
       <div ref={own} data-slot="polite-logos-logo" className={cn("flex h-14 max-w-full items-center gap-[0.5em] text-base whitespace-nowrap *:min-w-0 @xs:text-lg @2xl:text-xl [&_img]:h-[1.6em] [&_img]:w-auto [&_img]:max-w-full [&_img]:object-contain [&_svg]:shrink-0", className)} style={{ opacity: DIM, ...style }} {...props} />
     </li>
   );
@@ -168,4 +175,4 @@ function PoliteLogosLogo({ ref, className, style, ...props }: React.ComponentPro
 
 const PoliteLogos = Object.assign(PoliteLogosRoot, { Logo: PoliteLogosLogo });
 
-export { PoliteLogos, PoliteLogosLogo };
+export { PoliteLogos, PoliteLogosLogo, type PoliteLogosLabels };

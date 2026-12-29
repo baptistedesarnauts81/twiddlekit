@@ -29,7 +29,7 @@ function BeforeAfterDemo() {
   });
   return (
     <div className="flex w-full max-w-[720px] flex-col items-center gap-5">
-      <BeforeAfter defaultValue={56} label={`${examples[shown].name}, before and after`}>
+      <BeforeAfter defaultValue={56} labels={{ name: `${examples[shown].name}, before and after` }}>
         <BeforeAfter.After>{side(1)}</BeforeAfter.After>
         <BeforeAfter.Before>{side(0)}</BeforeAfter.Before>
         <BeforeAfter.Grip />

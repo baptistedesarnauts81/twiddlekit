@@ -63,12 +63,12 @@ function CommandPaletteDemo() {
     <div className="grid justify-items-center gap-5">
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${name}`} className="grid justify-items-center gap-3">
         {/* This site has its own palette on ⌘K, so this one opens when you press the keys here. */}
-        <CommandPalette shortcut={null}>
-          <CommandPalette.Trigger aria-label="Open the command palette" className="h-auto gap-3 rounded-[28px] p-3">
+        <CommandPalette shortcut={null} labels={{ open: "Open the command palette", name: hint }}>
+          <CommandPalette.Trigger className="h-auto gap-3 rounded-[28px] p-3">
             <CommandPalette.Key name="Mod" className={cap} />
             <CommandPalette.Key name="k" className={cap} />
           </CommandPalette.Trigger>
-          <CommandPalette.Panel label={hint} className={pictures ? "md:w-[min(680px,calc(100%-24px))]" : undefined}>
+          <CommandPalette.Panel className={pictures ? "md:w-[min(680px,calc(100%-24px))]" : undefined}>
             <CommandPalette.Input placeholder={hint} />
             <div className={cn("flex min-h-0 flex-1", pictures && "md:pr-2")}>
               <CommandPalette.List>

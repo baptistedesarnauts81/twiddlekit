@@ -4,11 +4,19 @@ import * as React from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
 import { RollingNumber } from "@/registry/default/ui/rolling-number";
 
 type Period = "monthly" | "yearly";
 
-type PricingSwitchContextValue = { period: Period; setPeriod: (period: Period) => void; monthsFree: number };
+type PricingSwitchLabels = {
+  /** The two periods, beside the switch and for screen readers. */
+  monthly: string;
+  yearly: string;
+};
+const LABELS: PricingSwitchLabels = { monthly: "Monthly", yearly: "Yearly" };
+
+type PricingSwitchContextValue = { period: Period; setPeriod: (period: Period) => void; monthsFree: number; words: PricingSwitchLabels };
 const PricingSwitchContext = React.createContext<PricingSwitchContextValue | null>(null);
 
 function usePricingSwitch() {
@@ -26,16 +34,17 @@ type PricingSwitchProps = React.ComponentProps<"div"> & {
   period?: Period;
   defaultPeriod?: Period;
   onPeriodChange?: (period: Period) => void;
+  labels?: Partial<PricingSwitchLabels>;
 };
 
 /** Holds the period. Put the control and any number of prices inside, in any layout. */
-function PricingSwitchRoot({ monthsFree = 2, period, defaultPeriod = "monthly", onPeriodChange, className, ...props }: PricingSwitchProps) {
+function PricingSwitchRoot({ monthsFree = 2, period, defaultPeriod = "monthly", onPeriodChange, labels, className, ...props }: PricingSwitchProps) {
   const [own, setOwn] = React.useState(defaultPeriod);
   const shown = period ?? own;
   const context = React.useMemo(() => ({
-    period: shown, monthsFree,
+    period: shown, monthsFree, words: withLabels(LABELS, labels),
     setPeriod: (next: Period) => { if (next !== shown) { setOwn(next); onPeriodChange?.(next); } },
-  }), [shown, monthsFree, onPeriodChange]);
+  }), [shown, monthsFree, onPeriodChange, labels]);
   return (
     <PricingSwitchContext.Provider value={context}>
       <div data-slot="pricing-switch" data-period={shown} className={className} {...props} />
@@ -50,19 +59,19 @@ const spot = (i: number) => `(1.25rem + (100% - 2.5rem) * ${i / 11})`;
 const dot = "absolute top-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full";
 
 /** A month that is filled in. It lights up as the end of the bar reaches it. */
-function Month({ i, year, free }: { i: number; year: MotionValue<number>; free: boolean }) {
+function Month({ i, year, free, className }: { i: number; year: MotionValue<number>; free: boolean; className?: string }) {
   const opacity = useTransform(year, (t) => Math.max(0, Math.min(1, t * 11 - i + 1)));
-  return <motion.i aria-hidden className={cn(dot, free ? "bg-white" : "bg-primary-foreground")} style={{ left: `calc${spot(i)}`, opacity }} />;
+  return <motion.i aria-hidden data-slot="pricing-switch-toggle-month" data-free={free} className={cn(dot, free ? "bg-white" : "bg-primary-foreground", className)} style={{ left: `calc${spot(i)}`, opacity }} />;
 }
 
 type PricingSwitchToggleProps = Omit<React.ComponentProps<"div">, "children"> & {
-  /** Names of the two periods, first monthly, then yearly. */
-  labels?: [string, string];
+  /** `dot` is a month on the empty track and `month` one that is lit. `paid` and `free` are the bars below them. */
+  classNames?: ClassNames<"label" | "track" | "dot" | "month" | "paid" | "free">;
 };
 
 /** One month, or a whole year: twelve dots that fill up, and the free ones come in green. Click it or drag it. */
-function PricingSwitchToggle({ labels = ["Monthly", "Yearly"], className, ...props }: PricingSwitchToggleProps) {
-  const { period, setPeriod, monthsFree } = usePricingSwitch();
+function PricingSwitchToggle({ className, classNames, ...props }: PricingSwitchToggleProps) {
+  const { period, setPeriod, monthsFree, words } = usePricingSwitch();
   const calm = useReducedMotion();
   const yearly = period === "yearly";
   const year = useMotionValue(yearly ? 1 : 0); // 0 is one month, 1 is all twelve
@@ -86,10 +95,10 @@ function PricingSwitchToggle({ labels = ["Monthly", "Yearly"], className, ...pro
   const label = "min-h-11 cursor-pointer rounded-lg px-1 text-[15px] font-medium transition-colors duration-300 max-[359px]:px-0";
   return (
     <div data-slot="pricing-switch-toggle" className={cn("flex items-center justify-center gap-2 select-none max-[359px]:gap-1", className)} {...props}>
-      <button type="button" tabIndex={-1} aria-hidden onClick={() => setPeriod("monthly")} className={cn(label, yearly && "text-muted-foreground")}>{labels[0]}</button>
+      <button type="button" data-slot="pricing-switch-toggle-label" tabIndex={-1} aria-hidden onClick={() => setPeriod("monthly")} className={cn(label, yearly && "text-muted-foreground", classNames?.label)}>{words.monthly}</button>
       <button
-        type="button" role="switch" aria-checked={yearly} aria-label={labels[1]}
-        className="relative h-10 max-w-52 min-w-24 flex-1 cursor-pointer touch-pan-y rounded-full bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        type="button" data-slot="pricing-switch-toggle-track" role="switch" aria-checked={yearly} aria-label={words.yearly}
+        className={cn("relative h-10 max-w-52 min-w-24 flex-1 cursor-pointer touch-pan-y rounded-full bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", classNames?.track)}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           dragged.current = false;
@@ -109,12 +118,12 @@ function PricingSwitchToggle({ labels = ["Monthly", "Yearly"], className, ...pro
         onPointerUp={drop} onPointerCancel={drop}
         onClick={(e) => { if (dragged.current && e.detail) { dragged.current = false; return; } setPeriod(yearly ? "monthly" : "yearly"); }}
       >
-        {MONTHS.map((i) => <i key={i} className={cn(dot, "bg-muted-foreground/60")} style={{ left: `calc${spot(i)}` }} />)}
-        <motion.span aria-hidden className="absolute inset-0 bg-sale" style={{ clipPath: all }} />
-        <motion.span aria-hidden className="absolute inset-0 bg-primary" style={{ clipPath: paid }} />
-        {MONTHS.map((i) => <Month key={i} i={i} year={year} free={i >= 12 - monthsFree} />)}
+        {MONTHS.map((i) => <i key={i} data-slot="pricing-switch-toggle-dot" className={cn(dot, "bg-muted-foreground/60", classNames?.dot)} style={{ left: `calc${spot(i)}` }} />)}
+        <motion.span data-slot="pricing-switch-toggle-free" aria-hidden className={cn("absolute inset-0 bg-sale", classNames?.free)} style={{ clipPath: all }} />
+        <motion.span data-slot="pricing-switch-toggle-paid" aria-hidden className={cn("absolute inset-0 bg-primary", classNames?.paid)} style={{ clipPath: paid }} />
+        {MONTHS.map((i) => <Month key={i} i={i} year={year} free={i >= 12 - monthsFree} className={classNames?.month} />)}
       </button>
-      <button type="button" tabIndex={-1} aria-hidden onClick={() => setPeriod("yearly")} className={cn(label, !yearly && "text-muted-foreground")}>{labels[1]}</button>
+      <button type="button" data-slot="pricing-switch-toggle-label" tabIndex={-1} aria-hidden onClick={() => setPeriod("yearly")} className={cn(label, !yearly && "text-muted-foreground", classNames?.label)}>{words.yearly}</button>
     </div>
   );
 }
@@ -170,4 +179,4 @@ const PricingSwitch = Object.assign(PricingSwitchRoot, {
   When: PricingSwitchWhen,
 });
 
-export { PricingSwitch, PricingSwitchToggle, PricingSwitchPrice, PricingSwitchNote, PricingSwitchWhen, type Period };
+export { PricingSwitch, PricingSwitchToggle, PricingSwitchPrice, PricingSwitchNote, PricingSwitchWhen, type Period, type PricingSwitchLabels };

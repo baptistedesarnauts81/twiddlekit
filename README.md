@@ -96,9 +96,26 @@ import { Globe } from "@/components/ui/globe";
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 
+### Change the words and the looks
+
+Every word a component writes by itself can be changed, also the ones only screen readers read. Pass the ones you want to change as `labels`, and the rest stay as they are. What is in braces gets filled in, and a function works too, for plurals:
+
+```tsx
+<GoalBar
+  value={6480} goal={10000} locale="fr-CA"
+  labels={{ reached: "Objectif atteint", remaining: ({ left, count }) => `Il reste ${left} ${count > 1 ? "ventes" : "vente"}` }}
+>
+  <GoalBar.Tank className="h-64 rounded-xl" classNames={{ liquid: "bg-emerald-600", amount: "text-lg" }}>
+    …
+  </GoalBar.Tank>
+</GoalBar>
+```
+
+`className` goes on the part itself, and `classNames` on the elements inside it. Both come after the component's own classes, so yours win. Numbers follow `locale` and `format`. Each component's page on [twiddlekit.dev](https://twiddlekit.dev/components/) lists all its words and class names.
+
 ### In a Next.js server component
 
-The dotted names only work in client components. In a server component, use the plain names, which are the same parts:
+The dotted names only work in client components. In a server component, use the plain names, which are the same parts, and write `labels` as text, because a server component can't pass functions:
 
 ```tsx
 import { Globe, GlobeCountry, GlobeTooltip } from "@/components/ui/globe";

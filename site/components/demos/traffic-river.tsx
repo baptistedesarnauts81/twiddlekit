@@ -21,10 +21,10 @@ function TrafficRiverDemo({ controls }: DemoProps) {
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-4">
       {/* One river for all of them, so the old streams run dry while the new ones arrive. */}
-      <TrafficRiver sources={sources.map(([label, value]) => ({ label, value: value + (flood ? (more[label] ?? 0) : 0) }))} max={max} format={format} className="border-transparent">
+      <TrafficRiver sources={sources.map(([label, value]) => ({ label, value: value + (flood ? (more[label] ?? 0) : 0) }))} max={max} format={format} labels={{ biggest: `{source} brings {share} of ${of}`, share: `{share} of ${of}` }} className="border-transparent">
         <TrafficRiver.Title>{title}</TrafficRiver.Title>
         <TrafficRiver.Value />
-        <TrafficRiver.Note of={of} />
+        <TrafficRiver.Note />
         <TrafficRiver.Map>
           <TrafficRiver.Water />
           <TrafficRiver.Sources />

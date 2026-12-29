@@ -5,10 +5,36 @@ import { useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 import { useCanvas } from "@/registry/default/hooks/use-canvas";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 import {
-  clamp, countCrowd, drawPerson, drawTop, HEAD, makePerson, nextId, simulate, STEP, sum, WAYS,
+  clamp, countCrowd, drawPerson, drawTop, HEAD, makePerson, nextId, simulate, SIZES, STEP, sum, WAYS,
   type Exit, type Hand, type Jar, type Look, type Person, type Visitor,
 } from "@/registry/default/lib/visitor-jar";
+
+/** The texts the jar writes. Numbers come formatted, and `count` is the plain number, for plurals. */
+type VisitorJarLabels = {
+  /** The jar in one sentence, for screen readers. */
+  summary: Label<{ people: string; buyers: string; count: number }>;
+  /** Above the jar. */
+  here: Label<{ people: string; count: number }>;
+  /** In the tooltip: someone without a label of their own, and that they bought something. */
+  visitor: string;
+  bought: string;
+  /** In the tooltip of a character that stands for many people. */
+  people: Label<{ people: string; count: number }>;
+  buyers: Label<{ buyers: string; count: number }>;
+  /** On a character that stands for many people, such as "1k". Keep it short. */
+  group: Label<{ size: string; count: number }>;
+};
+const LABELS: VisitorJarLabels = {
+  summary: "{people} people here now, {buyers} bought something",
+  here: "{people} here now",
+  visitor: "1 visitor",
+  bought: "Bought something",
+  people: "{people} people",
+  buyers: "About {buyers} bought",
+  group: "{size}",
+};
 
 /** What the tooltip is about: one visitor, or a group of `people` of whom about `bought` have bought. */
 type VisitorJarTip = { key: number; people: number; bought: number; visitor?: Visitor };
@@ -17,6 +43,8 @@ type VisitorJarContextValue = {
   count: number;
   tip: VisitorJarTip | null;
   bubble: React.RefObject<HTMLDivElement | null>;
+  words: VisitorJarLabels;
+  print: (value: number) => string;
 };
 const VisitorJarContext = React.createContext<VisitorJarContextValue | null>(null);
 
@@ -38,6 +66,12 @@ type VisitorJarProps = React.ComponentProps<"div"> & {
   group?: boolean;
   /** Most characters drawn at once: 70 when grouping, 200 when not. */
   max?: number;
+  /** How numbers are written. */
+  locale?: string;
+  /** Any `Intl.NumberFormat` options, such as `{ notation: "compact" }`. */
+  format?: Intl.NumberFormatOptions;
+  labels?: Partial<VisitorJarLabels>;
+  classNames?: ClassNames<"people">;
 };
 
 /**
@@ -49,7 +83,8 @@ type VisitorJarProps = React.ComponentProps<"div"> & {
  * total, and at least a few single people stay visible, so every arrival still shows.
  */
 function VisitorJarRoot({
-  visitors, total, buyers, exit = "close", group = true, max = group ? 70 : 200, className, children, ...props
+  visitors, total, buyers, exit = "close", group = true, max = group ? 70 : 200,
+  locale = "en-US", format, labels, classNames, className, children, ...props
 }: VisitorJarProps) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const paper = React.useRef<HTMLSpanElement>(null);
@@ -67,10 +102,15 @@ function VisitorJarRoot({
 
   const count = Math.max(total ?? 0, visitors.length);
   const bought = buyers ?? visitors.filter((v) => v.bought).length;
+  const { words, print, sizes } = React.useMemo(() => {
+    const words = withLabels(LABELS, labels), number = new Intl.NumberFormat(locale, format);
+    return { words, print: (value: number) => number.format(value), sizes: SIZES.map((size, i) => write(words.group, { size, count: 10 ** i })) };
+  }, [labels, locale, format]);
 
   const { width, height } = useCanvas(canvas, ({ g, width, height, dt, time, repaint }) => {
     const m = memory.current, h = hand.current, jar = shape(width, height);
     if (repaint) m.look = readLook(canvas.current!, paper.current!);
+    m.look.sizes = sizes;
 
     const live = (d: number) => {
       for (const p of people.current) {
@@ -219,14 +259,14 @@ function VisitorJarRoot({
     hand.current.held = null;
     if (e.pointerType !== "mouse") hand.current.near = false;
   };
-  const context = React.useMemo(() => ({ count, tip, bubble }), [count, tip]);
+  const context = React.useMemo(() => ({ count, tip, bubble, words, print }), [count, tip, words, print]);
 
   return (
     <VisitorJarContext.Provider value={context}>
       <div data-slot="visitor-jar" className={cn("@container relative h-[420px] w-full max-w-xs select-none", className)} {...props}>
         <canvas
-          ref={canvas} role="img" aria-label={`${count} people here now, ${bought} bought something`}
-          className="absolute inset-0 z-10 size-full cursor-grab touch-pan-y active:cursor-grabbing"
+          ref={canvas} data-slot="visitor-jar-people" role="img" aria-label={write(words.summary, { people: print(count), buyers: print(bought), count })}
+          className={cn("absolute inset-0 z-10 size-full cursor-grab touch-pan-y active:cursor-grabbing", classNames?.people)}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             const h = point(e), p = personAt(people.current, h.x, h.y);
@@ -260,37 +300,44 @@ function VisitorJarGlass({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /** The exact number of people, above the jar. Its children are the words after the number. */
-function VisitorJarCount({ className, children = "here now", ...props }: React.ComponentProps<"p">) {
-  const { count } = useVisitorJar();
+function VisitorJarCount({ className, children, ...props }: React.ComponentProps<"p">) {
+  const { count, words, print } = useVisitorJar();
   return (
     <p data-slot="visitor-jar-count" className={cn("absolute inset-x-0 top-3 text-center text-[40px] font-semibold leading-none tracking-tight tabular-nums", className)} {...props}>
-      {count.toLocaleString("en-US")} {children}
+      {children === undefined ? write(words.here, { people: print(count), count }) : <>{print(count)} {children}</>}
     </p>
   );
 }
 
 /** Says who is under the pointer. Pass a function as its child to write your own. */
 function VisitorJarTooltip({
-  className, children = describe, ...props
-}: Omit<React.ComponentProps<"div">, "children"> & { children?: (tip: VisitorJarTip) => React.ReactNode }) {
-  const { tip, bubble } = useVisitorJar();
+  className, classNames, children, ...props
+}: Omit<React.ComponentProps<"div">, "children"> & {
+  children?: (tip: VisitorJarTip) => React.ReactNode;
+  classNames?: ClassNames<"title" | "detail">;
+}) {
+  const { tip, bubble, words, print } = useVisitorJar();
   return (
     <div ref={bubble} data-slot="visitor-jar-tooltip" className="pointer-events-none absolute left-0 top-0 z-20 opacity-0 transition-opacity duration-150">
       {tip && (
         <div className={cn("whitespace-nowrap rounded-xl bg-foreground px-3 py-2 text-center text-sm leading-snug text-background", className)} {...props}>
-          {children(tip)}
+          {children ? children(tip) : (
+            <>
+              <b data-slot="visitor-jar-tooltip-title" className={cn("block font-medium", classNames?.title)}>
+                {tip.visitor ? tip.visitor.label ?? words.visitor : write(words.people, { people: print(tip.people), count: tip.people })}
+              </b>
+              {tip.bought > 0 && (
+                <span data-slot="visitor-jar-tooltip-detail" className={cn("block opacity-70", classNames?.detail)}>
+                  {tip.visitor ? words.bought : write(words.buyers, { buyers: print(tip.bought), count: tip.bought })}
+                </span>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>
   );
 }
-
-const describe = ({ people, bought, visitor }: VisitorJarTip) => (
-  <>
-    <b className="block font-medium">{visitor ? visitor.label ?? "1 visitor" : `${people.toLocaleString("en-US")} people`}</b>
-    {bought > 0 && <span className="block opacity-70">{visitor ? "Bought something" : `About ${bought.toLocaleString("en-US")} bought`}</span>}
-  </>
-);
 
 /* ---------- helpers ---------- */
 
@@ -340,4 +387,4 @@ const VisitorJar = Object.assign(VisitorJarRoot, {
   Tooltip: VisitorJarTooltip,
 });
 
-export { VisitorJar, VisitorJarGlass, VisitorJarCount, VisitorJarTooltip, type Exit, type Visitor, type VisitorJarTip };
+export { VisitorJar, VisitorJarGlass, VisitorJarCount, VisitorJarTooltip, type Exit, type Visitor, type VisitorJarLabels, type VisitorJarTip };

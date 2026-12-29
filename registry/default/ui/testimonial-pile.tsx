@@ -4,6 +4,20 @@ import * as React from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
+
+type TestimonialPileLabels = {
+  /** The pile, for screen readers: its name, and what kind of thing it is. */
+  name: string;
+  carousel: string;
+  /** The buttons with an arrow, for screen readers. */
+  previous: string;
+  next: string;
+  /** The button that spreads the cards out, and gathers them again. */
+  spread: string;
+  gather: string;
+};
+const LABELS: TestimonialPileLabels = { name: "Testimonials", carousel: "carousel", previous: "Previous", next: "Next", spread: "Spread out", gather: "Gather" };
 
 /** A card on its way round the pile: out to one side, then back in, below the others or on top of them. */
 type Trip = { side: 1 | -1; to: "bottom" | "top"; back: boolean };
@@ -24,6 +38,7 @@ type TestimonialPileContextValue = {
   countRef: React.RefObject<number>;
   /** The row, once the cards are spread out: slide it, or ask which card is at the front. */
   rowRef: React.RefObject<{ slide: (by: 1 | -1) => void; front: () => number }>;
+  words: TestimonialPileLabels;
 };
 const TestimonialPileContext = React.createContext<TestimonialPileContextValue | null>(null);
 
@@ -43,10 +58,11 @@ type TestimonialPileProps = React.ComponentProps<"div"> & {
   spread?: boolean;
   defaultSpread?: boolean;
   onSpreadChange?: (spread: boolean) => void;
+  labels?: Partial<TestimonialPileLabels>;
 };
 
 /** A loose pile of quotes. Pull it open by hand and it becomes a row, where every face turns to the card you point at. */
-function TestimonialPileRoot({ spread, defaultSpread = false, onSpreadChange, className, ...props }: TestimonialPileProps) {
+function TestimonialPileRoot({ spread, defaultSpread = false, onSpreadChange, labels, className, ...props }: TestimonialPileProps) {
   const [own, setOwn] = React.useState(defaultSpread);
   const [top, setTop] = React.useState(0);
   const [trips, setTrips] = React.useState<Record<number, Trip>>({});
@@ -55,7 +71,7 @@ function TestimonialPileRoot({ spread, defaultSpread = false, onSpreadChange, cl
   const rowRef = React.useRef<TestimonialPileContextValue["rowRef"]["current"]>({ slide: () => {}, front: () => 0 });
   const shown = spread ?? own;
   const context = React.useMemo<TestimonialPileContextValue>(() => ({
-    top, trips, spread: shown, pulled, countRef, rowRef,
+    top, trips, spread: shown, pulled, countRef, rowRef, words: withLabels(LABELS, labels),
     flick: (by, side = 1) => {
       if (countRef.current < 2) return;
       const card = wrap(by > 0 ? top : top - 1, countRef.current);
@@ -79,7 +95,7 @@ function TestimonialPileRoot({ spread, defaultSpread = false, onSpreadChange, cl
       if (open) { setOwn(true); onSpreadChange?.(true); }
       else if (pulled === 1) setTop(top + 1);
     },
-  }), [top, trips, shown, pulled, onSpreadChange]);
+  }), [top, trips, shown, pulled, onSpreadChange, labels]);
   return (
     <TestimonialPileContext.Provider value={context}>
       <div data-slot="testimonial-pile" data-spread={shown} className={cn("w-full", className)} {...props} />
@@ -88,8 +104,10 @@ function TestimonialPileRoot({ spread, defaultSpread = false, onSpreadChange, cl
 }
 
 /** The cards. Set the height of all of them with `className`. Only those in view are drawn, so hundreds are fine. */
-function TestimonialPileCards({ ref, className, children, onKeyDown, ...props }: React.ComponentProps<"div">) {
-  const { top, trips, spread, pulled, flick, setSpread, pull, letGo, countRef, rowRef } = useTestimonialPile();
+function TestimonialPileCards({
+  ref, className, classNames, children, onKeyDown, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave, ...props
+}: React.ComponentProps<"div"> & { classNames?: ClassNames<"view" | "frame"> }) {
+  const { top, trips, spread, pulled, flick, setSpread, pull, letGo, countRef, rowRef, words } = useTestimonialPile();
   const calm = useReducedMotion();
   const cards = React.Children.toArray(children);
   const n = cards.length;
@@ -182,7 +200,7 @@ function TestimonialPileCards({ ref, className, children, onKeyDown, ...props }:
   };
   return (
     <div
-      ref={stage} data-slot="testimonial-pile-cards" role="group" aria-roledescription="carousel" aria-label="Testimonials" tabIndex={0}
+      ref={stage} data-slot="testimonial-pile-cards" role="group" aria-roledescription={words.carousel} aria-label={words.name} tabIndex={0}
       className={cn("relative h-52 touch-pan-y select-none rounded-3xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", spread && "cursor-grab active:cursor-grabbing", className)}
       onKeyDown={(e) => {
         onKeyDown?.(e);
@@ -192,12 +210,14 @@ function TestimonialPileCards({ ref, className, children, onKeyDown, ...props }:
         if (spread) rowRef.current.slide(by); else flick(by, by);
       }}
       onPointerDown={(e) => {
+        onPointerDown?.(e);
         slid.current = false;
         if ((e.pointerType === "mouse" && e.button) || (!spread && (n < 2 || moving || !(e.target as Element).closest("[data-slot=testimonial-pile-frame]")))) return;
         pan.stop();
         drag.current = { x: e.clientX, pan: pan.get(), last: e.clientX, time: e.timeStamp, v: 0, way: 1 };
       }}
       onPointerMove={(e) => {
+        onPointerMove?.(e);
         const held = drag.current;
         if (!held) return;
         const by = e.clientX - held.x;
@@ -217,19 +237,19 @@ function TestimonialPileCards({ ref, className, children, onKeyDown, ...props }:
         const to = held.pan + by;
         pan.set(to > 0 ? to * 0.25 : to < min ? min + (to - min) * 0.25 : to); // resists at both ends
       }}
-      onPointerUp={release} onPointerCancel={release}
-      onPointerLeave={(e) => { if (spread && e.pointerType === "mouse") listen(null); }}
+      onPointerUp={(e) => { onPointerUp?.(e); release(e); }} onPointerCancel={(e) => { onPointerCancel?.(e); release(e); }}
+      onPointerLeave={(e) => { onPointerLeave?.(e); if (spread && e.pointerType === "mouse") listen(null); }}
       {...props}
     >
       {/* Cards fade out at both sides. The layer is taller than the pile, so a card can be lifted without being cut off. */}
-      <div className="pointer-events-none absolute inset-x-0 -inset-y-20 overflow-clip mask-[linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)]">
+      <div data-slot="testimonial-pile-view" className={cn("pointer-events-none absolute inset-x-0 -inset-y-20 overflow-clip mask-[linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)]", classNames?.view)}>
       {cards.map((card, i) => {
         const depth = wrap(i - top, n);
         const inRow = depth >= from && depth < from + inView;
         if (!(spread || pulled ? inRow || ((moving || pulled) && depth < SHOWN + 1) : depth < SHOWN || trips[i] || (moving && size.card > 0 && Math.abs(depth - n / 2) >= n / 2 - inView))) return null;
         return (
           <Frame
-            key={i} card={i} depth={depth} n={n} trip={trips[i]} pan={pan} spread={spread} width={size.card} moving={moving}
+            key={i} className={classNames?.frame} card={i} depth={depth} n={n} trip={trips[i]} pan={pan} spread={spread} width={size.card} moving={moving}
             slot={start + depth * step - (size.stage - size.card) / 2} lead={lead} hand={hand} speaker={speaker} interest={interest}
             onPick={(e) => { if (!slid.current && !(e.target as Element).closest("a, button")) { if (spread) setSpread(false, top + depth); else if (n > 1) setSpread(true); } }}
             onPoint={() => { if (spread && !drag.current) listen(depth); }}
@@ -254,8 +274,8 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const LookContext = React.createContext<MotionValue<number> | null>(null);
 
-function Frame({ card, depth, n, trip, pan, spread, slot, width, moving, lead, hand, speaker, interest, onPick, onPoint, children }: {
-  card: number; depth: number; n: number; trip?: Trip; pan: MotionValue<number>; spread: boolean; slot: number; width: number; moving: boolean;
+function Frame({ className, card, depth, n, trip, pan, spread, slot, width, moving, lead, hand, speaker, interest, onPick, onPoint, children }: {
+  className?: string; card: number; depth: number; n: number; trip?: Trip; pan: MotionValue<number>; spread: boolean; slot: number; width: number; moving: boolean;
   lead: number; hand: MotionValue<number>; speaker: MotionValue<number>; interest: MotionValue<number>;
   onPick: (e: React.MouseEvent) => void; onPoint: () => void; children: React.ReactNode;
 }) {
@@ -309,7 +329,7 @@ function Frame({ card, depth, n, trip, pan, spread, slot, width, moving, lead, h
     <LookContext.Provider value={look}>
       <motion.div
         data-slot="testimonial-pile-frame" aria-hidden={!spread && under !== 0} inert={!spread && under !== 0}
-        className={cn("pointer-events-auto absolute top-20 bottom-26 left-1/2 w-[min(300px,calc(100%-56px))]", isTop && n > 1 && "cursor-grab active:cursor-grabbing")}
+        className={cn("pointer-events-auto absolute top-20 bottom-26 left-1/2 w-[min(300px,calc(100%-56px))]", isTop && n > 1 && "cursor-grab active:cursor-grabbing", className)}
         style={{ x: left, y, rotate: turn, scale, marginLeft: "calc(min(300px, 100% - 56px) / -2)", zIndex: over ? n + 1 + (trip.to === "bottom" ? 1 : 0) : trip ? 0 : n - (spread ? Math.abs(depth - lead) : under) }}
         onClick={onPick} onPointerEnter={(e) => { if (e.pointerType === "mouse") onPoint(); }}
       >
@@ -333,24 +353,25 @@ type TestimonialPileAuthorProps = React.ComponentProps<"figcaption"> & {
   avatar?: React.ReactNode;
   /** Colour of the face. */
   color?: string;
+  classNames?: ClassNames<"face" | "text">;
 };
 
-function TestimonialPileAuthor({ avatar, color, className, children, ...props }: TestimonialPileAuthorProps) {
+function TestimonialPileAuthor({ avatar, color, className, classNames, children, ...props }: TestimonialPileAuthorProps) {
   return (
     <figcaption data-slot="testimonial-pile-author" className={cn("flex items-center gap-2.5 text-[15px] leading-tight text-muted-foreground", className)} {...props}>
-      {avatar ?? <Look color={color} />}
-      <span className="min-w-0">{children}</span>
+      {avatar ?? <Look color={color} className={classNames?.face} />}
+      <span data-slot="testimonial-pile-author-text" className={cn("min-w-0", classNames?.text)}>{children}</span>
     </figcaption>
   );
 }
 
-function Look({ color = "var(--visitor)" }: { color?: string }) {
+function Look({ color = "var(--visitor)", className }: { color?: string; className?: string }) {
   const still = useMotionValue(0);
   const look = React.useContext(LookContext) ?? still;
   // The eyes go further than the mouth, so it looks like the head turns.
   const eyes = useTransform(look, (at) => at * 6.5), mouth = useTransform(look, (at) => at * 4.5);
   return (
-    <svg viewBox="0 0 36 36" className="size-9 shrink-0" aria-hidden>
+    <svg data-slot="testimonial-pile-author-face" viewBox="0 0 36 36" className={cn("size-9 shrink-0", className)} aria-hidden>
       <circle cx="18" cy="18" r="18" fill={color} />
       <g fill="none" stroke="#fff" strokeLinecap="round">
         <motion.path style={{ x: eyes }} d="M13 14.5v2.5M23 14.5v2.5" strokeWidth="3.2" />
@@ -372,23 +393,37 @@ const Arrow = ({ flip }: { flip?: boolean }) => (
   </svg>
 );
 
-function TestimonialPilePrevious({ className, children = <Arrow flip />, ...props }: React.ComponentProps<"button">) {
-  const { flick, spread, rowRef } = useTestimonialPile();
-  return <button type="button" aria-label="Previous" data-slot="testimonial-pile-previous" onClick={() => (spread ? rowRef.current.slide(-1) : flick(-1, -1))} className={cn(button, className)} {...props}>{children}</button>;
+function TestimonialPilePrevious(props: React.ComponentProps<"button">) {
+  const { words } = useTestimonialPile();
+  return <Go by={-1} aria-label={words.previous} data-slot="testimonial-pile-previous" {...props} />;
 }
 
-function TestimonialPileNext({ className, children = <Arrow />, ...props }: React.ComponentProps<"button">) {
+function TestimonialPileNext(props: React.ComponentProps<"button">) {
+  const { words } = useTestimonialPile();
+  return <Go by={1} aria-label={words.next} data-slot="testimonial-pile-next" {...props} />;
+}
+
+/** One card on or back. The children take the place of the arrow. */
+function Go({ by, className, children, onClick, ...props }: React.ComponentProps<"button"> & { by: 1 | -1 }) {
   const { flick, spread, rowRef } = useTestimonialPile();
-  return <button type="button" aria-label="Next" data-slot="testimonial-pile-next" onClick={() => (spread ? rowRef.current.slide(1) : flick(1, 1))} className={cn(button, className)} {...props}>{children}</button>;
+  return (
+    <button
+      type="button" className={cn(button, className)}
+      onClick={(e) => { onClick?.(e); if (e.defaultPrevented) return; if (spread) rowRef.current.slide(by); else flick(by, by); }}
+      {...props}
+    >
+      {children ?? <Arrow flip={by < 0} />}
+    </button>
+  );
 }
 
 /** Spreads the cards out, and gathers them again. */
-function TestimonialPileSpread({ labels = ["Spread out", "Gather"], className, ...props }: Omit<React.ComponentProps<"button">, "children"> & { labels?: [string, string] }) {
-  const { spread, setSpread } = useTestimonialPile();
+function TestimonialPileSpread({ className, onClick, ...props }: Omit<React.ComponentProps<"button">, "children">) {
+  const { spread, setSpread, words } = useTestimonialPile();
   return (
-    <button type="button" data-slot="testimonial-pile-spread" onClick={() => setSpread(!spread)} className={cn(button, "px-5", className)} {...props}>
+    <button type="button" data-slot="testimonial-pile-spread" onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) setSpread(!spread); }} className={cn(button, "px-5", className)} {...props}>
       {/* Both labels are there, so the button keeps its width. */}
-      {labels.map((label, i) => <span key={label} aria-hidden={spread !== (i === 1)} className={cn("transition-opacity duration-300 [grid-area:1/1]", spread !== (i === 1) && "opacity-0")}>{label}</span>)}
+      {[words.spread, words.gather].map((label, i) => <span key={i} aria-hidden={spread !== (i === 1)} className={cn("transition-opacity duration-300 [grid-area:1/1]", spread !== (i === 1) && "opacity-0")}>{label}</span>)}
     </button>
   );
 }
@@ -406,5 +441,5 @@ const TestimonialPile = Object.assign(TestimonialPileRoot, {
 
 export {
   TestimonialPile, TestimonialPileCards, TestimonialPileCard, TestimonialPileQuote, TestimonialPileAuthor, TestimonialPileControls,
-  TestimonialPilePrevious, TestimonialPileNext, TestimonialPileSpread,
+  TestimonialPilePrevious, TestimonialPileNext, TestimonialPileSpread, type TestimonialPileLabels,
 };

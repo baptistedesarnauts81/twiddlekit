@@ -4,7 +4,17 @@ import * as React from "react";
 import { useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, write, type ClassNames, type Label } from "@/registry/default/lib/twiddlekit";
 import { useCanvas } from "@/registry/default/hooks/use-canvas";
+
+/** The texts for screen readers. */
+type BeforeAfterLabels = {
+  /** What the two pictures are. */
+  name: string;
+  /** How much of each one shows. */
+  value: Label<{ before: string; after: string }>;
+};
+const LABELS: BeforeAfterLabels = { name: "Before and after", value: "{before} before, {after} after" };
 
 type BeforeAfterContextValue = { value: number; curtain: React.RefObject<HTMLDivElement | null>; print: React.RefObject<HTMLCanvasElement | null>; grip: React.RefObject<HTMLSpanElement | null> };
 const BeforeAfterContext = React.createContext<BeforeAfterContextValue | null>(null);
@@ -38,12 +48,14 @@ type BeforeAfterProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
-  /** Read out by screen readers. */
-  label?: string;
+  /** How the two shares are written for screen readers. */
+  locale?: string;
+  labels?: Partial<BeforeAfterLabels>;
+  classNames?: ClassNames<"folds" | "slider">;
 };
 
 /** Two pictures, and a soft curtain between them that you pull across. Give it its shape with `className`, such as `aspect-video`. */
-function BeforeAfterRoot({ value, defaultValue = 50, onValueChange, label = "Before and after", className, children, ...props }: BeforeAfterProps) {
+function BeforeAfterRoot({ value, defaultValue = 50, onValueChange, locale = "en-US", labels, className, classNames, children, ...props }: BeforeAfterProps) {
   const [own, setOwn] = React.useState(defaultValue);
   const shown = clamp(value ?? own, 0, 100);
   const calm = useReducedMotion();
@@ -130,15 +142,17 @@ function BeforeAfterRoot({ value, defaultValue = 50, onValueChange, label = "Bef
     settle();
     if (e.pointerType !== "mouse") c.near = null;
   };
+  const words = withLabels(LABELS, labels), share = (part: number) => new Intl.NumberFormat(locale, { style: "percent" }).format(part / 100);
   const context = React.useMemo(() => ({ value: start, curtain, print, grip }), [start]);
   return (
     <BeforeAfterContext.Provider value={context}>
       <div data-slot="before-after" className={cn("relative isolate aspect-[4/3] w-full select-none overflow-hidden rounded-3xl bg-muted", className)} {...props}>
         {children}
-        <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 z-20 size-full" />
+        <canvas ref={canvas} data-slot="before-after-folds" aria-hidden className={cn("pointer-events-none absolute inset-0 z-20 size-full", classNames?.folds)} />
         <div
-          role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown)} aria-valuetext={`${Math.round(shown)}% before, ${100 - Math.round(shown)}% after`}
-          className="absolute inset-0 z-40 cursor-ew-resize touch-pan-y rounded-[inherit] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:ring-inset"
+          data-slot="before-after-slider" role="slider" tabIndex={0} aria-label={words.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown)}
+          aria-valuetext={write(words.value, { before: share(Math.round(shown)), after: share(100 - Math.round(shown)) })}
+          className={cn("absolute inset-0 z-40 cursor-ew-resize touch-pan-y rounded-[inherit] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:ring-inset", classNames?.slider)}
           onPointerDown={(e) => {
             if (e.pointerType === "mouse" && e.button) return;
             const { x, y } = place(e);
@@ -323,4 +337,4 @@ function BeforeAfterGrip({ className, ...props }: React.ComponentProps<"span">) 
 
 const BeforeAfter = Object.assign(BeforeAfterRoot, { Before: BeforeAfterBefore, After: BeforeAfterAfter, Label: BeforeAfterLabel, Grip: BeforeAfterGrip });
 
-export { BeforeAfter, BeforeAfterBefore, BeforeAfterAfter, BeforeAfterLabel, BeforeAfterGrip };
+export { BeforeAfter, BeforeAfterBefore, BeforeAfterAfter, BeforeAfterLabel, BeforeAfterGrip, type BeforeAfterLabels };

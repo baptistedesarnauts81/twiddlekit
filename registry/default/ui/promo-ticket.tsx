@@ -4,6 +4,23 @@ import * as React from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 
 import { cn } from "@/lib/utils";
+import { withLabels, type ClassNames } from "@/registry/default/lib/twiddlekit";
+
+type PromoTicketLabels = {
+  /** What the stub is, for screen readers. */
+  tear: string;
+  /** The button beside the code, before and after. `use` and `used` when there is a `Field`, `copy` and `copied` when there is none. */
+  use: string;
+  used: string;
+  copy: string;
+  copied: string;
+  /** The field without a placeholder, and what is read out once the code is in it. */
+  field: string;
+  filled: string;
+};
+const LABELS: PromoTicketLabels = {
+  tear: "Tear off the stub", use: "Use", used: "Used", copy: "Copy", copied: "Copied", field: "Code", filled: "The code is in the field",
+};
 
 type PromoTicketContextValue = {
   torn: boolean;
@@ -17,6 +34,7 @@ type PromoTicketContextValue = {
   used: boolean;
   setUsed: (used: boolean) => void;
   codeRef: React.RefObject<string>;
+  words: PromoTicketLabels;
 };
 const PromoTicketContext = React.createContext<PromoTicketContextValue | null>(null);
 
@@ -33,6 +51,7 @@ type PromoTicketProps = React.ComponentProps<"div"> & {
   onTornChange?: (torn: boolean) => void;
   /** The stub was dropped on the `Field`, which now holds the code. */
   onUse?: (code: string) => void;
+  labels?: Partial<PromoTicketLabels>;
 };
 
 /**
@@ -40,7 +59,7 @@ type PromoTicketProps = React.ComponentProps<"div"> & {
  * It bends like paper and stays half torn if you stop.
  * Its colours are two CSS variables: `className="[--ticket:var(--primary)] [--ticket-ink:var(--primary-foreground)]"`.
  */
-function PromoTicketRoot({ torn, defaultTorn = false, onTornChange, onUse, className, ...props }: PromoTicketProps) {
+function PromoTicketRoot({ torn, defaultTorn = false, onTornChange, onUse, labels, className, ...props }: PromoTicketProps) {
   const [own, setOwn] = React.useState(defaultTorn);
   const [field, setField] = React.useState<HTMLInputElement | null>(null);
   const [near, setNear] = React.useState(false);
@@ -59,9 +78,9 @@ function PromoTicketRoot({ torn, defaultTorn = false, onTornChange, onUse, class
   }, [used, field]);
   const context = React.useMemo(() => ({
     torn: shown, setTorn: (next: boolean) => { setOwn(next); onTornChange?.(next); },
-    field, setField, near, setNear, codeRef,
+    field, setField, near, setNear, codeRef, words: withLabels(LABELS, labels),
     used, setUsed: (next: boolean) => { setUsed(next); if (next) onUse?.(codeRef.current); },
-  }), [shown, onTornChange, field, near, used, onUse]);
+  }), [shown, onTornChange, field, near, used, onUse, labels]);
   return (
     <PromoTicketContext.Provider value={context}>
       <div
@@ -98,13 +117,12 @@ const FitContext = React.createContext<{ fit: MotionValue<number>; fly: (keyboar
 type PromoTicketStubProps = React.ComponentProps<"div"> & {
   /** What is on the other side. The stub turns over once it is off. */
   back?: React.ReactNode;
-  /** Read out by screen readers. */
-  label?: string;
+  classNames?: ClassNames<"front" | "back">;
 };
 
 /** The part you tear off, from whichever side you pull. Its children are drawn once per slice, so keep them presentational. */
-function PromoTicketStub({ back, label = "Tear off the stub", className, children, ...props }: PromoTicketStubProps) {
-  const { torn, setTorn, field, setNear, used, setUsed, codeRef } = usePromoTicket();
+function PromoTicketStub({ back, className, classNames, children, ...props }: PromoTicketStubProps) {
+  const { torn, setTorn, field, setNear, used, setUsed, codeRef, words } = usePromoTicket();
   const calm = useReducedMotion();
   const place = React.useRef<HTMLDivElement>(null);
   const backSide = React.useRef<HTMLDivElement>(null);
@@ -230,12 +248,12 @@ function PromoTicketStub({ back, label = "Tear off the stub", className, childre
         {/* Both sides lie in the plane of this box, so without `pointer-events-none` it can catch the pointer in front of them. */}
         <motion.div className="pointer-events-none absolute inset-0 transform-3d" style={{ rotateY: flip }}>
           <div aria-hidden inert className="absolute inset-0 text-(--ticket-ink) backface-hidden">
-            {Array.from({ length: SLICES }, (_, i) => <Slice key={i} i={i} shape={shape}>{children}</Slice>)}
+            {Array.from({ length: SLICES }, (_, i) => <Slice key={i} i={i} shape={shape} className={classNames?.front}>{children}</Slice>)}
           </div>
           {back && (
             <motion.div
               ref={backSide} inert={!torn} data-slot="promo-ticket-back"
-              className={cn("pointer-events-auto absolute inset-0 rotate-y-180 rounded-b-3xl bg-card text-card-foreground backface-hidden", field && "cursor-grab touch-none active:cursor-grabbing")}
+              className={cn("pointer-events-auto absolute inset-0 rotate-y-180 rounded-b-3xl bg-card text-card-foreground backface-hidden", field && "cursor-grab touch-none active:cursor-grabbing", classNames?.back)}
               style={{ ...holes("0%"), clipPath: outline }}
               onPointerDown={field ? (e) => { if (!(e.target as Element).closest("button, a, input")) grab(e); } : undefined} {...hold}
             >
@@ -244,7 +262,7 @@ function PromoTicketStub({ back, label = "Tear off the stub", className, childre
           )}
         </motion.div>
         <button
-          type="button" aria-label={label} aria-hidden={torn} tabIndex={torn ? -1 : 0}
+          type="button" aria-label={words.tear} aria-hidden={torn} tabIndex={torn ? -1 : 0}
           // The hit area reaches a bit lower, where the loose end hangs once it is half torn.
           className={cn("absolute inset-0 cursor-grab touch-none after:absolute after:inset-x-0 after:top-0 after:-bottom-6 rounded-b-3xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing", torn && "pointer-events-none")}
           onPointerDown={(e) => { if (!pull.current.free) grab(e); }} {...hold}
@@ -258,7 +276,7 @@ function PromoTicketStub({ back, label = "Tear off the stub", className, childre
 type Shape = { side: number; width: number; tear: number; bend: number };
 
 /** One upright strip of the stub. Strips are slanted, not turned, so their edges always meet. */
-function Slice({ i, shape, children }: { i: number; shape: MotionValue<Shape>; children: React.ReactNode }) {
+function Slice({ i, shape, className, children }: { i: number; shape: MotionValue<Shape>; className?: string; children: React.ReactNode }) {
   const transform = useTransform(shape, ({ side, width, tear, bend }) => {
     const drop = (at: number) => bend * curl(side > 0 ? at * width - width * (1 - tear) : width * tear - at * width);
     const from = drop(i / SLICES), to = drop((i + 1) / SLICES);
@@ -267,26 +285,25 @@ function Slice({ i, shape, children }: { i: number; shape: MotionValue<Shape>; c
   const last = i === SLICES - 1;
   return (
     <motion.div className="absolute inset-y-0 origin-top-left overflow-hidden" style={{ transform, left: `${(i * 100) / SLICES}%`, width: last ? `${100 / SLICES}%` : `calc(${100 / SLICES}% + 0.6px)` }}>
-      <div className="absolute inset-y-0 rounded-b-3xl bg-(--ticket)" style={{ left: `calc(${-i} * 100% ${last ? "" : `+ ${i * 0.6}px`})`, width: last ? `${SLICES * 100}%` : `calc(${SLICES} * (100% - 0.6px))`, ...holes("0%") }}>{children}</div>
+      <div data-slot="promo-ticket-front" className={cn("absolute inset-y-0 rounded-b-3xl bg-(--ticket)", className)} style={{ left: `calc(${-i} * 100% ${last ? "" : `+ ${i * 0.6}px`})`, width: last ? `${SLICES * 100}%` : `calc(${SLICES} * (100% - 0.6px))`, ...holes("0%") }}>{children}</div>
     </motion.div>
   );
 }
 
 type PromoTicketCodeProps = Omit<React.ComponentProps<"div">, "children"> & {
   value: string;
-  /** Texts of the button, before and after. By default "Use" when there is a `Field`, and "Copy" when there is none. */
-  labels?: [string, string];
+  classNames?: ClassNames<"value" | "button">;
 };
 
 /** The code, for the back of the stub. Its button sends the stub to the `Field`, or copies the code when there is no field. */
-function PromoTicketCode({ value, labels, className, ...props }: PromoTicketCodeProps) {
-  const { field, codeRef } = usePromoTicket();
+function PromoTicketCode({ value, className, classNames, ...props }: PromoTicketCodeProps) {
+  const { field, codeRef, words } = usePromoTicket();
   const stub = React.useContext(FitContext);
   const still = useMotionValue(0);
   const fit = stub?.fit ?? still;
   const [copied, setCopied] = React.useState(false);
   const code = React.useRef<HTMLSpanElement>(null);
-  const texts = labels ?? (field ? ["Use", "Used"] : ["Copy", "Copied"]);
+  const texts = field ? [words.use, words.used] : [words.copy, words.copied];
   React.useLayoutEffect(() => { codeRef.current = value; }, [codeRef, value]);
   React.useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 1800); return () => clearTimeout(t); }, [copied]);
   const copy = async () => {
@@ -302,10 +319,13 @@ function PromoTicketCode({ value, labels, className, ...props }: PromoTicketCode
   const rest = useTransform(fit, [0, 0.5], [1, 0]);
   return (
     <div data-slot="promo-ticket-code" className={cn("flex h-full items-center justify-between gap-3 pt-1 pr-4 pl-6", className)} {...props}>
-      <motion.span ref={code} className={cn("origin-left text-2xl font-semibold tracking-tight", !field && "select-all")} style={{ scale, x }}>{value}</motion.span>
-      <motion.button type="button" style={{ opacity: rest }} onClick={(e) => (field && stub ? stub.fly(e.detail === 0) : copy())} className="grid min-h-11 cursor-pointer place-items-center rounded-full bg-muted px-5 text-[15px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <motion.span ref={code} data-slot="promo-ticket-code-value" className={cn("origin-left text-2xl font-semibold tracking-tight", !field && "select-all", classNames?.value)} style={{ scale, x }}>{value}</motion.span>
+      <motion.button
+        type="button" data-slot="promo-ticket-code-button" style={{ opacity: rest }} onClick={(e) => (field && stub ? stub.fly(e.detail === 0) : copy())}
+        className={cn("grid min-h-11 cursor-pointer place-items-center rounded-full bg-muted px-5 text-[15px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", classNames?.button)}
+      >
         {/* Both texts are there, so the button keeps its width. */}
-        {texts.map((label, i) => <span key={label} aria-hidden={copied !== (i === 1)} className={cn("transition-opacity duration-300 [grid-area:1/1]", copied !== (i === 1) && "opacity-0")}>{label}</span>)}
+        {texts.map((label, i) => <span key={i} aria-hidden={copied !== (i === 1)} className={cn("transition-opacity duration-300 [grid-area:1/1]", copied !== (i === 1) && "opacity-0")}>{label}</span>)}
       </motion.button>
       <span role="status" className="sr-only">{copied && texts[1]}</span>
     </div>
@@ -313,24 +333,24 @@ function PromoTicketCode({ value, labels, className, ...props }: PromoTicketCode
 }
 
 /** A field for the code, anywhere inside `PromoTicket`. Drop the stub on it, or type. It takes everything an `input` does. */
-function PromoTicketField({ className, ...props }: React.ComponentProps<"input">) {
-  const { setField, near, used } = usePromoTicket();
+function PromoTicketField({ className, classNames, ...props }: React.ComponentProps<"input"> & { classNames?: ClassNames<"frame" | "check"> }) {
+  const { setField, near, used, words } = usePromoTicket();
   const box = React.useCallback((element: HTMLDivElement | null) => setField(element?.querySelector("input") ?? null), [setField]);
   return (
-    <div ref={box} data-slot="promo-ticket-field" className="relative">
+    <div ref={box} data-slot="promo-ticket-field-frame" className={cn("relative", classNames?.frame)}>
       <input
-        type="text" autoComplete="off" spellCheck={false} aria-label={props.placeholder ?? "Code"} data-near={near}
+        type="text" data-slot="promo-ticket-field" autoComplete="off" spellCheck={false} aria-label={props.placeholder ?? words.field} data-near={near}
         className={cn("h-12 w-full select-text rounded-xl border bg-card pr-12 pl-4 text-[17px] font-medium text-card-foreground outline-none transition-[box-shadow,border-color] duration-300 placeholder:font-normal placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[near=true]:border-(--ticket) data-[near=true]:ring-[6px] data-[near=true]:ring-(--ticket)/25", className)}
         {...props}
       />
-      <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 right-3.5 size-6 -translate-y-1/2 text-(--ticket)" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg data-slot="promo-ticket-field-check" viewBox="0 0 24 24" className={cn("pointer-events-none absolute top-1/2 right-3.5 size-6 -translate-y-1/2 text-(--ticket)", classNames?.check)} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <motion.path d="M5.5 12.5l4.2 4.2L18.5 8" initial={false} animate={{ pathLength: used ? 1 : 0, opacity: used ? 1 : 0 }} transition={{ duration: used ? 0.4 : 0.15, ease: "easeInOut" }} />
       </svg>
-      <span role="status" className="sr-only">{used && "The code is in the field"}</span>
+      <span role="status" className="sr-only">{used && words.filled}</span>
     </div>
   );
 }
 
 const PromoTicket = Object.assign(PromoTicketRoot, { Body: PromoTicketBody, Stub: PromoTicketStub, Code: PromoTicketCode, Field: PromoTicketField });
 
-export { PromoTicket, PromoTicketBody, PromoTicketStub, PromoTicketCode, PromoTicketField };
+export { PromoTicket, PromoTicketBody, PromoTicketStub, PromoTicketCode, PromoTicketField, type PromoTicketLabels };
