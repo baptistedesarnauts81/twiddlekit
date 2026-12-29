@@ -162,10 +162,11 @@ function WelcomeGuideCharacter({ className, ...props }: Omit<React.ComponentProp
 
   // Follow the text cursor, or the mouse when no field is in use.
   React.useEffect(() => {
+    const face = svg.current!; // kept, because the ref is empty a moment before this stops
     let frame = 0;
     const watch = () => {
       frame = requestAnimationFrame(watch);
-      const box = svg.current!.getBoundingClientRect(), at = look.current();
+      const box = face.getBoundingClientRect(), at = look.current();
       const x = at && !happy ? Math.tanh((at.x - box.left - box.width / 2) / 150) : 0;
       const y = at && !happy ? Math.tanh((at.y - box.top - box.height * 0.7) / 130) : 0;
       if (calm) { lookX.jump(x); lookY.jump(y); } else { lookX.set(x); lookY.set(y); }

@@ -234,7 +234,7 @@ function MoodLineLine({ ref, className, classNames, onPointerDown, onPointerMove
     };
     frame.current = requestAnimationFrame(tick);
   }, [step]);
-  React.useEffect(() => () => { cancelAnimationFrame(frame.current); frame.current = 0; }, []);
+  useIsoLayoutEffect(() => () => { cancelAnimationFrame(frame.current); frame.current = 0; }, []); // with the refs, which are empty a moment before a plain effect ends
   useIsoLayoutEffect(() => { latest.current = { value, total, status, calm }; });
   React.useEffect(() => { wake(); }, [value, total, status, wake]);
 

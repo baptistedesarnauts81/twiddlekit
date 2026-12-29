@@ -372,7 +372,7 @@ function Panel({ align = "end", early, className, classNames, style, children, .
     };
     frame.current = requestAnimationFrame(tick);
   }, [fall]);
-  React.useEffect(() => () => { cancelAnimationFrame(frame.current); frame.current = 0; }, []);
+  useIsoLayoutEffect(() => () => { cancelAnimationFrame(frame.current); frame.current = 0; }, []); // with the refs, which are empty a moment before a plain effect ends
 
   /** Puts everything where it ends up, for people who prefer less motion. */
   const settle = React.useCallback(() => {

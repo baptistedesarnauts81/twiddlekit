@@ -263,10 +263,10 @@ function PriorityStringList({ className, classNames, children, ...props }: Prior
     };
     frame.current = requestAnimationFrame(tick);
   }, [step]);
-  React.useEffect(() => () => {
+  useIsoLayoutEffect(() => () => {
     cancelAnimationFrame(frame.current); frame.current = 0;
     window.clearTimeout(hand.current?.timer); hand.current = null;
-  }, []);
+  }, []); // with the refs, which are empty a moment before a plain effect ends
 
   /** Reads where everything belongs now. What moved stays where it was on screen, and goes there from there. */
   const measure = React.useCallback((stay: boolean) => {
@@ -287,7 +287,7 @@ function PriorityStringList({ className, classNames, children, ...props }: Prior
     if (refocus.current !== null && document.activeElement === document.body) list.current!.querySelector<HTMLElement>(`[data-row="${CSS.escape(refocus.current)}"] [data-stop]`)?.focus({ preventScroll: true });
     refocus.current = null;
   }, [shape, measure]);
-  React.useEffect(() => {
+  useIsoLayoutEffect(() => {
     const ul = list.current!, watch = new ResizeObserver(() => measure(false));
     for (const el of [ul, ...ul.children]) watch.observe(el);
     // While a finger moves something, the page doesn't scroll.
