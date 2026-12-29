@@ -143,7 +143,10 @@ function PricingSwitchPrice({ monthly, yearly, format, className, ...props }: Pr
   return (
     <RollingNumber
       data-slot="pricing-switch-price" value={value}
-      format={{ style: "currency", currency: "USD", minimumFractionDigits: cents, maximumFractionDigits: cents, ...format }}
+      format={{
+        style: "currency", currency: "USD",
+        minimumFractionDigits: Math.min(cents, format?.maximumFractionDigits ?? cents), maximumFractionDigits: Math.max(cents, format?.minimumFractionDigits ?? cents), ...format,
+      }}
       className={cn("text-5xl font-semibold tracking-tight", className)} {...props}
     />
   );

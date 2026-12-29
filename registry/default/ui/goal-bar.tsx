@@ -71,7 +71,7 @@ function GoalBarRoot({ value, goal, locale = "en-US", format, labels, className,
   const latest = React.useRef(value);
   const gainsRef = React.useRef<Gain[]>([]);
   const amounts = React.useMemo(() => {
-    const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, ...format, signDisplay: "always" });
+    const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format, signDisplay: "always" });
     const short = new Intl.NumberFormat(locale, { ...format, signDisplay: "always", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 });
     return (n: number) => (n >= 10000 ? short : plain).format(n);
   }, [locale, format]);
@@ -111,7 +111,7 @@ function GoalBarRoot({ value, goal, locale = "en-US", format, labels, className,
   });
   const reached = goal > 0 && value >= goal && poured >= goal * 0.995;
   const print = React.useMemo(() => {
-    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, ...format });
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format });
     return (n: number) => number.format(n);
   }, [locale, format]);
   const words = React.useMemo(() => withLabels(LABELS, labels), [labels]);

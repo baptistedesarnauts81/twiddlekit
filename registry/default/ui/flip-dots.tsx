@@ -67,7 +67,7 @@ type Align = "left" | "center" | "right";
 
 /** Prints a number short enough to fit: 128,400 becomes 128.4K on a narrow board. */
 function fit(value: number, columns: number, locale: string, format?: Intl.NumberFormatOptions) {
-  const base = { numberingSystem: "latn", maximumFractionDigits: 0, ...format } as Intl.NumberFormatOptions;
+  const base = { numberingSystem: "latn", maximumFractionDigits: format?.minimumFractionDigits ?? 0, ...format } as Intl.NumberFormatOptions;
   const full = new Intl.NumberFormat(locale, base).format(value);
   if (widthOf(full) <= columns) return full;
   for (const digits of [1, 0]) {

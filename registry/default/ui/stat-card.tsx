@@ -141,7 +141,8 @@ type RollingClassNames = ClassNames<"digit" | "symbol">;
 /** The number, on wheels. */
 function StatCardValue({ locale, format, classNames, className, ...props }: StatCardValueProps) {
   const { range, spot, ...card } = useStatCard();
-  const text = new Intl.NumberFormat(locale ?? card.locale, { maximumFractionDigits: 0, numberingSystem: "latn", ...(format ?? card.format) })
+  const own = format ?? card.format;
+  const text = new Intl.NumberFormat(locale ?? card.locale, { maximumFractionDigits: own?.minimumFractionDigits ?? 0, numberingSystem: "latn", ...own })
     .format(spot === null ? range.value : range.points[spot].value);
   return (
     <div data-slot="stat-card-value" className={cn("mt-1 px-6 text-[60px] font-semibold leading-[1.2] tracking-tight tabular-nums", className)} {...props}>
