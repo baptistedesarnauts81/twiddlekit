@@ -68,5 +68,7 @@ export const demos: Record<string, Entry> = {
   "cable-car": { ...later(() => import("./cable-car")), hint: "Pause it, or lose the connection. Nothing is sent.", room: "h-[516px] min-[356px]:h-[464px]", pageRoom: "h-[584px] min-[356px]:h-[532px]" },
   "fanfold-invoices": { ...later(() => import("./fanfold-invoices")), hint: "Scroll or pull the paper up, then press a month.", room: "h-[460px]" },
   "team-chairs": { ...later(() => import("./team-chairs")), hint: "Pull the end of the table, or hold plus.", room: "h-[448px]" },
+  "code-field": { ...later(() => import("./code-field")), hint: "Type a wrong code first, then the right one. The discs turn by hand too.", room: "h-[276px]" },
+  "mood-line": { ...later(() => import("./mood-line")), hint: "Take the line anywhere and bend it, then send it.", room: "h-[400px]" },
   "command-palette": { ...later(() => import("./command-palette")), hint: "Press these keys, then start typing. The ones on your keyboard search this site.", room: "h-[214px]" },
 };

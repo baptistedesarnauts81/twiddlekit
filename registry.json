@@ -1161,6 +1161,68 @@
         "billing"
       ],
       "docs": "In a Next.js server component, use the plain names, such as TeamChairsTable instead of TeamChairs.Table."
+    },
+    {
+      "name": "code-field",
+      "type": "registry:ui",
+      "title": "Code field",
+      "description": "A one-time code input behind two doors. Each digit turns a disc that holds them shut, and only the right code lines them up and lets the doors open.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/code-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "forms"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as CodeFieldLock instead of CodeField.Lock."
+    },
+    {
+      "name": "mood-line",
+      "type": "registry:ui",
+      "title": "Mood line",
+      "description": "Feedback with one line. Bend it into a smile or a frown to say how it was, and it folds into a tick once it is sent.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/mood-line.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "forms"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as MoodLineLine instead of MoodLine.Line."
     }
   ]
 }

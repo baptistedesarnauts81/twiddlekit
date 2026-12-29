@@ -130,6 +130,19 @@ const views = {
     });
     return demo.screenshot();
   },
+  // With most of the code in, on the card it is on.
+  async "code-field"(page) {
+    await page.locator('[data-slot="code-field-input"]').first().pressSequentially("4829", { delay: 80 });
+    await page.waitForTimeout(900);
+    return page.locator('[data-demo="code-field"] .bg-card').first().screenshot();
+  },
+  // Straight and grey until someone answers.
+  async "mood-line"(page) {
+    await page.locator('[data-slot="mood-line-line"]').first().press("End");
+    await page.locator('[data-slot="mood-line-line"]').first().blur();
+    await page.waitForTimeout(1200);
+    return page.locator('[data-demo="mood-line"] .bg-card').first().screenshot();
+  },
   // It is only two keys until it opens.
   async "command-palette"(page) {
     const demo = page.locator('[data-demo="command-palette"]');

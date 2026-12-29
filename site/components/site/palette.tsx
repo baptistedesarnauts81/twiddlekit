@@ -47,6 +47,8 @@ const words: Record<string, string[]> = {
   "cable-car": ["file upload", "upload status", "progress", "uploads", "loader"],
   "fanfold-invoices": ["billing", "invoice", "receipts", "payments", "history", "list"],
   "team-chairs": ["billing", "seats", "team", "members", "quantity", "pricing", "slider"],
+  "code-field": ["otp", "one-time code", "verification", "two-factor", "2fa", "pin", "log in", "voucher", "input", "form"],
+  "mood-line": ["feedback", "rating", "survey", "satisfaction", "review", "smile", "emoji", "form"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 

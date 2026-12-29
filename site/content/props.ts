@@ -755,6 +755,53 @@ export const notes: Record<string, Notes> = {
     colors: "People and their chairs use --visitor. The table and the free chairs are shades of your text colour.",
     keys: "With the end of the table in focus, the arrow keys add or take away one seat, Page Up and Page Down ten, and Home and End go to the fewest and the most.",
   },
+  "code-field": {
+    parts: [
+      { part: "CodeField", about: "Holds the code, and has it checked once it is complete, also when it comes from a link or from your own state.", props: [
+        ["onCheck", "(code: string) => boolean | Promise<boolean>", "required", "Checks a complete code. Return whether it is right. Throw an Error to show its message instead."],
+        ["onOpen", "() => void", "none", "Called once the doors are open, to go on to the next page."],
+        ["length", "number", "6", "How many digits the code has."],
+        ["letters", "boolean", "false", "Takes letters too, and writes them as capitals."],
+        ["value", "string", "none", "The code, to control it yourself. Use it with onValueChange. Emptying it closes the doors again."],
+        ["defaultValue", "string", "\"\"", "The code it starts with."],
+        ["onValueChange", "(code: string) => void", "none", "Called with every change, and with an empty code after a wrong one."],
+        ["name", "string", "none", "Sends the code along with the form around it, under this name."],
+      ] },
+      { part: "CodeField.Label", about: "What the code is for. A press on it goes to the field." },
+      { part: "CodeField.Lock", about: "The doors, and the discs that hold them. Put what is behind them in it, such as CodeField.Behind or anything of your own.", props: [
+        ["classNames", "{ door, line, disc, slot, digit, caret }", "none", "Each of the two doors, the line where they meet, a disc, the mark on it, its digit, and the blinking line in an empty one."],
+      ] },
+      { part: "CodeField.Behind", about: "A tick and a few words behind the doors. Children replace its words.", props: [["classNames", "{ mark }", "none", "The tick."]] },
+      { part: "CodeField.Note", about: "A line under the field for your hint. It makes room for the message when a code is not right." },
+      { part: "CodeField.Resend", about: "Asks for a new code, and counts down until it may.", props: [
+        ["onResend", "() => void", "required", "Sends a new code. It also empties the field."],
+        ["seconds", "number", "30", "How long to wait before another one can be sent, from the start and after each one."],
+      ] },
+    ],
+    colors: "What is behind the doors uses --open, which starts as --sale. Change it with className=\"[--open:var(--visitor)]\".",
+    keys: "Type or paste the code. The left and right arrows, Home and End go from disc to disc.",
+  },
+  "mood-line": {
+    parts: [
+      { part: "MoodLine", about: "Holds the answer and the comment.", props: [
+        ["moods", "string[]", "five, from \"Awful\" to \"Love it\"", "The answers, from the deepest frown to the widest smile. Any number of them, from two."],
+        ["onSend", "(answer: { value: number; comment: string }) => void | Promise<void>", "none", "Runs when someone presses the button. Return a promise, and a wave runs along the line until it is done. Throw an Error to show its message."],
+        ["value", "number", "none", "The answer, counted from 1, to control it yourself. Use it with onValueChange."],
+        ["defaultValue", "number", "none", "The answer it starts with. Without one the line is straight and grey."],
+        ["onValueChange", "(value: number) => void", "none", "Called when the answer changes, also while the line is being bent."],
+        ["disabled", "boolean", "false", "Takes no answer for now."],
+        ["name", "string", "none", "Sends the answer along with the form around it, under this name."],
+      ] },
+      { part: "MoodLine.Question", about: "What you ask." },
+      { part: "MoodLine.Line", about: "The line. Take it anywhere and bend it, or press where it should go. Once the answer is sent it folds into a tick.", props: [["classNames", "{ line }", "none", "The line itself (a stroke)."]] },
+      { part: "MoodLine.Word", about: "The answer in words." },
+      { part: "MoodLine.Note", about: "Says what went wrong, and shows its children once the answer is sent. Put it before the comment.", props: [["classNames", "{ error, thanks }", "none", "What went wrong, and what is around your own words."]] },
+      { part: "MoodLine.Comment", about: "Room for a few words more. Leave it out for only the line." },
+      { part: "MoodLine.Send", about: "The button. It waits until there is an answer. Leave it out, and use onValueChange, to save each answer at once." },
+    ],
+    colors: "The line goes from --mood-frown, an orange, to --mood-smile, which starts as --sale. Change them with className=\"[--mood-smile:var(--visitor)]\".",
+    keys: "The arrow keys bend the line. Home and End go to the deepest frown and the widest smile.",
+  },
   "command-palette": {
     parts: [
       { part: "CommandPalette", about: "Holds the trigger and the panel, and listens for the shortcut.", props: [

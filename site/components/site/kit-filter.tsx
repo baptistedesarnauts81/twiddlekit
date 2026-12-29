@@ -9,13 +9,13 @@ export type KitOption = { id: string; name: string; short: string };
 const hold = (speed: number) => ({ type: "spring" as const, stiffness: speed * speed, damping: 2 * speed, restDelta: 0.05, restSpeed: 1 });
 const FRONT = 24, BACK = 13; // the edges in front set off first, so the highlight stretches on its way
 
-const chip = "flex h-10 grow items-center justify-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium max-[359px]:px-2 sm:grow-0 sm:px-3.5";
+const chip = "flex h-10 grow items-center justify-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium max-[359px]:px-2 sm:px-3.5 md:grow-0";
 const row = "flex flex-wrap p-1";
-/** Ends the first row in the middle of the list, so that a small screen gets two even rows. */
-const Break = () => <span aria-hidden className="basis-full sm:hidden" />;
-const Label = ({ option }: { option: KitOption }) => <><span className="sm:hidden">{option.short}</span><span className="max-sm:hidden">{option.name}</span></>;
+/** Ends the first row in the middle of the list, so that a phone gets two even rows. */
+const Break = () => <span aria-hidden className="basis-full md:hidden" />;
+const Label = ({ option }: { option: KitOption }) => <><span className="lg:hidden">{option.short}</span><span className="max-lg:hidden">{option.name}</span></>;
 
-/** Picks a kit. On a small screen it takes more rows, and the highlight flows from one to the other. */
+/** Picks a kit. On a phone it takes more rows, and the highlight flows from one to the other. */
 export function KitFilter({ options, value, onPick, onAim }: { options: KitOption[]; value: string; onPick: (id: string) => void; /** Someone is about to pick this one. */ onAim: (id: string) => void }) {
   const calm = useReducedMotion();
   const half = Math.ceil(options.length / 2);
@@ -47,7 +47,7 @@ export function KitFilter({ options, value, onPick, onAim }: { options: KitOptio
   }, [value, calm, flow]);
 
   return (
-    <div ref={tray} role="group" aria-label="Kit" className="relative select-none rounded-3xl bg-muted sm:w-fit">
+    <div ref={tray} role="group" aria-label="Kit" className="relative select-none rounded-3xl bg-muted md:w-fit">
       <div className={row}>
         {options.map((option, i) => (<React.Fragment key={option.id}>
           {i === half && <Break />}

@@ -83,6 +83,8 @@ const titles: Record<string, string> = {
   "cable-car": "File upload progress component for React",
   "fanfold-invoices": "Billing history component for React",
   "team-chairs": "Team seat picker component for React",
+  "code-field": "One-time code (OTP) input for React",
+  "mood-line": "Feedback rating component for React",
   "command-palette": "Command palette (⌘K) component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;

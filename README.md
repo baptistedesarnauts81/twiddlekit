@@ -46,6 +46,8 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `invite-boat` | Everyone you invite hops into a boat, which lies a little lower with each of them. |
 | `fanfold-invoices` | Past invoices on one long strip of folded paper. Pull it up and the months unfold from the pile. |
 | `team-chairs` | Seats for a team, as chairs around a table. Pull the table longer and more of them come up to it. |
+| `code-field` | A one-time code behind two doors. Each digit turns a disc that holds them shut, and the right code lines them all up. |
+| `mood-line` | Feedback with one line. Bend it into a smile or a frown, and it folds into a tick once it is sent. |
 
 ## With your coding agent
 
@@ -109,6 +111,8 @@ import { Globe } from "@/components/ui/globe";
 | `InviteBoat` | `Header`, `Title`, `Count`, `Form`, `Input`, `Button`, `Note`, `Water`, `Tooltip` |
 | `FanfoldInvoices` | `Header`, `Title`, `Count`, `Paper` |
 | `TeamChairs` | `Count`, `Price`, `Each`, `Table`, `Footer`, `Remove`, `Note`, `Add` |
+| `CodeField` | `Label`, `Lock`, `Behind`, `Note`, `Resend` |
+| `MoodLine` | `Question`, `Line`, `Word`, `Note`, `Comment`, `Send` |
 
 There is a full example of each in [`registry/default/examples`](registry/default/examples).
 
