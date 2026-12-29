@@ -142,7 +142,7 @@ function StreakCalendarDetail({ className, ...props }: Omit<React.ComponentProps
 
 const LABELS = 22, GAP = 12; // room for the months above a band of weeks, and between two bands
 type Ripple = { week: number; row: number; age: number; power: number; reach: number };
-type Memory = { size: number[]; ink: number[]; joined: number[]; ripples: Ripple[]; lens: { week: number; row: number; on: number }; cells: Cell[] | null; age: number; look: { accent: string; quiet: string; font: string } };
+type Memory = { size: number[]; ink: number[]; joined: number[]; ripples: Ripple[]; /** The day pointed at, until it has sent its ripple. */ rest: { at: number; age: number } | null; lens: { week: number; row: number; on: number }; cells: Cell[] | null; age: number; look: { accent: string; quiet: string; font: string } };
 
 /** One band of 53 weeks, or two bands of 27 on a narrow card. */
 function layout(width: number, height: number) {
@@ -161,7 +161,7 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
   const { cells, spot, setSpot, count } = useStreakCalendar();
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const memory = React.useRef<Memory>({
-    size: [], ink: [], joined: [], ripples: [], lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
+    size: [], ink: [], joined: [], ripples: [], rest: null, lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
   });
   const calm = useReducedMotion();
   const later = React.useRef(0);
@@ -176,11 +176,6 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
     drawYear(m, frame, cells, spot, !!calm);
   });
 
-  const ripple = (at: number, power: number, reach: number) => {
-    const { ripples } = memory.current, { week, row } = cells[at];
-    if (calm || (ripples.length && ripples[ripples.length - 1].age < 0.09)) return;
-    ripples.push({ week, row, age: 0, power, reach });
-  };
   const point = (e: React.PointerEvent) => {
     const box = e.currentTarget.getBoundingClientRect(), { place, pitch } = layout(width, height);
     if (!width) return;
@@ -188,9 +183,9 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
     let near = -1, best = (pitch * 1.6) ** 2;
     cells.forEach((c, i) => { const p = place(c), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < best) { best = d; near = i; } });
     if (near < 0) { setSpot(null); return; }
-    if (near !== spot) { setSpot(near); ripple(near, 1, 10); }
+    if (near !== spot) { setSpot(near); memory.current.rest = { at: near, age: 0 }; }
   };
-  const leave = () => setSpot(null);
+  const leave = () => { memory.current.rest = null; setSpot(null); };
 
   return (
     <div data-slot="streak-calendar-grid" className={cn("@container mt-4", className)} {...props}>
@@ -210,7 +205,7 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
           e.preventDefault();
           const next = Math.max(0, Math.min(DAYS - 1, spot === null ? DAYS - 1 : spot + by));
           setSpot(next);
-          ripple(next, 1, 10);
+          memory.current.rest = { at: next, age: 0 };
         }}
       />
     </div>
@@ -218,6 +213,9 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
 }
 
 const SIZES = [0.34, 0.54, 0.65, 0.76, 0.86], INKS = [0.24, 0.45, 0.62, 0.82, 1];
+const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+/** Seconds a ripple lasts. */
+const lifeOf = (r: Ripple) => 1.1 + r.reach * 0.035;
 const toward = (from: number, to: number, dt: number, speed: number) => from + (to - from) * (1 - Math.exp(-speed * dt));
 
 function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spot: number | null, calm: boolean) {
@@ -228,10 +226,20 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
   if (m.cells && m.cells !== cells && !calm) {
     const old = m.cells, more = cells.filter((c, i) => c.label === old[i].label && c.value > old[i].value);
     // A few days that change are news. More than that is another set of data.
-    if (more.length < 4) for (const { week, row } of more) m.ripples.push({ week, row, age: 0, power: 1, reach: 34 });
+    if (more.length < 4) for (const { week, row } of more) m.ripples.push({ week, row, age: 0, power: 0.6, reach: 46 });
   }
   m.cells = cells;
-  m.ripples = m.ripples.filter((r) => (r.age += dt) * SPEED < r.reach * 3.2).slice(-14);
+  // A day sends its ripple once the pointer rests on it, and not right after another, so sliding along the year stays quiet.
+  if (m.rest && (m.rest.age += dt) > 0.12 && !m.ripples.some((r) => r.age < 0.6)) {
+    const { week, row } = cells[m.rest.at];
+    if (!calm) m.ripples.push({ week, row, age: 0, power: 0.55, reach: 13 });
+    m.rest = null;
+  }
+  m.ripples = m.ripples.filter((r) => (r.age += dt) < lifeOf(r)).slice(-12);
+  const waves = m.ripples.map((r) => {
+    const t = r.age / lifeOf(r), front = r.reach * (1 - (1 - t) ** 2); // it slows down as it spreads
+    return { ...r, front, wide: 2.4 + front * 0.06, power: r.power * smooth(t / 0.18) * (1 - smooth(t)) };
+  });
 
   const lens = m.lens, at = spot === null ? null : cells[spot];
   if (at) {
@@ -254,9 +262,9 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
     m.joined[i] = toward(m.joined[i] ?? 0, inRun && born ? 1 : 0, dt, calm ? 1000 : 10);
 
     let wave = 0;
-    for (const r of m.ripples) {
-      const far = Math.hypot(c.week - r.week, c.row - r.row), off = (far - r.age * SPEED) / 1.7;
-      if (Math.abs(off) < 3) wave += r.power * Math.exp(-off * off) * Math.exp(-far / r.reach) * Math.min(1, r.age * 8);
+    for (const { week, row, front, wide, power } of waves) {
+      const off = (Math.hypot(c.week - week, c.row - row) - front) / wide;
+      if (Math.abs(off) < 3) wave += power * Math.exp(-off * off);
     }
     wave = Math.min(1, wave);
     const close = lens.on * Math.exp(-((c.week - lens.week) ** 2 + (c.row - lens.row) ** 2) / 2.6);
@@ -283,7 +291,6 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
     last = column;
   }
 }
-const SPEED = 24; // how many days a ripple crosses in a second
 
 const StreakCalendar = Object.assign(StreakCalendarRoot, {
   Header: StreakCalendarHeader,
