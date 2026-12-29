@@ -14,6 +14,8 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `visitor-jar` | Everyone on your site right now, as characters you can pick up and toss around. |
 | `stat-card` | A number on wheels, with a chart you can slide along. |
 | `post-lift` | Slide a window over the days after a post to see whether it worked. |
+| `funnel` | A funnel that pours. People who leave sink away under each step, and grips show what you would gain. |
+| `traffic-river` | Each traffic source is a stream, and they join into one river as wide as your traffic. |
 | `goal-bar` | A goal that fills with liquid. The closer it gets, the calmer the liquid. |
 | `streak-calendar` | A year of days that ripples out from the one you point at. |
 | `flip-dots` | Numbers and words on discs that turn over, like an old departures board. |
@@ -63,6 +65,8 @@ import { Globe } from "@/components/ui/globe";
 | `VisitorJar` | `Count`, `Glass`, `Tooltip` |
 | `StatCard` | `Header`, `Title`, `Change`, `Value`, `Chart`, `Footer`, `Ranges` |
 | `PostLift` | `Dates`, `Value`, `Summary`, `Chart`, `Bars`, `Usual`, `Window`, `Badge`, `Axis` |
+| `Funnel` | `Title`, `Value`, `Note`, `Flow`, `Stream`, `Steps`, `WhatIf` |
+| `TrafficRiver` | `Title`, `Value`, `Note`, `Map`, `Water`, `Sources` |
 | `GoalBar` | `Tank`, `Title`, `Mark`, `Footer`, `Value`, `Remaining` |
 | `StreakCalendar` | `Header`, `Title`, `Total`, `Count`, `Detail`, `Grid` |
 | `FlipDots` | `Header`, `Title`, `Board`, `Number`, `Text`, `Progress` |

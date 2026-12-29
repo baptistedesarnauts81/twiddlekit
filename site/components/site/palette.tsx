@@ -16,6 +16,8 @@ const words: Record<string, string[]> = {
   "visitor-jar": ["live visitors", "online", "presence", "realtime", "physics"],
   "stat-card": ["metric", "kpi", "chart", "graph", "number", "counter"],
   "post-lift": ["graph", "comparison", "bars", "range"],
+  funnel: ["conversion", "drop off", "chart", "steps", "leak"],
+  "traffic-river": ["sources", "referrers", "sankey", "stream", "chart"],
   "theme-switch": ["dark mode", "light mode", "toggle", "night"],
   "goal-bar": ["target", "revenue", "mrr", "loader"],
   "streak-calendar": ["contributions", "commits", "habit", "activity"],

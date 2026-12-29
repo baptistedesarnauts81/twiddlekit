@@ -52,6 +52,8 @@ const titles: Record<string, string> = {
   "visitor-jar": "Live visitor counter component for React",
   "stat-card": "Animated stat card component for React",
   "post-lift": "Before and after bar chart component for React",
+  funnel: "Funnel chart component for React",
+  "traffic-river": "Traffic sources flow chart for React",
   "theme-switch": "Animated dark mode switch for React",
   "tear-ticket": "Tear-off coupon component for React",
   "pricing-switch": "Monthly and yearly pricing switch for React",

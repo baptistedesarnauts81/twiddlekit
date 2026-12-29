@@ -97,6 +97,45 @@ export const notes: Record<string, Notes> = {
     colors: "The window and its bars use --visitor. The badge turns to --sale above usual, and to --destructive below.",
     keys: "Tab to the window or one of its edges, then use the left and right arrow keys.",
   },
+  funnel: {
+    parts: [
+      { part: "Funnel", about: "Holds the steps. Change a number and the difference pours down the stream.", props: [
+        ["steps", "FunnelStep[]", "required", "Every step, from everyone at the start to the few at the end."],
+        ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { notation: \"compact\" }."],
+        ["locale", "string", "\"en-US\"", "How numbers and shares are written."],
+      ] },
+      { part: "Funnel.Title", about: "The title. It names the step someone points at, or the change they are trying out." },
+      { part: "Funnel.Value", about: "The share of people who get to the end, or to the step someone points at." },
+      { part: "Funnel.Note", about: "The same in numbers, such as \"168 of 4,820\"." },
+      { part: "Funnel.Flow", about: "Holds the stream and the words beside it." },
+      { part: "Funnel.Stream", about: "The stream. It is as wide as the number of people in it, and those who leave sink away under each step." },
+      { part: "Funnel.Steps", about: "The words of each step, and how many leave before the next one. The biggest leak is named." },
+      { part: "Funnel.WhatIf", about: "Grips on the edge of the stream. Pull one to see what you would gain if more people went on, and let go to get the real numbers back. Optional." },
+    ],
+    types: "A FunnelStep is { label: string, value: number }.",
+    colors: "The stream runs from --funnel, which starts as --visitor, to --funnel-end, which starts as --sale. Change them with className, such as \"[--funnel:var(--chart-1)]\".",
+    keys: "Tab to a grip, then use the arrow keys. Page Up and Page Down take bigger steps. The real numbers come back when you leave the grip.",
+  },
+  "traffic-river": {
+    parts: [
+      { part: "TrafficRiver", about: "Holds the sources. Change a number, or add a source, and the change travels downstream.", props: [
+        ["sources", "TrafficSource[]", "required", "Where people come from, from top to bottom. Labels must be unique."],
+        ["max", "number", "the most seen so far", "The total that fills the river from bank to bank. Set it to compare one day with another. A bigger total fills it too."],
+        ["limit", "number", "6", "How many streams to draw. The smallest sources beyond that flow together."],
+        ["othersLabel", "string", "\"Others\"", "The name of the stream that joins the smallest sources."],
+        ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { style: \"currency\", currency: \"EUR\" }."],
+        ["locale", "string", "\"en-US\"", "How numbers and shares are written."],
+      ] },
+      { part: "TrafficRiver.Title", about: "The title. It names the source someone points at." },
+      { part: "TrafficRiver.Value", about: "Everything together, or only the source someone points at." },
+      { part: "TrafficRiver.Note", about: "The biggest source, or the share of the one someone points at.", props: [["of", "ReactNode", "\"all traffic\"", "What a share is a part of, such as \"revenue\"."]] },
+      { part: "TrafficRiver.Map", about: "Holds the water and the names. It gets higher with more than six streams." },
+      { part: "TrafficRiver.Water", about: "The streams and the river, with small lights that the current carries along. Rest the pointer on the water to part it and to follow one source." },
+      { part: "TrafficRiver.Sources", about: "The name and the number of each source, above its stream." },
+    ],
+    types: "A TrafficSource is { label: string, value: number, color?: string }. Without a color, each source gets its own shade of the river.",
+    colors: "The shades are made from --river, which starts as --visitor. Change it with className=\"[--river:var(--sale)]\".",
+  },
   "tear-ticket": {
     parts: [
       { part: "TearTicket", about: "The ticket. It bends like paper, and stays half torn if you stop.", props: [

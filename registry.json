@@ -136,6 +136,72 @@
       "docs": "In a Next.js server component, use the plain names, such as PostLiftBars instead of PostLift.Bars."
     },
     {
+      "name": "funnel",
+      "type": "registry:ui",
+      "title": "Funnel",
+      "description": "A funnel that pours. The stream gets narrower at each step, and the people who leave sink away under it.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/funnel.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FunnelStream instead of Funnel.Stream."
+    },
+    {
+      "name": "traffic-river",
+      "type": "registry:ui",
+      "title": "Traffic river",
+      "description": "Each traffic source is a stream, and they join into one river as wide as your traffic. A change travels downstream.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/traffic-river.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/traffic-river.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/hooks/use-canvas.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "analytics"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as TrafficRiverWater instead of TrafficRiver.Water."
+    },
+    {
       "name": "theme-switch",
       "type": "registry:ui",
       "title": "Theme switch",
