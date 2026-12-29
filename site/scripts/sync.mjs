@@ -47,18 +47,26 @@ const css = `:root {\n  --visitor: var(--chart-1);\n  --sale: var(--chart-2);\n}
 const server = `import { Globe, GlobeCountry, GlobeTooltip } from "@/components/ui/globe";\n\nexport default function Page() {\n  return (\n    <Globe autoRotate>\n      <GlobeCountry code="FR" label="France, 188 visitors" />\n      <GlobeTooltip />\n    </Globe>\n  );\n}`;
 save("snippets.json", { css: html(css, "css"), server: html(server) });
 
+/** A value that shows its own name in braces when it is written, and counts as two when it is compared. */
+function stand(name) {
+  return { toString: () => `{${name}}`, valueOf: () => 2 };
+}
+
 /** The words a component writes by itself: the texts in `LABELS`, with the comments on its `Labels` type. A comment goes for every word up to the next one. */
 function wordsOf(code) {
   const { statements } = ts.createSourceFile("component.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), groups = [];
   const list = statements.filter(ts.isVariableStatement).flatMap((one) => one.declarationList.declarations).find((one) => one.name.getText() === "LABELS");
   if (!list) return groups;
-  const texts = new Map(list.initializer.properties.map((one) => [one.name.getText(), one.initializer.text]));
+  const texts = new Map(list.initializer.properties.map((one) => [one.name.getText(), one.initializer]));
   const type = statements.find((one) => ts.isTypeAliasDeclaration(one) && one.name.text === list.type.getText());
   for (const member of type.type.members) {
-    const name = member.name.getText(), text = texts.get(name), about = ts.getJSDocCommentsAndTags(member).map((one) => one.comment).join(" ");
-    if (text === undefined) throw new Error(`${type.name.text}.${name} has no plain text in LABELS`);
+    const name = member.name.getText(), ours = texts.get(name), about = ts.getJSDocCommentsAndTags(member).map((one) => one.comment).join(" ");
+    const values = member.type.typeArguments?.[0].members.map((value) => value.name.getText()) ?? [];
+    // Some of ours are functions, for plurals. Those are shown as they are written for two.
+    const text = ours && ts.isArrowFunction(ours) ? new Function(`return ${ours.getText()}`)()(Object.fromEntries(values.map((value) => [value, stand(value)]))) : ours?.text;
+    if (typeof text !== "string") throw new Error(`No text found for ${type.name.text}.${name} in LABELS`);
     if (about || !groups.length) groups.push({ about, words: [] });
-    groups[groups.length - 1].words.push({ name, text, values: member.type.typeArguments?.[0].members.map((value) => value.name.getText()) ?? [] });
+    groups[groups.length - 1].words.push({ name, text, values });
   }
   return groups;
 }
