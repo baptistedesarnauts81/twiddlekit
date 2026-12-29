@@ -142,7 +142,7 @@ function StreakCalendarDetail({ className, ...props }: Omit<React.ComponentProps
 
 const LABELS = 22, GAP = 12; // room for the months above a band of weeks, and between two bands
 type Ripple = { week: number; row: number; age: number; power: number; reach: number };
-type Memory = { size: number[]; ink: number[]; joined: number[]; ripples: Ripple[]; /** The day pointed at, until it has sent its ripple. */ rest: { at: number; age: number } | null; lens: { week: number; row: number; on: number }; cells: Cell[] | null; age: number; look: { accent: string; quiet: string; font: string } };
+type Memory = { size: number[]; ink: number[]; joined: number[]; /** From 0 for an empty day to 1 for a busy one. */ full: number[]; ripples: Ripple[]; /** The day pointed at, until it has sent its ripple. */ rest: { at: number; age: number } | null; lens: { week: number; row: number; on: number }; cells: Cell[] | null; age: number; look: { accent: string; quiet: string; font: string } };
 
 /** One band of 53 weeks, or two bands of 27 on a narrow card. */
 function layout(width: number, height: number) {
@@ -161,7 +161,7 @@ function StreakCalendarGrid({ className, ...props }: Omit<React.ComponentProps<"
   const { cells, spot, setSpot, count } = useStreakCalendar();
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const memory = React.useRef<Memory>({
-    size: [], ink: [], joined: [], ripples: [], rest: null, lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
+    size: [], ink: [], joined: [], full: [], ripples: [], rest: null, lens: { week: 0, row: 0, on: 0 }, cells: null, age: 0, look: { accent: "", quiet: "", font: "" },
   });
   const calm = useReducedMotion();
   const later = React.useRef(0);
@@ -259,6 +259,7 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
     const k = calm ? 1000 : 9;
     m.size[i] = toward(m.size[i] ?? 0, born ? SIZES[c.level] : 0, dt, k);
     m.ink[i] = toward(m.ink[i] ?? INKS[c.level], INKS[c.level], dt, k);
+    const full = (m.full[i] = toward(m.full[i] ?? (c.level ? 1 : 0), c.level ? 1 : 0, dt, k));
     m.joined[i] = toward(m.joined[i] ?? 0, inRun && born ? 1 : 0, dt, calm ? 1000 : 10);
 
     let wave = 0;
@@ -270,13 +271,18 @@ function drawYear(m: Memory, { g, width, height, dt }: Frame, cells: Cell[], spo
     const close = lens.on * Math.exp(-((c.week - lens.week) ** 2 + (c.row - lens.row) ** 2) / 2.6);
     const up = Math.max(wave, close);
     // Days grow only into the space around them, so nothing ever overlaps.
-    const own = m.size[i] + (0.9 - m.size[i]) * m.joined[i] * (c.level ? 1 : 0);
-    const size = pitch * (own + (0.98 - own) * up * (c.level ? 1 : 0.6));
+    const own = m.size[i] + (0.9 - m.size[i]) * m.joined[i] * full;
+    const size = pitch * (own + (0.98 - own) * up * (0.6 + 0.4 * full));
     g.beginPath();
-    g.roundRect(x - size / 2, y - size / 2, size, size, size * (c.level ? 0.3 : 0.5));
-    g.fillStyle = c.level ? m.look.accent : m.look.quiet;
-    g.globalAlpha = m.ink[i] + (1 - m.ink[i]) * (c.level ? Math.max(wave, 0.25 * m.joined[i]) : wave * 0.3);
-    g.fill();
+    g.roundRect(x - size / 2, y - size / 2, size, size, size * (0.5 - 0.2 * full));
+    const lit = Math.max(wave, 0.25 * m.joined[i]) * full + wave * 0.3 * (1 - full), ink = m.ink[i] + (1 - m.ink[i]) * lit;
+    // A day that fills up or empties fades from one colour into the other.
+    for (const [color, part] of [[m.look.quiet, 1 - full], [m.look.accent, full]] as const) {
+      if (part < 0.01) continue;
+      g.fillStyle = color;
+      g.globalAlpha = ink * part;
+      g.fill();
+    }
   });
 
   g.globalAlpha = 1;

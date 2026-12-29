@@ -50,6 +50,8 @@ const views = {
     const { x, y, width } = await page.locator('[data-demo="spotlight"] .bg-card').first().boundingBox();
     return page.screenshot({ clip: { x: x - 16, y: y - 48, width: width + 150, height: 440 } });
   },
+  // Its tabs come first on the page, so this takes the calendar itself.
+  "streak-calendar": (page) => page.locator('[data-slot="streak-calendar"]').first().screenshot(),
   // The stack itself has no height, so this takes the box around it.
   async "toast-stack"(page, demo) {
     await page.getByRole("button", { name: "Invite", exact: true }).click();
