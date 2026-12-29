@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { addCommand, managers, shadcn, type Manager } from "@/content/site";
+import { addCommand, managers, shadcn, soon, type Manager } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { Choice, Copy } from "./controls";
 
@@ -26,6 +26,11 @@ const useManager = () => [
   React.useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => chosen, () => "npm" as Manager),
   (m: Manager) => { chosen = m; listeners.forEach((f) => f()); },
 ] as const;
+
+/** Stands in for a command that people can't use yet. */
+export const Soon = () => (
+  <p className="rounded-2xl bg-muted px-5 py-4"><strong className="font-medium">{soon.title}.</strong> <span className="text-muted-foreground">{soon.text}</span></p>
+);
 
 /** The command that adds a component, or any other shadcn command. */
 export function Command({ name, args }: { name?: string; args?: string }) {

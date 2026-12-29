@@ -27,7 +27,7 @@ export default async function Page({ params }: Props) {
             "@type": "SoftwareSourceCode", name: item.title, description: item.description, url, image: site.url + imageOf(item.name),
             programmingLanguage: "TypeScript", runtimePlatform: "React", license: "https://opensource.org/license/mit", isAccessibleForFree: true,
             isPartOf: { "@type": "WebSite", name: site.name, url: `${site.url}/` },
-            ...(site.launched && { codeRepository: `https://github.com/${site.repo}` }),
+            ...(site.github && { codeRepository: `https://github.com/${site.repo}` }),
           },
           { "@type": "BreadcrumbList", itemListElement: [crumb(1, "Components", `${site.url}/components/`), crumb(2, item.title, url)] },
         ],

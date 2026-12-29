@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { questions } from "@/content/site";
+import { questions, site } from "@/content/site";
 import { Near } from "./near";
 import { Wall } from "./wall";
 
@@ -12,7 +12,7 @@ export function HomePage() {
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
         <div className="grid gap-6 pb-10 pt-10 sm:pb-12 sm:pt-16 lg:grid-cols-12 lg:items-end">
           <h1 className="text-[clamp(2.75rem,6.4vw,5.25rem)] font-semibold leading-[.98] tracking-[-.045em] lg:col-span-8">UI components made to be twiddled&nbsp;with</h1>
-          <p className="max-w-[40ch] text-lg text-muted-foreground lg:col-span-4 lg:pb-2">Go ahead, they all work. Copy the ones you like into your React project with one shadcn command. They&apos;re free.</p>
+          <p className="max-w-[40ch] text-lg text-muted-foreground lg:col-span-4 lg:pb-2">Go ahead, they all work. {site.github ? "Copy the ones you like into your React project with one shadcn command. They’re free." : "Soon you can copy the ones you like into your React project with one shadcn command, for free."}</p>
         </div>
         <Wall />
       </div>

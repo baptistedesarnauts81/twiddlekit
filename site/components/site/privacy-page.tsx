@@ -42,9 +42,11 @@ export function PrivacyPage() {
           <p>You can turn the counting off. This removes the cookie, and your browser remembers your choice.</p>
           <VisitsSwitch />
         </Part>
-        <Part title="Questions">
-          <p>Ask them <a href={`https://github.com/${site.repo}/issues`} className={link}>on GitHub</a>. Anyone can read what you write there.</p>
-        </Part>
+        {site.github && (
+          <Part title="Questions">
+            <p>Ask them <a href={`https://github.com/${site.repo}/issues`} className={link}>on GitHub</a>. Anyone can read what you write there.</p>
+          </Part>
+        )}
       </div>
     </main>
   );

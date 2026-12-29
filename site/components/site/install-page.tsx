@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import type { Details, Item, Snippets } from "@/content/library";
-import { CodeBlock, Command } from "./code";
+import { site } from "@/content/site";
+import { CodeBlock, Command, Soon } from "./code";
 import { Link } from "./link";
 
 const Step = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -10,6 +11,15 @@ const Step = ({ title, children }: { title: string; children: React.ReactNode })
 );
 
 export function InstallPage({ item, details, snippets }: { item: Item; details: Details; snippets: Snippets }) {
+  if (!site.github) return (
+    <main className="mx-auto max-w-[868px] px-4 pt-10 sm:px-6 sm:pt-16">
+      <h1 className="mb-8 text-5xl font-semibold leading-none tracking-[-.04em] sm:text-6xl">Install</h1>
+      <div className="grid grid-cols-1 gap-4">
+        <Soon />
+        <p className="text-muted-foreground">Until then, you can try <Link href="/components" className="font-medium text-foreground underline underline-offset-4">every component</Link> live.</p>
+      </div>
+    </main>
+  );
   return (
     <main className="mx-auto max-w-[868px] px-4 pt-10 sm:px-6 sm:pt-16">
       <h1 className="text-5xl font-semibold leading-none tracking-[-.04em] sm:text-6xl">Install</h1>

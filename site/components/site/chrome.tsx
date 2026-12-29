@@ -48,7 +48,7 @@ export function Header() {
       <nav aria-label="Main" className="flex items-center">
         <Link href="/components" className={cn(nav, focus, "max-sm:px-2")}>Components</Link>
         <Link href="/install" className={cn(nav, focus, "max-sm:hidden")}>Install</Link>
-        {site.launched && <a href={`https://github.com/${site.repo}`} className={cn(nav, focus, "max-sm:hidden")}>GitHub</a>}
+        {site.github && <a href={`https://github.com/${site.repo}`} className={cn(nav, focus, "max-sm:hidden")}>GitHub</a>}
         <SiteThemeSwitch />
       </nav>
     </header>
@@ -74,7 +74,7 @@ export function Footer() {
             <ul>
               <li><Link href="/components" className={footLink}>All components</Link></li>
               <li><Link href="/install" className={footLink}>Install</Link></li>
-              {site.launched && <li><a href={`https://github.com/${site.repo}`} className={footLink}>GitHub</a></li>}
+              {site.github && <li><a href={`https://github.com/${site.repo}`} className={footLink}>GitHub</a></li>}
               <li><Link href="/privacy" className={footLink}>Privacy</Link></li>
             </ul>
           </div>

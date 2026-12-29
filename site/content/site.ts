@@ -1,14 +1,15 @@
+/** Whether the GitHub repository is public. Until then the site has no links to it, and says "Coming soon" where the install commands go. */
+const github = false;
+
 export const site = {
   name: "twiddlekit",
   url: "https://twiddlekit.dev",
   repo: "baptistedesarnauts81/twiddlekit",
   title: "twiddlekit: playful UI components for React and shadcn",
-  description: "Free, playful UI components for React, Tailwind CSS and shadcn. Try each one live, then copy its source into your project with one command.",
-  /**
-   * Turn on for the launch, once the GitHub repository is public.
-   * Until then search engines are asked to stay away, and the site shows no GitHub links.
-   */
+  description: `Free, playful UI components for React, Tailwind CSS and shadcn. Try each one live${github ? ", then copy its source into your project with one command." : ". The command to add them to your project is coming soon."}`,
+  /** Turn on for the launch. Until then search engines are asked to stay away, and visits are not counted. */
   launched: true,
+  github,
   /** Counts visits to the live site. Use your own id, or take this out, if you host a copy. */
   visits: { src: "https://storepin.me/script.js", id: "144b7417-4763-413f-9af2-bc539182ac98", cookie: "_lc_sid" },
 };
@@ -19,6 +20,9 @@ export type Manager = (typeof managers)[number];
 const run: Record<Manager, string> = { npm: "npx", pnpm: "pnpm dlx", yarn: "yarn dlx", bun: "bunx --bun" };
 export const shadcn = (manager: Manager, args: string) => `${run[manager]} shadcn@latest ${args}`;
 export const addCommand = (manager: Manager, name: string) => shadcn(manager, `add ${site.repo}/${name}`);
+
+/** What stands in for the commands until people can use them. */
+export const soon = { title: "Coming soon", text: "One command will copy the source into your project." };
 
 /** The words people search for. A component without an entry gets a title made from its name. */
 const titles: Record<string, string> = {

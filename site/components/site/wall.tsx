@@ -4,7 +4,7 @@ import * as React from "react";
 import { demos } from "@/components/demos";
 import { kits } from "@/content/kits";
 import { items, type Item } from "@/content/library";
-import { addCommand } from "@/content/site";
+import { addCommand, site } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { Copy } from "./controls";
 import { KitFilter } from "./kit-filter";
@@ -44,8 +44,8 @@ function Tile({ item, width, now }: { item: Item; width: string; now: boolean })
           <p className="text-[15px] text-muted-foreground">{hint}</p>
         </div>
         <div className="flex">
-          <Link href={`/components/${item.name}`} aria-label={`${item.title}: code and options`} className={cn("inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium", focus)}>Get the code</Link>
-          <Copy text={addCommand("npm", item.name)} className="hover:bg-card">Copy command</Copy>
+          <Link href={`/components/${item.name}`} aria-label={`${item.title}: code and options`} className={cn("inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium", focus)}>{site.github ? "Get the code" : "See details"}</Link>
+          {site.github && <Copy text={addCommand("npm", item.name)} className="hover:bg-card">Copy command</Copy>}
         </div>
       </div>
     </article>

@@ -5,8 +5,9 @@ import { demos } from "@/components/demos";
 import { kits } from "@/content/kits";
 import { find, type Details } from "@/content/library";
 import { notes, type Notes, type Part } from "@/content/props";
+import { site } from "@/content/site";
 import { cn } from "@/lib/utils";
-import { CodeBlock, Command } from "./code";
+import { CodeBlock, Command, Soon } from "./code";
 import { Choice } from "./controls";
 import { Link } from "./link";
 
@@ -77,8 +78,12 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
         <div className="mx-auto mt-16 grid max-w-[820px] grid-cols-1 gap-16">
           <section className="grid grid-cols-1 gap-4">
             <h2 className={heading}>Add it to your project</h2>
-            <Command name={name} />
-            <p className="text-muted-foreground">New to shadcn? Start with the <Link href="/install" className="font-medium text-foreground underline underline-offset-4">install guide</Link>.</p>
+            {site.github ? (
+              <>
+                <Command name={name} />
+                <p className="text-muted-foreground">New to shadcn? Start with the <Link href="/install" className="font-medium text-foreground underline underline-offset-4">install guide</Link>.</p>
+              </>
+            ) : <Soon />}
           </section>
           {view === "demo" && (
             <section className="grid grid-cols-1 gap-4">
@@ -99,7 +104,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
           </section>
           <section className="grid grid-cols-1 gap-4">
             <h2 className={heading}>Source</h2>
-            <p className="text-muted-foreground">These are the exact files the command adds, and the ones running on this page.</p>
+            <p className="text-muted-foreground">{site.github ? "These are the exact files the command adds, and the ones running on this page." : "These are the exact files running on this page."}</p>
             {details.files.length > 1 && (
               <div role="group" aria-label="File" className="-ml-1 flex flex-wrap gap-1">
                 {details.files.map((f) => <button key={f.target} type="button" aria-pressed={f.target === file} onClick={() => setFile(f.target)} className={cn("h-11 cursor-pointer rounded-full px-4 font-mono text-[13px] text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground", focus)}>{f.target.split("/").pop()}</button>)}

@@ -30,8 +30,8 @@ The wall, the menus, the sitemap, `llms.txt` and the Markdown version of each pa
 
 ## Launch
 
-1. Make the GitHub repository public, so the install commands work for everyone.
-2. Turn on `launched` in `content/site.ts`. It lets search engines in and shows the GitHub links.
+1. Make the GitHub repository public, so the install commands work for everyone, and turn on `github` in `content/site.ts`. It shows the commands, the install guide and the links to GitHub.
+2. Turn on `launched` in the same file. It lets search engines in and counts the visits.
 3. Connect the domain in Cloudflare.
 
 The live site counts its visits, with the settings under `visits` in `content/site.ts`. The privacy page explains it and has a switch to turn it off.
