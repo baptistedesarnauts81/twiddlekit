@@ -33,7 +33,7 @@ export function Choice<T extends string | number>({ label, items, value, onChang
 }
 
 /** A copy button that says so when it worked, and when it did not. */
-export function Copy({ text, className, children = "Copy" }: { text: string | (() => string); className?: string; children?: React.ReactNode }) {
+export function Copy({ text, className, children = "Copy", onCopied }: { text: string | (() => string); className?: string; children?: React.ReactNode; onCopied?: () => void }) {
   const [state, setState] = React.useState<"idle" | "done" | "blocked">("idle");
   React.useEffect(() => {
     if (state === "idle") return;
@@ -43,7 +43,7 @@ export function Copy({ text, className, children = "Copy" }: { text: string | ((
   return (
     <button
       type="button" className={cn("h-11 shrink-0 cursor-pointer rounded-full px-4 text-sm font-medium transition-colors", focus, className)}
-      onClick={() => navigator.clipboard.writeText(typeof text === "string" ? text : text()).then(() => setState("done"), () => setState("blocked"))}
+      onClick={() => navigator.clipboard.writeText(typeof text === "string" ? text : text()).then(() => { setState("done"); onCopied?.(); }, () => setState("blocked"))}
     >
       <span aria-live="polite">{state === "done" ? "Copied" : state === "blocked" ? "Select it to copy" : children}</span>
     </button>

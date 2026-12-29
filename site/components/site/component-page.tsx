@@ -7,7 +7,8 @@ import { find, type Details } from "@/content/library";
 import { notes, type Notes, type Part } from "@/content/props";
 import { site } from "@/content/site";
 import { cn } from "@/lib/utils";
-import { CodeBlock, Command, Soon } from "./code";
+import { AddIt } from "./add-it";
+import { CodeBlock, Soon } from "./code";
 import { Choice } from "./controls";
 import { Link } from "./link";
 
@@ -77,13 +78,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
 
         <div className="mx-auto mt-16 grid max-w-[820px] grid-cols-1 gap-16">
           <section className="grid grid-cols-1 gap-4">
-            <h2 className={heading}>Add it to your project</h2>
-            {site.github ? (
-              <>
-                <Command name={name} />
-                <p className="text-muted-foreground">New to shadcn? Start with the <Link href="/install" className="font-medium text-foreground underline underline-offset-4">install guide</Link>.</p>
-              </>
-            ) : <Soon />}
+            {site.github ? <AddIt item={item} /> : <><h2 className={heading}>Add it to your project</h2><Soon /></>}
           </section>
           {view === "demo" && (
             <section className="grid grid-cols-1 gap-4">

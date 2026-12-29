@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Details, Item, Snippets } from "@/content/library";
 import { site } from "@/content/site";
-import { CodeBlock, Command, Soon } from "./code";
+import { CodeBlock, Command, SkillCommand, Soon } from "./code";
 import { Link } from "./link";
 
 const Step = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -36,6 +36,11 @@ export function InstallPage({ item, details, snippets }: { item: Item; details: 
             <p className="text-muted-foreground">This adds {details.dependencies.length ? "Motion" : ""}{details.colors ? `, ${details.colors === 2 ? "two" : details.colors} colours in your CSS file` : ""} and {details.files.length === 1 ? "one file" : `${details.files.length} files`}:</p>
             <ul className="mt-2 grid gap-1 font-mono text-sm">{details.files.map((f) => <li key={f.target}>{f.target}</li>)}</ul>
           </div>
+        </Step>
+        <Step title="Or let your agent do it">
+          <p className="text-muted-foreground">Every component&apos;s page has a prompt to copy into Claude Code, Codex or any other coding agent. If you use more than one component, add this skill to your project. Your agent then knows how to find, add and adapt them all.</p>
+          <SkillCommand />
+          <p className="text-muted-foreground">It&apos;s one <a href={`https://github.com/${site.repo}/blob/main/skills/twiddlekit/SKILL.md`} className="font-medium text-foreground underline underline-offset-4">short text file</a>, so you can read it first. Then ask for what you want, such as &ldquo;add the {item.title.toLowerCase()} to my dashboard&rdquo;.</p>
         </Step>
         <Step title="Put it on a page">
           <CodeBlock html={details.usage} title={`${item.name}-demo.tsx`} />

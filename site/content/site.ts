@@ -20,6 +20,28 @@ export type Manager = (typeof managers)[number];
 const run: Record<Manager, string> = { npm: "npx", pnpm: "pnpm dlx", yarn: "yarn dlx", bun: "bunx --bun" };
 export const shadcn = (manager: Manager, args: string) => `${run[manager]} shadcn@latest ${args}`;
 export const addCommand = (manager: Manager, name: string) => shadcn(manager, `add ${site.repo}/${name}`);
+/** Teaches a coding agent the whole library. The skill is in the repository's skills folder. */
+export const skillCommand = (manager: Manager) => `${manager === "bun" ? "bunx" : run[manager]} skills add ${site.repo}`;
+
+/** What people give their coding agent. The command has its own place in the middle, because the page shows it there. */
+export function promptFor(manager: Manager, item: { name: string; title: string }) {
+  const before = [
+    `Add the ${item.title.toLowerCase()} from ${site.name} to this project.`,
+    `Read its guide first: ${site.url}/components/${item.name}.md`,
+    "Then run:",
+  ];
+  const after = [
+    "If there is no components.json file, ask me before you set up shadcn.",
+    "Put it where it fits best and use the project's own data. If you're not sure where it goes, ask me.",
+  ];
+  return { before, after, text: [...before, addCommand(manager, item.name), ...after].join("\n") };
+}
+/** Apps that open with a prompt filled in. Nothing is sent until the person presses Enter. Grok Build kept the links it had as Cursor. */
+export const agents: [name: string, note: string, link: string][] = [
+  ["Claude Code", "Opens the Claude desktop app", "claude://code/new?q="],
+  ["Codex", "Opens the Codex app", "codex://new?prompt="],
+  ["Grok Build", "Opens Grok Build, formerly Cursor", "cursor://anysphere.cursor-deeplink/prompt?text="],
+];
 
 /** What stands in for the commands until people can use them. */
 export const soon = { title: "Coming soon", text: "One command will copy the source into your project." };

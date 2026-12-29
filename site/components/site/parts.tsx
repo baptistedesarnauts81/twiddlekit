@@ -1,31 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ranges } from "@/components/demos/data";
 import { StatCard } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
+import { Fold } from "./fold";
 
 const focus = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60";
 
 /** The parts someone can take out of the card, in the order they appear in the code. */
 const parts = [["Title", 2], ["Change", 2], ["Value", 1], ["Chart", 1], ["Ranges", 2]] as const;
 type PartName = (typeof parts)[number][0];
-
-/** Folds a part away instead of cutting it, so the rest of the card glides into place. */
-function Fold({ on, children }: { on: boolean; children: React.ReactNode }) {
-  const calm = useReducedMotion();
-  const shut = { height: 0, opacity: 0 };
-  return (
-    <AnimatePresence initial={false}>
-      {on && (
-        <motion.div className="overflow-hidden" initial={shut} animate={{ height: "auto", opacity: 1 }} exit={shut} transition={{ duration: calm ? 0 : 0.35, ease: [0.3, 0, 0.1, 1] }}>
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
 
 export default function Parts() {
   const [off, setOff] = React.useState<PartName[]>([]);

@@ -33,6 +33,16 @@ npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe
 | `file-tray` | Uploads that land with the weight they have, and sort themselves when there are many. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
 
+## With your coding agent
+
+Each component's page on [twiddlekit.dev](https://twiddlekit.dev/components/) has a prompt to copy into Claude Code, Codex or any other coding agent. If you use more than one component, add the skill, and your agent knows how to find, add and adapt them all:
+
+```bash
+npx skills add baptistedesarnauts81/twiddlekit
+```
+
+It is one short file, [`skills/twiddlekit/SKILL.md`](skills/twiddlekit/SKILL.md).
+
 ## Put the parts together
 
 Most components are a set of small parts. Leave out the ones you don't need, change their order, and style each with `className`.

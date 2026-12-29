@@ -22,7 +22,7 @@ The library is the folder above. To use another copy, set `TWIDDLEKIT` to its pa
 4. Give its page the title people would search for, in `content/site.ts`.
 5. Run `bun run images <name>` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
 
-The wall, the menus, the sitemap, `llms.txt` and the Markdown version of each page follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
+The wall, the menus, the sitemap, `llms.txt`, the Markdown version of each page and its prompt for coding agents follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
 
 ## Hosting
 
@@ -30,7 +30,7 @@ The wall, the menus, the sitemap, `llms.txt` and the Markdown version of each pa
 
 ## Launch
 
-1. Make the GitHub repository public, so the install commands work for everyone, and turn on `github` in `content/site.ts`. It shows the commands, the install guide and the links to GitHub.
+1. Make the GitHub repository public, so the install commands work for everyone, and turn on `github` in `content/site.ts`. It shows the commands, the prompt for coding agents, the install guide and the links to GitHub.
 2. Turn on `launched` in the same file. It lets search engines in and counts the visits.
 3. Connect the domain in Cloudflare.
 

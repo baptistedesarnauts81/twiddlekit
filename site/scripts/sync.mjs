@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHighlighter } from "shiki";
 import { notes } from "../content/props.ts";
-import { addCommand, questions, site, soon } from "../content/site.ts";
+import { addCommand, questions, site, skillCommand, soon } from "../content/site.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const library = [process.env.TWIDDLEKIT, path.join(root, ".."), path.join(root, "../twiddlekit")]
@@ -57,8 +57,8 @@ function guide(item, usage, files) {
   return [
     `# ${item.title}`, item.description,
     `Part of twiddlekit, a free library of React components for shadcn and Tailwind CSS. Page with a live demo: ${site.url}/components/${item.name}/`,
-    "## Install", ...(!site.github ? [`${soon.title}. ${soon.text}`] : [`\`\`\`bash\n${addCommand("npm", item.name)}\n\`\`\``, `Adds ${files.map((f) => `\`${f.target}\``).join(", ")}${item.dependencies?.length ? `, and installs ${item.dependencies.join(", ")}` : ""}.`]),
-    "## Example", `\`\`\`tsx\n${usage.trim()}\n\`\`\``,
+    "## Install", ...(!site.github ? [`${soon.title}. ${soon.text}`] : ["The project needs React, Tailwind CSS 4 and shadcn. If it has no `components.json` file, shadcn isn't set up yet.", `\`\`\`bash\n${addCommand("npm", item.name)}\n\`\`\``, `Adds ${files.map((f) => `\`${f.target}\``).join(", ")}${item.dependencies?.length ? `, and installs ${item.dependencies.join(", ")}` : ""}.`]),
+    "## Example", item.docs, `\`\`\`tsx\n${usage.trim()}\n\`\`\``,
     parts.length && "## Parts", ...parts, note.types, note.colors && `## Colours\n\n${note.colors}`, note.keys && `## Keyboard\n\n${note.keys}`,
   ].filter(Boolean).join("\n\n") + "\n";
 }
@@ -69,7 +69,8 @@ fs.writeFileSync(path.join(root, "public/llms.txt"), `# ${site.name}
 ${site.github
   ? `Components are added with the shadcn command line, which copies their source into the project. There is no package to install. The licence is MIT. React, Tailwind CSS 4 and shadcn are needed.
 
-- [Install guide](${site.url}/install/)`
+- [Install guide](${site.url}/install/)
+- Skill for coding agents: \`${skillCommand("npm")}\``
   : `The components can't be installed yet. ${soon.title}: ${soon.text.charAt(0).toLowerCase()}${soon.text.slice(1)} There will be no package to install. React, Tailwind CSS 4 and shadcn will be needed.`}
 
 ## Components
