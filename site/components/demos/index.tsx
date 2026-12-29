@@ -10,6 +10,8 @@ type Entry = {
   hint: string;
   /** Classes for the space the wall keeps free until the demo has loaded, so nothing moves when it arrives. */
   room?: string;
+  /** Gets the wider place in its row on the wall. */
+  wide?: boolean;
 };
 
 export const demos: Record<string, Entry> = {
@@ -18,4 +20,16 @@ export const demos: Record<string, Entry> = {
   "stat-card": { Demo: React.lazy(() => import("./stat-card")), hint: "Switch the range, or slide along the line.", room: "h-[310px]" },
   "post-lift": { Demo: React.lazy(() => import("./post-lift")), hint: "Slide the window, or pull an edge.", room: "h-[405px]" },
   "theme-switch": { Demo: React.lazy(() => import("./theme-switch")), hint: "Tap it. It changes this site too.", room: "h-40 sm:h-56" },
+  "tear-ticket": { Demo: React.lazy(() => import("./tear-ticket")), hint: "Pull the stub down, from either side.", room: "h-[428px]" },
+  "pricing-switch": { Demo: React.lazy(() => import("./pricing-switch")), hint: "Click the switch or drag it, and watch the months.", room: "h-[215px]" },
+  "waitlist-field": { Demo: React.lazy(() => import("./waitlist-field")), hint: "Type any email and join. Nothing is sent.", room: "h-[116px]" },
+  "testimonial-pile": { Demo: React.lazy(() => import("./testimonial-pile")), hint: "Flick the top card away, or spread them all out.", room: "h-[264px]" },
+  "goal-bar": { Demo: React.lazy(() => import("./goal-bar")), hint: "Add a sale, or run your pointer through the surface.", room: "h-[354px]" },
+  "streak-calendar": { Demo: React.lazy(() => import("./streak-calendar")), hint: "Point at a day, or slide along the year.", room: "h-[356px] sm:h-[257px]", wide: true },
+  "flip-dots": { Demo: React.lazy(() => import("./flip-dots")), hint: "Brush over the discs, or add a few followers.", room: "h-[242px] sm:h-[267px]" },
+  "string-slider": { Demo: React.lazy(() => import("./string-slider")), hint: "Drag the bead, or pluck the string.", room: "h-[218px]" },
+  "setup-checklist": { Demo: React.lazy(() => import("./setup-checklist")), hint: "Finish a step to fold it away. Press it to get it back.", room: "h-[432px]" },
+  "step-form": { Demo: React.lazy(() => import("./step-form")), hint: "Answer, and the line stretches. Nothing is sent.", room: "h-[353px]" },
+  spotlight: { Demo: React.lazy(() => import("./spotlight")), hint: "Take the tour. The arrow keys work too.", room: "h-[399px]" },
+  "welcome-guide": { Demo: React.lazy(() => import("./welcome-guide")), hint: "Type a password and see if it behaves. Nothing is sent.", room: "h-[321px]" },
 };

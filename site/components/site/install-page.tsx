@@ -33,7 +33,7 @@ export function InstallPage({ item, details, snippets }: { item: Item; details: 
           <CodeBlock html={snippets.server} title="app/page.tsx" />
         </Step>
         <Step title="Make it yours">
-          <p className="text-muted-foreground">Everything follows your shadcn theme. The analytics components add two colours: --visitor, a blue, and --sale, a green. Change them in your CSS file, or point them at colours you already have:</p>
+          <p className="text-muted-foreground">Everything follows your shadcn theme. Many components add one or two colours: --visitor, a blue, and --sale, a green. Change them in your CSS file, or point them at colours you already have:</p>
           <CodeBlock html={snippets.css} title="globals.css" />
         </Step>
       </div>

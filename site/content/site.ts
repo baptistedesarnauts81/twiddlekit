@@ -25,6 +25,18 @@ const titles: Record<string, string> = {
   "stat-card": "Animated stat card component for React",
   "post-lift": "Before and after bar chart component for React",
   "theme-switch": "Animated dark mode switch for React",
+  "tear-ticket": "Tear-off coupon component for React",
+  "pricing-switch": "Monthly and yearly pricing switch for React",
+  "waitlist-field": "Animated waitlist form component for React",
+  "testimonial-pile": "Testimonial card stack component for React",
+  "goal-bar": "Animated goal progress bar for React",
+  "streak-calendar": "Streak calendar heatmap component for React",
+  "flip-dots": "Flip-dot display component for React",
+  "string-slider": "Animated range slider component for React",
+  "setup-checklist": "Onboarding checklist component for React",
+  "step-form": "Multi-step form component for React",
+  spotlight: "Product tour component for React",
+  "welcome-guide": "Animated login form character for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;
 export const summaryOf = (item: { description: string }) => `${item.description} Free React component for shadcn and Tailwind CSS.`;

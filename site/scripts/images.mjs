@@ -1,5 +1,6 @@
 // Takes the pictures shown when someone shares a page, from the real components, and the icon for phones.
-// Run it after adding or changing a component: `bun run images`. The pictures are kept in the repository.
+// Run it after adding or changing components, all or only some: `bun run images` or `bun run images globe stat-card`.
+// The pictures are kept in the repository.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -7,7 +8,8 @@ import { chromium } from "playwright-core";
 
 const root = path.resolve(import.meta.dirname, "..");
 const site = path.join(root, "out-preview"), out = path.join(root, "public/og");
-const list = JSON.parse(fs.readFileSync(path.join(root, "generated/list.json"), "utf8"));
+const only = process.argv.slice(2);
+const list = JSON.parse(fs.readFileSync(path.join(root, "generated/list.json"), "utf8")).filter(({ name }) => !only.length || only.includes(name));
 const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const server = http.createServer((req, res) => {
   const file = path.join(site, path.basename(req.url === "/" ? "index.html" : req.url.split("?")[0]));
@@ -28,16 +30,30 @@ async function shoot(name) {
   await page.goto(address);
   const demo = page.locator(`[data-demo="${name}"] [data-slot]`).first();
   await page.locator(`[data-demo="${name}"]`).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(moment[name] ?? 6500);
-  const picture = `data:image/png;base64,${(await demo.screenshot()).toString("base64")}`;
+  await page.waitForTimeout(moment[name] ?? 4500);
+  const picture = `data:image/png;base64,${(await (name === "spotlight" ? tour(page) : name === "testimonial-pile" ? pile(page, demo) : demo.screenshot())).toString("base64")}`;
   await page.close();
   return picture;
+}
+
+/** The pile takes the whole width it can get, so this leaves out the empty sides. */
+async function pile(page, demo) {
+  const { x, y, width, height } = await demo.boundingBox();
+  return page.screenshot({ clip: { x: x + width / 2 - 180, y, width: 360, height } });
+}
+
+/** The tour only shows once it runs, and it covers the whole page, so this takes the part around its first stop. */
+async function tour(page) {
+  await page.getByRole("button", { name: "Take the tour" }).click();
+  await page.waitForTimeout(2500);
+  const { x, y, width } = await page.locator('[data-demo="spotlight"] .bg-card').first().boundingBox();
+  return page.screenshot({ clip: { x: x - 16, y: y - 48, width: width + 150, height: 440 } });
 }
 
 async function card(name, title, line, pictures) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: "light" });
   await page.goto(address);
-  await page.evaluate(({ title, line, pictures }) => {
+  await page.evaluate(({ name, title, line, pictures }) => {
     const logo = document.querySelector("header svg").outerHTML;
     document.body.innerHTML = `<div style="position:relative;width:1200px;height:630px;overflow:hidden;background:var(--muted);display:grid;grid-template-columns:500px 1fr;gap:40px;padding:64px">
       <div style="display:flex;flex-direction:column;justify-content:space-between">
@@ -46,18 +62,20 @@ async function card(name, title, line, pictures) {
       </div>
       <div style="position:relative;display:grid;place-items:center">${pictures.length > 1
           ? `<img src="${pictures[0]}" style="position:absolute;width:480px;max-width:none;left:236px;top:-124px"><img src="${pictures[1]}" style="position:absolute;height:350px;max-width:none;left:0;bottom:-10px">`
-          : `<img src="${pictures[0]}" style="max-width:100%;max-height:502px">`}</div></div>`;
+          : `<img src="${pictures[0]}" style="max-width:100%;max-height:502px;border-radius:${name === "spotlight" ? 28 : 0}px">`}</div></div>`;
     for (const [key, value] of Object.entries({ width: 44, height: 44 })) document.querySelector("#brand svg").setAttribute(key, value);
-  }, { title, line, pictures });
+  }, { name, title, line, pictures });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(out, `${name}.png`) });
   await page.close();
 }
 
-const pictures = Object.fromEntries(await Promise.all(list.map(async ({ name }) => [name, await shoot(name)])));
+const pictures = {};
+// A few at a time, so the animations keep up.
+for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(async ({ name }) => { pictures[name] = await shoot(name); }));
 for (const { name, title } of list) await card(name, title, "Free React component for shadcn and Tailwind CSS", [pictures[name]]);
-await card("home", "Playful UI components", "Free, for React, shadcn and Tailwind CSS", [pictures.globe, pictures["visitor-jar"]]);
+if (!only.length) await card("home", "Playful UI components", "Free, for React, shadcn and Tailwind CSS", [pictures.globe, pictures["visitor-jar"]]);
 
 const icon = await browser.newPage({ viewport: { width: 180, height: 180 } });
 await icon.setContent(`<body style="margin:0;background:#fff;display:grid;place-items:center;height:180px">${fs.readFileSync(path.join(root, "app/icon.svg"), "utf8").replace("<svg", '<svg width="148"')}`);

@@ -15,7 +15,11 @@ const focus = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60"
 
 /** Uneven rows, so the wall never looks like a table. It repeats, and a last tile on its own takes the whole row. */
 const rhythm = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7", "lg:col-span-6", "lg:col-span-6"];
-const widthOf = (i: number, count: number) => (i === count - 1 && i % 2 === 0 ? "lg:col-span-12" : rhythm[i % rhythm.length]);
+function widthOf(shown: Item[], i: number) {
+  if (i === shown.length - 1 && i % 2 === 0) return "lg:col-span-12";
+  const other = shown[i % 2 ? i - 1 : i + 1], mine = demos[shown[i].name].wide, theirs = demos[other.name].wide;
+  return mine === theirs ? rhythm[i % rhythm.length] : mine ? "lg:col-span-7" : "lg:col-span-5";
+}
 /** With more components than this, visitors can filter the wall by kit. */
 const FILTER_FROM = 8;
 
@@ -49,7 +53,7 @@ function Wall() {
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
-        {shown.map((item, i) => <Tile key={item.name} item={item} width={widthOf(i, shown.length)} first={i < 2} />)}
+        {shown.map((item, i) => <Tile key={item.name} item={item} width={widthOf(shown, i)} first={i < 2} />)}
       </div>
     </>
   );

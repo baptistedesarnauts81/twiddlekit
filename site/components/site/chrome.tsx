@@ -79,7 +79,7 @@ export function Footer() {
           </div>
         </nav>
       </div>
-      <p className="mt-10 text-sm text-muted-foreground">All numbers in the demos are made up. The globe uses map data from Natural Earth.</p>
+      <p className="mt-10 text-sm text-muted-foreground">All numbers, names and quotes in the demos are made up, and nothing you type in them is sent. The globe uses map data from Natural Earth.</p>
     </footer>
   );
 }

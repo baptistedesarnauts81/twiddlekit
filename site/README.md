@@ -20,7 +20,7 @@ The library is the folder above. To use another copy, set `TWIDDLEKIT` to its pa
 2. Add its demo in `components/demos/<name>.tsx`, and a line in `components/demos/index.tsx`. Until then the site leaves it out.
 3. Add its options to `content/props.ts`.
 4. Give its page the title people would search for, in `content/site.ts`.
-5. Run `bun run images` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
+5. Run `bun run images <name>` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
 
 The wall, the menus, the sitemap, `llms.txt` and the Markdown version of each page follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
 

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { demos } from "@/components/demos";
 import { kits } from "@/content/kits";
-import { find, items, type Details } from "@/content/library";
+import { find, type Details } from "@/content/library";
 import { notes, type Notes, type Part } from "@/content/props";
 import { cn } from "@/lib/utils";
 import { CodeBlock, Command } from "./code";
@@ -36,7 +36,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
   const item = find(name)!, note: Notes = notes[name] ?? { parts: [] }, { Demo, hint, room } = demos[name];
   const [view, setView] = React.useState<"demo" | "code">("demo");
   const [file, setFile] = React.useState(details.files[0].target);
-  const next = items[(items.indexOf(item) + 1) % items.length];
+  const order = kits.flatMap((kit) => kit.items), next = order[(order.indexOf(item) + 1) % order.length];
   // The list can be longer than the screen, so start it at the component on this page.
   const list = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
