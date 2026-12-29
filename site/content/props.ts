@@ -384,29 +384,6 @@ export const notes: Record<string, Notes> = {
       { part: "Shredder.Undo", about: "Pulls the strips back together. It shows while they hang, and always keeps its space." },
     ],
   },
-  "file-tray": {
-    parts: [
-      { part: "FileTray", about: "Keeps the files. It doesn't upload anything by itself.", props: [
-        ["defaultFiles", "TrayFile[]", "[]", "The files in it at the start."],
-        ["files", "TrayFile[]", "none", "The files, to control them yourself. Use it with onFilesChange."],
-        ["onFilesChange", "(files: TrayFile[]) => void", "none", "Called when files come or go."],
-        ["onAdd", "(files: TrayFile[]) => void", "none", "Called when someone dropped or picked files. Start your upload here."],
-        ["onRemove", "(file: TrayFile) => void", "none", "Called when someone threw a file out."],
-        ["sortFrom", "number", "25", "From this many files on, they sort themselves by type."],
-        ["accept", "string", "any", "File types people can add, as in <input accept>."],
-        ["multiple", "boolean", "true", "Whether people can add several files at once."],
-      ] },
-      { part: "FileTray.Box", about: "The tray. Pick a file up to move it, and throw it out to remove it. Set its height with className, and leave some room above it, because files fall in from there." },
-      { part: "FileTray.Hint", about: "Shown while the tray is empty." },
-      { part: "FileTray.Footer", about: "A row for the summary and the buttons." },
-      { part: "FileTray.Summary", about: "How many files there are and how big they are together." },
-      { part: "FileTray.Sort", about: "Sorts the files into decks, and tips them out again.", props: [["labels", "[string, string]", "[\"Sort\", \"Mix up\"]", "Its text while the files lie in a pile, and while they are sorted."]] },
-      { part: "FileTray.Browse", about: "Opens the file picker." },
-    ],
-    types: "A TrayFile is { id: string, name: string, size: number, url?: string, progress?: number, file?: File }. The size is in bytes. Set progress from 0 to 1 during an upload, and the file fills up with colour.",
-    colors: "Each kind of file has its own colour, in KINDS in lib/file-tray.ts. Add your own kinds there.",
-    keys: "The arrow keys move between the files, and Delete removes one.",
-  },
   "command-palette": {
     parts: [
       { part: "CommandPalette", about: "Holds the trigger and the panel, and listens for the shortcut.", props: [

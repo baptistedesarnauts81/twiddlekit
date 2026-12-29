@@ -32,7 +32,6 @@ const words: Record<string, string[]> = {
   "flow-tabs": ["segmented", "navigation", "menu"],
   "toast-stack": ["notifications", "alerts", "snackbar", "sonner"],
   shredder: ["delete", "remove", "trash", "undo"],
-  "file-tray": ["upload", "dropzone", "drag and drop", "attachments"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 

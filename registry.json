@@ -553,37 +553,6 @@
       "docs": "In a Next.js server component, use the plain names, such as ShredderSheet instead of Shredder.Sheet."
     },
     {
-      "name": "file-tray",
-      "type": "registry:ui",
-      "title": "File tray",
-      "description": "A tray for uploads. Files land with the weight they have, and sort themselves into decks when there are many.",
-      "dependencies": [
-        "motion"
-      ],
-      "files": [
-        {
-          "path": "registry/default/ui/file-tray.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "registry/default/lib/file-tray.ts",
-          "type": "registry:lib"
-        }
-      ],
-      "cssVars": {
-        "light": {
-          "visitor": "oklch(0.59 0.23 263)"
-        },
-        "dark": {
-          "visitor": "oklch(0.66 0.19 262)"
-        }
-      },
-      "categories": [
-        "everyday"
-      ],
-      "docs": "In a Next.js server component, use the plain names, such as FileTrayBox instead of FileTray.Box."
-    },
-    {
       "name": "command-palette",
       "type": "registry:ui",
       "title": "Command palette",

@@ -1,0 +1,4 @@
+# Components that are no longer in the library.
+/components/file-tray /components/ 301
+/components/file-tray/ /components/ 301
+/components/file-tray.md /llms.txt 301

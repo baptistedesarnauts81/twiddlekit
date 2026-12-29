@@ -68,7 +68,6 @@ const titles: Record<string, string> = {
   "flow-tabs": "Animated tabs component for React",
   "toast-stack": "Stacked toast notifications for React",
   shredder: "Delete animation with undo for React",
-  "file-tray": "Drag and drop file upload component for React",
   "command-palette": "Command palette (⌘K) component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;
