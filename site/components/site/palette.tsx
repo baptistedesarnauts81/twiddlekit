@@ -43,6 +43,8 @@ const words: Record<string, string[]> = {
   "date-picker": ["calendar", "range", "booking", "schedule", "deadline", "month"],
   "notification-bell": ["inbox", "alerts", "unread", "badge", "popover", "news"],
   "undo-shredder": ["delete", "remove", "trash", "undo"],
+  "upload-pocket": ["file upload", "uploader", "dropzone", "drag and drop", "attachments", "input", "form"],
+  "cable-car": ["file upload", "upload status", "progress", "uploads", "loader"],
 };
 const wordsOf = (item: Item) => [...(words[item.name] ?? []), titleOf(item), item.description];
 

@@ -64,5 +64,7 @@ export const demos: Record<string, Entry> = {
   "undo-shredder": { ...later(() => import("./undo-shredder")), hint: "Drag a letter into the slot, then pull it back out.", room: "h-[424px]" },
   "date-picker": { ...later(() => import("./date-picker")), hint: "Pull an end of the range, or slide to another month.", room: "h-[430px]", pageRoom: "h-[498px]" },
   "notification-bell": { ...later(() => import("./notification-bell")), hint: "Ring it with a few more, then open it.", room: "h-[436px]", pageRoom: "h-[488px] min-[354px]:h-[436px]" },
+  "upload-pocket": { ...later(() => import("./upload-pocket")), hint: "Drag a file into the pocket, or add your own. Nothing is sent.", room: "h-[446px]", pageRoom: "h-[630px]" },
+  "cable-car": { ...later(() => import("./cable-car")), hint: "Pause it, or lose the connection. Nothing is sent.", room: "h-[516px] min-[356px]:h-[464px]", pageRoom: "h-[584px] min-[356px]:h-[532px]" },
   "command-palette": { ...later(() => import("./command-palette")), hint: "Press these keys, then start typing. The ones on your keyboard search this site.", room: "h-[214px]" },
 };

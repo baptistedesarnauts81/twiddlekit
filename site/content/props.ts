@@ -650,6 +650,63 @@ export const notes: Record<string, Notes> = {
     colors: "The clapper and the dots are --news, which starts as --visitor. Change it with className=\"[--news:var(--destructive)]\".",
     keys: "Enter or Space opens it, Tab goes through the news, and Escape closes it.",
   },
+  "upload-pocket": {
+    parts: [
+      { part: "UploadPocket", about: "Holds the files. Drop them on it or just beside it, paste them, or pick them with the button.", props: [
+        ["files", "Upload[]", "none", "What is in it, from useUploads or your own list. Without it, the pocket keeps the files itself, for a plain form."],
+        ["onAdd", "(files: File[]) => void", "none", "Called with the files that may go in. The ones it turns away fall back out, and it says why."],
+        ["onRemove", "(id: string) => void", "none", "Called when someone takes a file out."],
+        ["onRetry", "(id: string) => void", "none", "Tries a failed file again. Without it there is no button for that."],
+        ["accept", "string", "any type", "What may go in, as in a file input, such as \"image/*,application/pdf\"."],
+        ["maxSize", "number", "no limit", "The biggest file that may go in, in bytes."],
+        ["maxFiles", "number", "no limit", "How many may go in."],
+        ["name", "string", "none", "Sends the files along with the form around it, under this name. Resetting the form empties the pocket, unless you gave it the files."],
+        ["disabled", "boolean", "false", "Takes no files for now."],
+        ["locale", "string", "\"en-US\"", "How numbers and sizes are written, such as 4,2 Mo with \"fr-CA\"."],
+        ["format", "Intl.NumberFormatOptions", "none", "More about how sizes are written, such as { maximumFractionDigits: 0 }."],
+        ["classNames", "{ refused }", "none", "A file that is turned away, on its way back out."],
+      ] },
+      { part: "UploadPocket.Files", about: "The papers that stand in the pocket. Point at one to pull it up, and see its picture, its size and the button to take it out.", props: [
+        ["removeIcon", "ReactNode", "a cross", "The icon on that button."],
+        ["classNames", "{ paper, progress, thumbnail, picture, name, status, retry, remove }", "none", "A paper, the colour that fills it as it uploads, the small picture in front of the name, the big one, the name, its size or percentage, and the two buttons."],
+      ] },
+      { part: "UploadPocket.Front", about: "The cloth, with the seam. Put the title, the hint and the buttons in it.", props: [
+        ["classNames", "{ content, seam, sides, needle }", "none", "The box around the texts, the seam along the opening, the seam that never opens, and the needle."],
+      ] },
+      { part: "UploadPocket.Title", about: "Says what is going on. Children replace its words." },
+      { part: "UploadPocket.Description", about: "Your hint, such as the types and sizes you take. It makes room for the reason when a file is turned away." },
+      { part: "UploadPocket.Browse", about: "Opens the file picker." },
+      { part: "UploadPocket.Peek", about: "Pulls the front down to show every file. It is only there when some are out of sight." },
+    ],
+    types: "useUploads({ send, auto, together, onUploaded }) keeps the list and uploads it, three at a time. For send, use sendTo(\"/api/upload\"), which posts each file to your own address, or write a function that uploads one: it gets the file, a signal that says when to stop, onProgress, and from, the byte to go on from after a pause. With auto: false it waits until you call start(), for a form. It returns files, add, remove, clear, retry, pause, resume and start.",
+    colors: "The seam and the progress use --visitor.",
+    keys: "Tab goes to the papers. The up and down arrows go through them.",
+  },
+  "cable-car": {
+    parts: [
+      { part: "CableCar", about: "Holds the files. With many, one cabin carries 10, 100 or more of them.", props: [
+        ["files", "Upload[]", "required", "From useUploads, or your own list of { id, name, size, status, progress, url }."],
+        ["onPause, onResume", "() => void", "none", "Stop, and go on. Without them there is no button for that. With sendTo, the files on their way still arrive, because a plain form can't go on from the middle: write your own send for that."],
+        ["onRetry", "(id?: string) => void", "none", "Tries a file again, or all that failed when there is no id."],
+        ["onRemove", "(id: string) => void", "none", "Called when someone takes a file away."],
+        ["locale", "string", "\"en-US\"", "How numbers and sizes are written, such as 4,2 Mo with \"fr-CA\"."],
+        ["format", "Intl.NumberFormatOptions", "none", "More about how sizes are written, such as { maximumFractionDigits: 0 }."],
+      ] },
+      { part: "CableCar.Line", about: "The cable, the cabins and the two stations. The bigger a file, the more the cable sags under it. Point at a cabin to see its name.", props: [
+        ["classNames", "{ scenery, rope, cabin, window, tooltip, station, count, word, flag }", "none", "The mountains (a fill), the cables (a stroke), a cabin, its window, the name you see when you point at it, a station, the number and the word on it, and the flag at the end (a fill)."],
+      ] },
+      { part: "CableCar.Title", about: "Says what is going on. Children replace its words." },
+      { part: "CableCar.Time", about: "How far everything is, and how long it still takes. Children replace it." },
+      { part: "CableCar.Pause", about: "Stops the cable, and starts it again." },
+      { part: "CableCar.List", about: "Every file by name, the ones that need you first. Leave it out for only the cable.", props: [
+        ["limit", "number", "30", "How many it shows. A last line counts the others."],
+        ["removeIcon", "ReactNode", "a cross", "The icon on the button that takes a file away."],
+        ["classNames", "{ row, thumbnail, name, status, retry, remove, more, scrollbar }", "none", "A file, its small picture, its name, what it is doing, the two buttons, the last line, and the slim bar on the right."],
+      ] },
+    ],
+    types: "A status is \"ready\", \"waiting\", \"uploading\", \"paused\", \"failed\" or \"done\", and progress goes from 0 to 1. useUploads keeps such a list and uploads it, three at a time: give it send, with sendTo(\"/api/upload\") or your own function. The upload pocket takes the same list, so both can show the same files.",
+    colors: "The cabins use --visitor, and the flag at the end --sale.",
+  },
   "command-palette": {
     parts: [
       { part: "CommandPalette", about: "Holds the trigger and the panel, and listens for the shortcut.", props: [

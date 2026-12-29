@@ -79,6 +79,8 @@ const titles: Record<string, string> = {
   "undo-shredder": "Delete animation with undo for React",
   "date-picker": "Date range picker component for React",
   "notification-bell": "Notification bell dropdown for React",
+  "upload-pocket": "File upload dropzone component for React",
+  "cable-car": "File upload progress component for React",
   "command-palette": "Command palette (⌘K) component for React",
 };
 export const titleOf = (item: { name: string; title: string }) => titles[item.name] ?? `${item.title} component for React`;

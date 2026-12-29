@@ -111,6 +111,25 @@ const views = {
     await page.waitForTimeout(1600);
     return demo.screenshot();
   },
+  // Empty until someone fills it, so this takes it with three files, while they upload.
+  async "upload-pocket"(page, demo) {
+    for (const name of ["Teaser", "Ginger", "Launch"]) { await page.locator('[data-demo="upload-pocket"]').getByRole("button", { name: `Put ${name}` }).click(); await page.waitForTimeout(450); }
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1300);
+    return demo.screenshot();
+  },
+  // On its way, before everything has arrived.
+  async "cable-car"(page, demo) {
+    await page.locator('[data-demo="cable-car"]').getByRole("button", { name: "Start again" }).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(2600);
+    // Not while a number rolls or a row changes places.
+    await page.waitForFunction(() => {
+      const all = (slot) => [...document.querySelectorAll(`[data-demo="cable-car"] [data-slot="cable-car-${slot}"]`)];
+      return all("count").every((one) => one.childElementCount === 1) && all("row").every((one) => getComputedStyle(one).transform === "none");
+    });
+    return demo.screenshot();
+  },
   // It is only two keys until it opens.
   async "command-palette"(page) {
     const demo = page.locator('[data-demo="command-palette"]');
