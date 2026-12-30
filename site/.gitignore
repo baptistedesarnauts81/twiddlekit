@@ -9,6 +9,7 @@ lib/*
 !lib/utils.ts
 generated
 public/components
+public/r
 public/llms.txt
 .wrangler
 out-preview

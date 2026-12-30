@@ -22,7 +22,11 @@ The library is the folder above. To use another copy, set `TWIDDLEKIT` to its pa
 4. Give its page the title people would search for, in `content/site.ts`.
 5. Run `bun run images <name>` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
 
-The wall, the menus, the sitemap, `llms.txt`, the Markdown version of each page and its prompt for coding agents follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
+The wall, the menus, the sitemap, `llms.txt`, the Markdown version of each page, its prompt for coding agents and its install file in `r/` follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
+
+## Install files
+
+The build also writes the whole registry to `/r`: `registry.json` is the list, and each component has a file with its source, such as `r/globe.json`. That is the address shadcn's registry directory needs. Installing from GitHub works without them.
 
 ## Hosting
 
