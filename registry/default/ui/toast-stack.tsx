@@ -152,7 +152,7 @@ function ToastStackRoot({
   let offset = 0;
   const places = new Map<string, { depth: number; y: number; height: number }>();
   for (let depth = 0; depth < count; depth++) {
-    const item = live[count - 1 - depth];
+    const item = live[count - 1 - depth]!;
     places.set(item.id, spread ? { depth, y: up * offset, height: heightOf(item) } : { depth, y: up * Math.min(depth, PILE - 1) * LEVEL, height: heightOf(front) });
     if (depth < SPREAD) offset += heightOf(item) + GAP;
   }
@@ -211,8 +211,8 @@ function ToastStackRoot({
 /* ---------- one sheet ---------- */
 
 /** A loose pile, but every sheet keeps its own small tilt. */
-const tilt = (n: number) => [-1.1, 0.9, -0.5, 1.3, -0.8, 0.6][n % 6];
-const nudge = (n: number) => [3, -4, 2, 4, -3, -2][n % 6];
+const tilt = (n: number) => [-1.1, 0.9, -0.5, 1.3, -0.8, 0.6][n % 6]!;
+const nudge = (n: number) => [3, -4, 2, 4, -3, -2][n % 6]!;
 const swing = (x: number) => 9 * Math.tanh(x / 260);
 
 type Point = [number, number];
@@ -221,7 +221,7 @@ function part(w: number, h: number, u: Point, f: number, turned: boolean) {
   const past = ([x, y]: Point) => ((x - w) * u[0] + (y - h) * u[1] - f) * (turned ? -1 : 1);
   const corners: Point[] = [[0, 0], [w, 0], [w, h], [0, h]], points: Point[] = [];
   corners.forEach((a, i) => {
-    const b = corners[(i + 1) % 4], da = past(a), db = past(b);
+    const b = corners[(i + 1) % 4]!, da = past(a), db = past(b);
     if (da >= 0) points.push(a);
     if (da * db < 0) points.push([a[0] + ((b[0] - a[0]) * da) / (da - db), a[1] + ((b[1] - a[1]) * da) / (da - db)]);
   });
