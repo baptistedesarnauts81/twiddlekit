@@ -140,7 +140,7 @@ function FlowTabsList({ className, classNames, children, onKeyDown, ...props }: 
     lookAtEnds();
     const spot = spots.current.find((one) => one.value === open.current);
     if (!spot || held.current) return;
-    const tab = tabs[spots.current.indexOf(spot)];
+    const tab = tabs[spots.current.indexOf(spot)]!;
     tray.set({ top: tab.offsetTop, height: tab.offsetHeight, radius: Math.min(tab.offsetHeight / 2, parseFloat(getComputedStyle(tab).borderTopLeftRadius) || 0) });
     width.jump(spot.right - spot.left);
     flow(spot, true);
@@ -185,7 +185,7 @@ function FlowTabsList({ className, classNames, children, onKeyDown, ...props }: 
       grip.moved = dragged.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    const first = spots.current[0].left, last = spots.current[spots.current.length - 1].right, size = grip.right - grip.left;
+    const first = spots.current[0]!.left, last = spots.current[spots.current.length - 1]!.right, size = grip.right - grip.left;
     const at = Math.max(first, Math.min(last - size, grip.left + by));
     flow({ left: at, right: at + size }, false, 48, 15);
   };
@@ -193,7 +193,7 @@ function FlowTabsList({ className, classNames, children, onKeyDown, ...props }: 
     const grip = held.current;
     held.current = null;
     if (!grip?.moved) return;
-    const middle = Math.max(spots.current[0].left, grip.left + e.clientX - grip.x) + (grip.right - grip.left) / 2;
+    const middle = Math.max(spots.current[0]!.left, grip.left + e.clientX - grip.x) + (grip.right - grip.left) / 2;
     const near = spots.current.filter((spot) => !spot.off).reduce((a, b) => (Math.abs((b.left + b.right) / 2 - middle) < Math.abs((a.left + a.right) / 2 - middle) ? b : a));
     if (near.value === value || e.type === "pointercancel") flow(spotOf(value)!);
     else select(near.value);
@@ -211,7 +211,7 @@ function FlowTabsList({ className, classNames, children, onKeyDown, ...props }: 
         const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
         if (to === undefined || !tabs.length) return;
         e.preventDefault();
-        const next = tabs[(to + tabs.length) % tabs.length];
+        const next = tabs[(to + tabs.length) % tabs.length]!;
         next.focus({ preventScroll: true });
         select(next.dataset.value ?? "");
       }}
