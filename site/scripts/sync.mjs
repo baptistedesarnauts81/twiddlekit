@@ -20,11 +20,11 @@ const read = (file) => fs.readFileSync(path.join(library, file), "utf8")
   .replaceAll("@/registry/default/ui/", "@/components/ui/").replaceAll("@/registry/default/lib/", "@/lib/").replaceAll("@/registry/default/hooks/", "@/hooks/");
 
 // A component goes on the site once it has a demo here, so a new one in the library never breaks the build.
-const all = JSON.parse(fs.readFileSync(path.join(library, "registry.json"), "utf8")).items;
+const registry = JSON.parse(fs.readFileSync(path.join(library, "registry.json"), "utf8")), all = registry.items;
 const items = all.filter((item) => fs.existsSync(path.join(root, `components/demos/${item.name}.tsx`)));
 const waiting = all.filter((item) => !items.includes(item));
-const generated = path.join(root, "generated"), pages = path.join(root, "public/components");
-for (const dir of [generated, pages]) fs.rmSync(dir, { recursive: true, force: true });
+const generated = path.join(root, "generated"), pages = path.join(root, "public/components"), served = path.join(root, "public/r");
+for (const dir of [generated, pages, served]) fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(path.join(generated, "details"), { recursive: true });
 fs.mkdirSync(pages, { recursive: true });
 const save = (file, data) => fs.writeFileSync(path.join(generated, file), JSON.stringify(data));
@@ -41,6 +41,14 @@ for (const item of items) {
   const usage = read(`registry/default/examples/${item.name}-demo.tsx`);
   save(`details/${item.name}.json`, { dependencies: item.dependencies ?? [], colors: Object.keys(item.cssVars?.light ?? {}).length, usage: html(usage), files: files.map(({ target, html }) => ({ target, html })), words: files.flatMap((file) => file.words) });
   fs.writeFileSync(path.join(pages, `${item.name}.md`), guide(item, usage, files));
+}
+
+// The registry as files, the way `shadcn build` writes them, for installs by address: twiddlekit.dev/r/globe.json.
+if (site.github) {
+  fs.mkdirSync(served, { recursive: true });
+  const serve = (name, data) => fs.writeFileSync(path.join(served, `${name}.json`), JSON.stringify(data, null, 2));
+  serve("registry", registry);
+  for (const item of all) serve(item.name, { $schema: "https://ui.shadcn.com/schema/registry-item.json", ...item, files: item.files.map((file) => ({ ...file, content: fs.readFileSync(path.join(library, file.path), "utf8") })) });
 }
 
 const css = `:root {\n  --visitor: var(--chart-1);\n  --sale: var(--chart-2);\n}`;
