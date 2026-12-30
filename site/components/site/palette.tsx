@@ -120,7 +120,7 @@ export function Palette() {
         <span role="status" className="sr-only">{said}</span>
         <div className="flex min-h-0 flex-1 md:pr-2">
           <CommandPalette.List className="md:max-w-[340px]">
-            {here && thisOne && <CommandPalette.Group label="This page"><CommandPalette.Item value={thisOne} keywords={["install", "npx", "shadcn"]} onSelect={(e) => { e.preventDefault(); copy(here.name); }}>{copied ? said : undefined}</CommandPalette.Item></CommandPalette.Group>}
+            {here && thisOne && <CommandPalette.Group label="This page"><CommandPalette.Item value={thisOne} classNames={{ group: "hidden" }} keywords={["install", "npx", "shadcn"]} onSelect={(e) => { e.preventDefault(); copy(here.name); }}>{copied ? said : undefined}</CommandPalette.Item></CommandPalette.Group>}
             {kits.map((kit) => (
               <CommandPalette.Group key={kit.id} label={kit.name}>
                 {kit.items.map((item) => (

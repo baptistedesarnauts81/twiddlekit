@@ -1,5 +1,5 @@
 /** Whether the GitHub repository is public. Until then the site has no links to it, and says "Coming soon" where the install commands go. */
-const github = false;
+const github = true;
 
 export const site = {
   name: "twiddlekit",

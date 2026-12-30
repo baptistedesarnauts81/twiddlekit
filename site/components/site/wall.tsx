@@ -44,9 +44,9 @@ function Tile({ item, width, now }: { item: Item; width: string; now: boolean })
           <h2 className="text-xl font-semibold tracking-tight">{item.title}</h2>
           <p className="text-[15px] text-muted-foreground">{hint}</p>
         </div>
-        <div className="flex">
-          <Link href={`/components/${item.name}`} aria-label={`${more}: ${item.title}`} className={cn("inline-flex h-11 items-center rounded-full bg-card px-5 text-sm font-medium", focus)}>{more}</Link>
-          {site.github && <Copy text={addCommand("npm", item.name)} className="hover:bg-card">Copy command</Copy>}
+        <div className="flex flex-wrap">
+          <Link href={`/components/${item.name}`} aria-label={`${more}: ${item.title}`} className={cn("inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-card px-5 text-sm font-medium", focus)}>{more}</Link>
+          {site.github && <Copy text={addCommand("npm", item.name)} className="hover:bg-card">Copy<span className="max-[359px]:sr-only"> command</span></Copy>}
         </div>
       </div>
     </article>
