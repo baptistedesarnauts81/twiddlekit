@@ -48,8 +48,8 @@ type Banks = { top: number[]; bottom: number[]; wide: number[] };
 /** The water at one place: which way it runs and how fast, and how far it is to the banks. */
 function waterAt(streams: Banks[], width: number, x: number, y: number) {
   if (!streams.length) return null;
-  const last = streams[0].top.length - 1, at = clamp(x / width, 0, 1) * last, k = Math.min(last - 1, Math.floor(at)), f = at - k;
-  const mix = (list: number[]) => list[k] + (list[k + 1] - list[k]) * f;
+  const last = streams[0]!.top.length - 1, at = clamp(x / width, 0, 1) * last, k = Math.min(last - 1, Math.floor(at)), f = at - k;
+  const mix = (list: number[]) => list[k]! + (list[k + 1]! - list[k]!) * f;
   let here = -1, off = Infinity;
   const wet: { top: number; bottom: number; wide: number; from: Banks }[] = [];
   for (const from of streams) {
@@ -62,14 +62,14 @@ function waterAt(streams: Banks[], width: number, x: number, y: number) {
   if (here < 0 || off > 24) return null;
   // Streams that touch are one water, from the first bank to the last.
   let first = here, end = here;
-  while (first > 0 && wet[first].top - wet[first - 1].bottom < 1.5) first--;
-  while (end < wet.length - 1 && wet[end + 1].top - wet[end].bottom < 1.5) end++;
+  while (first > 0 && wet[first]!.top - wet[first - 1]!.bottom < 1.5) first--;
+  while (end < wet.length - 1 && wet[end + 1]!.top - wet[end]!.bottom < 1.5) end++;
   let wide = 0;
-  for (let i = first; i <= end; i++) wide += wet[i].wide;
-  const top = wet[first].top, bottom = wet[end].bottom, own = wet[here], step = width / last;
+  for (let i = first; i <= end; i++) wide += wet[i]!.wide;
+  const top = wet[first]!.top, bottom = wet[end]!.bottom, own = wet[here]!, step = width / last;
   // It runs along both edges of its stream, and in between somewhere in between.
   const part = clamp((y - own.top) / (own.bottom - own.top), 0, 1);
-  const slope = ((own.from.top[k + 1] - own.from.top[k]) * (1 - part) + (own.from.bottom[k + 1] - own.from.bottom[k]) * part) / step;
+  const slope = ((own.from.top[k + 1]! - own.from.top[k]!) * (1 - part) + (own.from.bottom[k + 1]! - own.from.bottom[k]!) * part) / step;
   // Faster where there is more water, and in the middle. The banks hold it back.
   const side = clamp((2 * (y - top)) / (bottom - top) - 1, -1, 1);
   const speed = DRIFT * (0.6 + 0.4 * Math.sqrt(Math.min(1, wide / FULL))) * (1.12 - 0.5 * side * side);
@@ -81,7 +81,7 @@ function waterAt(streams: Banks[], width: number, x: number, y: number) {
 export function flow(lights: Lights, streams: Stream[], width: number, dt: number, picked: number | null) {
   const { hand, all, whirls } = lights;
   const clock = (lights.clock += dt);
-  const banks = streams.map(({ middle, half, wide }) => ({ top: middle.map((y, k) => y - half[k]), bottom: middle.map((y, k) => y + half[k]), wide }));
+  const banks = streams.map(({ middle, half, wide }) => ({ top: middle.map((y, k) => y - half[k]!), bottom: middle.map((y, k) => y + half[k]!), wide }));
 
   const follow = Math.min(1, dt * 14), was = { x: hand.x, y: hand.y };
   hand.size += ((hand.on ? HAND : 0) - hand.size) * Math.min(1, dt * 6);
@@ -93,16 +93,16 @@ export function flow(lights: Lights, streams: Stream[], width: number, dt: numbe
 
   /* New lights come in with the water */
   const add = (lane: number, x: number) => {
-    const n = lights.made[lane]++, part = (n * 0.618034 + lane * 0.29) % 1, water = waterAt([banks[lane]], width, x, along(streams[lane].middle, x, width));
+    const n = lights.made[lane]!++, part = (n * 0.618034 + lane * 0.29) % 1, water = waterAt([banks[lane]!], width, x, along(streams[lane]!.middle, x, width));
     if (!water) return;
     all.push({ lane, x, y: water.top + (water.bottom - water.top) * (0.07 + 0.86 * part), vx: water.vx, vy: water.vy, weight: (n * 0.7548 + lane * 0.41) % 1, glow: 0, lost: false });
   };
   banks.forEach(({ wide }, i) => {
-    if (wide[0] < 4.5) return; // a thin stream has no room for them
-    const every = AREA / wide[0];
+    if (wide[0]! < 4.5) return; // a thin stream has no room for them
+    const every = AREA / wide[0]!;
     if (!lights.made[i]) for (let x = width; x > 0; x -= every) add(i, x - ((i * 0.37) % 1) * every);
-    lights.due[i] += (dt * DRIFT * 0.85) / every;
-    while (lights.due[i] > 1) { lights.due[i]--; add(i, 0); }
+    lights.due[i]! += (dt * DRIFT * 0.85) / every;
+    while (lights.due[i]! > 1) { lights.due[i]!--; add(i, 0); }
   });
 
   /* Whirls leave the pointer on one side, then on the other */
@@ -158,8 +158,8 @@ export function flow(lights: Lights, streams: Stream[], width: number, dt: numbe
     }
 
     // They leave each other some room.
-    for (let i = n + 1; i < all.length && all[i].x - x < 15; i++) {
-      const other = all[i], gap = Math.hypot((other.x - x) / 15, (other.y - y) / 7);
+    for (let i = n + 1; i < all.length && all[i]!.x - x < 15; i++) {
+      const other = all[i]!, gap = Math.hypot((other.x - x) / 15, (other.y - y) / 7);
       if (gap >= 1) continue;
       const away = (1 - gap) * 90 * dt, up = other.y > y || (other.y === y && n % 2) ? 1 : -1;
       light.vy -= up * away; other.vy += up * away;
@@ -186,8 +186,8 @@ export function draw(g: CanvasRenderingContext2D, lights: Lights, streams: Strea
   for (const { middle, half, wide } of streams) {
     if (!wide.some((w) => w > 0)) continue;
     const last = middle.length - 1;
-    for (let k = 0; k <= last; k++) g.lineTo((k / last) * width, middle[k] - half[k] - 0.3);
-    for (let k = last; k >= 0; k--) g.lineTo((k / last) * width, middle[k] + half[k] + 0.3);
+    for (let k = 0; k <= last; k++) g.lineTo((k / last) * width, middle[k]! - half[k]! - 0.3);
+    for (let k = last; k >= 0; k--) g.lineTo((k / last) * width, middle[k]! + half[k]! + 0.3);
     g.closePath();
   }
   g.clip();
@@ -204,5 +204,5 @@ export function draw(g: CanvasRenderingContext2D, lights: Lights, streams: Strea
 /** A value somewhere along a list of evenly spread ones. */
 export function along(list: number[], x: number, width: number) {
   const at = clamp(x / width, 0, 1) * (list.length - 1), i = Math.min(list.length - 2, Math.floor(at));
-  return list[i] + (list[i + 1] - list[i]) * (at - i);
+  return list[i]! + (list[i + 1]! - list[i]!) * (at - i);
 }

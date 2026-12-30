@@ -11,6 +11,8 @@ import { useCanvas } from "@/registry/default/hooks/use-canvas";
 type TrafficSource = {
   label: string;
   value: number;
+  /** Written after the number, such as what this source sold. */
+  extra?: string;
   /** Any CSS colour. Left out, each source gets its own shade of the river. */
   color?: string;
 };
@@ -56,9 +58,9 @@ function useTrafficRiver() {
 function percentIn(locale: string) {
   const styles = [0, 1, 2].map((digits) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: digits }));
   return (part: number) => {
-    if (part > 0 && part < 0.0001) return `<${styles[2].format(0.0001)}`;
-    if (part > 0.995 && part < 1) return styles[1].format(Math.min(part, 0.999));
-    return styles[part === 0 || part >= 0.0995 ? 0 : part >= 0.00995 ? 1 : 2].format(part);
+    if (part > 0 && part < 0.0001) return `<${styles[2]!.format(0.0001)}`;
+    if (part > 0.995 && part < 1) return styles[1]!.format(Math.min(part, 0.999));
+    return styles[part === 0 || part >= 0.0995 ? 0 : part >= 0.00995 ? 1 : 2]!.format(part);
   };
 }
 
@@ -93,7 +95,7 @@ function TrafficRiverRoot({ sources, max, limit = 6, locale = "en-US", format, l
     const room = Math.max(1, limit), words = withLabels(LABELS, labels);
     // The biggest ones keep their place and their shade.
     const kept = sources.length > room ? new Set([...sources].sort((a, b) => b.value - a.value).slice(0, room - 1)) : new Set(sources);
-    const lanes: Lane[] = sources.map((source, i) => ({ ...source, value: Math.max(0, source.value), color: source.color ?? shade(i) })).filter((_, i) => kept.has(sources[i]));
+    const lanes: Lane[] = sources.map((source, i) => ({ ...source, value: Math.max(0, source.value), color: source.color ?? shade(i) })).filter((_, i) => kept.has(sources[i]!));
     if (kept.size < sources.length) {
       const rest = sources.filter((source) => !kept.has(source));
       lanes.push({ label: words.others, others: true, value: rest.reduce((sum, source) => sum + Math.max(0, source.value), 0), color: "color-mix(in oklab, var(--muted-foreground) 45%, var(--card))" });
@@ -132,7 +134,7 @@ function Count({ value, print }: { value: number; print: (value: number) => stri
 /** The title. It names the source someone points at. */
 function TrafficRiverTitle({ className, children, ...props }: React.ComponentProps<"p">) {
   const { lanes, picked } = useTrafficRiver();
-  return <p data-slot="traffic-river-title" className={cn("truncate px-6 text-[15px] leading-7 text-muted-foreground", className)} {...props}>{picked === null ? children : lanes[picked].label}</p>;
+  return <p data-slot="traffic-river-title" className={cn("truncate px-6 text-[15px] leading-7 text-muted-foreground", className)} {...props}>{picked === null ? children : lanes[picked]!.label}</p>;
 }
 
 /** All the traffic together, or that of the source someone points at. */
@@ -140,7 +142,7 @@ function TrafficRiverValue({ className, ...props }: Omit<React.ComponentProps<"p
   const { lanes, total, picked, print } = useTrafficRiver();
   return (
     <p data-slot="traffic-river-value" className={cn("px-6 text-[52px] font-semibold leading-[1.15] tracking-tight tabular-nums", className)} {...props}>
-      <Count value={picked === null ? total : lanes[picked].value} print={print} />
+      <Count value={picked === null ? total : lanes[picked]!.value} print={print} />
     </p>
   );
 }
@@ -148,7 +150,7 @@ function TrafficRiverValue({ className, ...props }: Omit<React.ComponentProps<"p
 /** The biggest source, or the share of the one someone points at. */
 function TrafficRiverNote({ className, ...props }: Omit<React.ComponentProps<"p">, "children">) {
   const { lanes, total, picked, percent, words } = useTrafficRiver();
-  const biggest = lanes.reduce((best, lane, i) => (!lane.others && lane.value > lanes[best].value ? i : best), 0), lane = lanes[picked ?? biggest];
+  const biggest = lanes.reduce((best, lane, i) => (!lane.others && lane.value > lanes[best]!.value ? i : best), 0), lane = lanes[picked ?? biggest];
   return (
     <p data-slot="traffic-river-note" className={cn("truncate px-6 text-[15px] leading-7 text-muted-foreground tabular-nums", className)} {...props}>
       {total > 0 && lane ? write(picked === null ? words.biggest : words.share, { source: lane.label, share: percent(lane.value / total) }) : words.empty}
@@ -161,7 +163,8 @@ function TrafficRiverNote({ className, ...props }: Omit<React.ComponentProps<"p"
 const heightOf = (count: number) => 300 + Math.max(0, count - 6) * 31; // px
 const NAME = 23; // px above each stream, for its name
 const WIDE = 114; // px from bank to bank when the river is full
-const NAMES = 150; // px from the edge where the names are. No stream turns to the others before that.
+/** Px from the edge where the names are. No stream turns to the others before that. */
+const roomForNames = (lanes: { extra?: string }[]) => (lanes.some((lane) => lane.extra) ? 200 : 150);
 const SWELL = 200; // px a second at which a change travels down the river
 const POINTS = 56;
 
@@ -181,12 +184,12 @@ const clear = (values: number[], full: number): River => ({
 });
 /** Makes room when sources come and go. `from` says where each one was, or -1 for a new one, which starts dry. */
 function rearrange(r: River, from: number[]): River {
-  const take = (list: number[]) => from.map((i) => (i < 0 ? 0 : list[i]));
+  const take = (list: number[]) => from.map((i) => (i < 0 ? 0 : list[i]!));
   return {
     ...r, values: take(r.values), speeds: take(r.speeds), room: take(r.room),
     past: r.past.map(({ at, values }) => ({ at, values: take(values) })),
     lights: {
-      ...r.lights, due: take(r.lights.due), made: from.map((i) => (i < 0 ? 1 : r.lights.made[i])), // 1: a new stream starts at its source
+      ...r.lights, due: take(r.lights.due), made: from.map((i) => (i < 0 ? 1 : r.lights.made[i]!)), // 1: a new stream starts at its source
       all: r.lights.all.map((light) => ({ ...light, lane: from.indexOf(light.lane) })),
     },
   };
@@ -196,12 +199,12 @@ const ease = (f: number) => { const t = clamp(f, 0, 1); return t * t * t * (t * 
 /** Finds the values from some time ago. */
 function valuesAt(past: River["past"], then: number, last = past.length - 1) {
   let i = last;
-  while (i > 0 && past[i].at > then) i--;
-  const a = past[i], b = past[Math.min(past.length - 1, i + 1)], f = b.at > a.at ? clamp((then - a.at) / (b.at - a.at), 0, 1) : 0;
-  return { i, values: a.values.map((value, k) => value + (b.values[k] - value) * f) };
+  while (i > 0 && past[i]!.at > then) i--;
+  const a = past[i]!, b = past[Math.min(past.length - 1, i + 1)]!, f = b.at > a.at ? clamp((then - a.at) / (b.at - a.at), 0, 1) : 0;
+  return { i, values: a.values.map((value, k) => value + (b.values[k]! - value) * f) };
 }
 
-function courseOf({ values, room: rooms, full, past, clock }: River, width: number, swell: number) {
+function courseOf({ values, room: rooms, full, past, clock }: River, width: number, swell: number, names: number) {
   const count = values.length, height = heightOf(count), scale = WIDE / full;
   const wideOf = (value: number) => (value > 0.01 ? Math.max(2, value * scale) : 0);
   const inlets: number[] = [], now = rooms.map(wideOf), sum = now.reduce((a, b) => a + b, 0);
@@ -211,13 +214,13 @@ function courseOf({ values, room: rooms, full, past, clock }: River, width: numb
 
   const steps = Array.from({ length: POINTS + 1 }, (_, k) => (k / POINTS) * width), dx = width / POINTS;
   // The river runs where most of the water comes in, so the big streams turn the least.
-  const most = sum ? now.reduce((all, w, i) => all + w * inlets[i], 0) / sum : height / 2, middle = most * 0.7 + (height * 0.55) * 0.3;
+  const most = sum ? now.reduce((all, w, i) => all + w * inlets[i]!, 0) / sum : height / 2, middle = most * 0.7 + (height * 0.55) * 0.3;
   const bed = (x: number) => middle + 13 * Math.sin((x / width) * 5 - 2.6) * ease((x / width - 0.25) / 0.5);
   const lanes: Stream[] = values.map(() => ({ middle: [], half: [], wide: [] }));
   // How far each stream has to come to join the others. The nearest ones meet first.
   let above = -sum / 2;
-  const far = now.map((w, i) => { const at = middle + above + w / 2; above += w; return Math.min(1, Math.abs(inlets[i] - at) / 126); });
-  const from = Math.min(NAMES, width * 0.5);
+  const far = now.map((w, i) => { const at = middle + above + w / 2; above += w; return Math.min(1, Math.abs(inlets[i]! - at) / 126); });
+  const from = Math.min(names, width * 0.5);
   let last = past.length - 1;
   steps.forEach((x, k) => {
     const then = valuesAt(past, clock - x / SWELL, last), wide = then.values.map(wideOf);
@@ -225,37 +228,37 @@ function courseOf({ values, room: rooms, full, past, clock }: River, width: numb
     const lean = Math.hypot(1, (bed(x + 1) - bed(x - 1)) / 2);
     let offset = -wide.reduce((p, q) => p + q, 0) / 2;
     wide.forEach((w, i) => {
-      const joined = ease((x - from) / (width * (0.64 + 0.24 * far[i]) - from));
-      lanes[i].middle.push(inlets[i] + (bed(x) + (offset + w / 2) * lean - inlets[i]) * joined);
-      lanes[i].wide.push(w);
+      const joined = ease((x - from) / (width * (0.64 + 0.24 * far[i]!) - from));
+      lanes[i]!.middle.push(inlets[i]! + (bed(x) + (offset + w / 2) * lean - inlets[i]!) * joined);
+      lanes[i]!.wide.push(w);
       offset += w;
       // Side by side, the streams keep their own water for a while. Its edges curl.
       if (k && i && swell) {
-        const thin = Math.min(w, wide[i - 1]), curl = swell * joined * Math.min(1.9, thin * 0.22) * Math.sin(x / 13 - clock * 3.4 + i * 2.1);
-        lanes[i].middle[k] += curl / 2; lanes[i].wide[k] -= curl;
-        lanes[i - 1].middle[k] += curl / 2; lanes[i - 1].wide[k] += curl;
+        const thin = Math.min(w, wide[i - 1]!), curl = swell * joined * Math.min(1.9, thin * 0.22) * Math.sin(x / 13 - clock * 3.4 + i * 2.1);
+        lanes[i]!.middle[k]! += curl / 2; lanes[i]!.wide[k]! -= curl;
+        lanes[i - 1]!.middle[k]! += curl / 2; lanes[i - 1]!.wide[k]! += curl;
       }
     });
   });
   for (const lane of lanes) {
     lane.half = lane.wide.map((w, k) => {
-      const slope = (lane.middle[Math.min(POINTS, k + 1)] - lane.middle[Math.max(0, k - 1)]) / (dx * (k && k < POINTS ? 2 : 1));
+      const slope = (lane.middle[Math.min(POINTS, k + 1)]! - lane.middle[Math.max(0, k - 1)]!) / (dx * (k && k < POINTS ? 2 : 1));
       return (w / 2) * Math.hypot(1, slope);
     });
   }
-  return { lanes, tops: inlets.map((at, i) => at - now[i] / 2 - NAME) };
+  return { lanes, tops: inlets.map((at, i) => at - now[i]! / 2 - NAME) };
 }
 
 /** The outline of a stream, 100 wide, to be stretched to size. */
 function outline({ middle, half, wide }: Stream) {
   if (!wide.some((w) => w > 0)) return "";
   // A hair more at the bottom, so no light shows between two streams.
-  return `M${curve(middle.map((y, k) => y - half[k]))}L${curve(middle.map((y, k) => y + half[k] + 0.35), true)}Z`;
+  return `M${curve(middle.map((y, k) => y - half[k]!))}L${curve(middle.map((y, k) => y + half[k]! + 0.35), true)}Z`;
 }
 /** A smooth line through a height at every point. */
 function curve(heights: number[], back = false) {
-  const at = (k: number) => `${((k / POINTS) * 100).toFixed(2)} ${heights[k].toFixed(2)}`;
-  const between = (k: number, next: number) => `${(((k + next) / 2 / POINTS) * 100).toFixed(2)} ${((heights[k] + heights[next]) / 2).toFixed(2)}`;
+  const at = (k: number) => `${((k / POINTS) * 100).toFixed(2)} ${heights[k]!.toFixed(2)}`;
+  const between = (k: number, next: number) => `${(((k + next) / 2 / POINTS) * 100).toFixed(2)} ${((heights[k]! + heights[next]!) / 2).toFixed(2)}`;
   let d = at(back ? POINTS : 0);
   for (let i = 1; i < POINTS; i++) { const k = back ? POINTS - i : i; d += `Q${at(k)} ${between(k, back ? k - 1 : k + 1)}`; }
   return `${d}L${at(back ? 0 : POINTS)}`;
@@ -270,21 +273,22 @@ function TrafficRiverMap({ className, style, ...props }: React.ComponentProps<"d
 }
 
 /** The name and the number of each source, above its stream. */
-function TrafficRiverSources({ className, classNames, ...props }: Omit<React.ComponentProps<"ul">, "children"> & { classNames?: ClassNames<"source" | "name" | "value"> }) {
+function TrafficRiverSources({ className, classNames, ...props }: Omit<React.ComponentProps<"ul">, "children"> & { classNames?: ClassNames<"source" | "name" | "value" | "extra"> }) {
   const { lanes, full, names, picked, pick, print } = useTrafficRiver();
   // Where they are first drawn, also on the server. From then on the river carries them.
-  const [tops] = React.useState(() => courseOf(clear(lanes.map((lane) => lane.value), full), 400, 0).tops);
+  const [tops] = React.useState(() => courseOf(clear(lanes.map((lane) => lane.value), full), 400, 0, roomForNames(lanes)).tops);
   return (
     <ul data-slot="traffic-river-sources" className={cn("pointer-events-none absolute inset-0", className)} {...props}>
-      {lanes.map(({ label, value }, i) => (
+      {lanes.map(({ label, value, extra }, i) => (
         <li
           key={i} data-slot="traffic-river-sources-source" ref={(name) => { if (!name) return; const all = names.current; all.set(i, name); return () => { all.delete(i); }; }}
-          className={cn("pointer-events-auto absolute left-6 top-0 flex max-w-36 gap-1.5 whitespace-nowrap text-sm leading-[21px] transition-opacity duration-300", picked !== null && picked !== i && "opacity-40", classNames?.source)}
+          className={cn("pointer-events-auto absolute left-6 top-0 flex gap-1.5 whitespace-nowrap text-sm leading-[21px] transition-opacity duration-300", picked !== null && picked !== i && "opacity-40", roomForNames(lanes) > 150 ? "max-w-64" : "max-w-36", classNames?.source)}
           style={{ transform: `translateY(${tops[i] ?? 0}px)` }}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") pick(i); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") pick(null); }}
         >
           <span data-slot="traffic-river-sources-name" className={cn("truncate font-medium", classNames?.name)}>{label}</span>
           <span data-slot="traffic-river-sources-value" className={cn("text-muted-foreground tabular-nums", classNames?.value)}><Count value={value} print={print} /></span>
+          {extra && <span data-slot="traffic-river-sources-extra" className={cn("font-medium text-sale tabular-nums", classNames?.extra)}>{extra}</span>}
         </li>
       ))}
     </ul>
@@ -302,7 +306,7 @@ function TrafficRiverWater({
   React.useImperativeHandle(ref, () => box.current as HTMLDivElement);
   const seen = useInView(box);
   const [start] = React.useState(() => clear(lanes.map((lane) => lane.value), full));
-  const [still] = React.useState(() => courseOf(start, 400, 0).lanes);
+  const [still] = React.useState(() => courseOf(start, 400, 0, roomForNames(lanes)).lanes);
   const river = React.useRef(start);
   const known = React.useRef(lanes.map((lane) => lane.label));
   const courses = React.useRef<Stream[]>(still);
@@ -320,20 +324,20 @@ function TrafficRiverWater({
     lanes.forEach(({ value }, i) => {
       if (calm) { r.values[i] = value; r.speeds[i] = 0; return; }
       // Springs with just enough damping to settle without going past.
-      for (let k = 0; k < 2; k++) { r.speeds[i] += ((value - r.values[i]) * 49 - 14 * r.speeds[i]) * (dt / 2); r.values[i] += r.speeds[i] * (dt / 2); }
+      for (let k = 0; k < 2; k++) { r.speeds[i]! += ((value - r.values[i]!) * 49 - 14 * r.speeds[i]!) * (dt / 2); r.values[i]! += r.speeds[i]! * (dt / 2); }
     });
     r.full = calm ? full : r.full + (full - r.full) * Math.min(1, dt * 5);
     r.past.push({ at: r.clock, values: [...r.values] });
-    while (r.past.length > 2 && r.past[1].at < r.clock - width / SWELL - 0.1) r.past.shift();
+    while (r.past.length > 2 && r.past[1]!.at < r.clock - width / SWELL - 0.1) r.past.shift();
     if (calm) r.past = [{ at: r.clock, values: [...r.values] }];
-    const passing = valuesAt(r.past, r.clock - NAMES / SWELL).values;
-    r.room = r.room.map((room, i) => (calm ? r.values[i] : Math.max(r.values[i], room + (Math.max(passing[i], r.values[i]) - room) * Math.min(1, dt * 7))));
+    const edge = roomForNames(lanes), passing = valuesAt(r.past, r.clock - edge / SWELL).values;
+    r.room = r.room.map((room, i) => (calm ? r.values[i]! : Math.max(r.values[i]!, room + (Math.max(passing[i]!, r.values[i]!) - room) * Math.min(1, dt * 7))));
 
-    const { lanes: course, tops } = courseOf(r, width, calm ? 0 : Math.min(1, r.clock));
+    const { lanes: course, tops } = courseOf(r, width, calm ? 0 : Math.min(1, r.clock), edge);
     courses.current = course;
     const shapes = course.map(outline);
     const draw = (part: string, d: string) => el.querySelector(`[data-part="${part}"]`)?.setAttribute("d", d);
-    shapes.forEach((d, i) => { draw(`lane-${i}`, d); draw(`bed-${i}`, bedOf(course[i])); });
+    shapes.forEach((d, i) => { draw(`lane-${i}`, d); draw(`bed-${i}`, bedOf(course[i]!)); });
     draw("mix", shapes.join(""));
     names.current.forEach((name, i) => { name.style.transform = `translateY(${tops[i]?.toFixed(2)}px)`; });
   });
