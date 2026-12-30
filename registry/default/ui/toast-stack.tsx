@@ -139,6 +139,8 @@ function ToastStackRoot({
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [tapped]);
+  // A sheet can leave with the focus in it, and not every browser sends a blur for that.
+  React.useEffect(() => { if (focused && !root.current?.contains(document.activeElement)) setFocused(false); }, [focused, all]);
   // The last sheet can leave from under the pointer without the pointer ever leaving.
   const empty = all.length === 0;
   const [wasEmpty, setWasEmpty] = React.useState(empty);
@@ -214,6 +216,12 @@ function ToastStackRoot({
 const tilt = (n: number) => [-1.1, 0.9, -0.5, 1.3, -0.8, 0.6][n % 6]!;
 const nudge = (n: number) => [3, -4, 2, 4, -3, -2][n % 6]!;
 const swing = (x: number) => 9 * Math.tanh(x / 260);
+
+/** Hands the focus to a sheet that stays, for people who use the keyboard. */
+function focusNext(from: Element) {
+  const sheet = from.closest("[data-slot=toast-stack-sheet]");
+  ((sheet?.previousElementSibling ?? sheet?.nextElementSibling) as HTMLElement | null | undefined)?.focus({ preventScroll: true });
+}
 
 type Point = [number, number];
 /** The part of a sheet on one side of a fold. `f` is how far the fold is from the corner, in the direction `u`. */
@@ -319,7 +327,7 @@ function Sheet({ item, place, up, spread, running, duration, measure, onTap, cla
 
   // On its way out.
   React.useEffect(() => {
-    if (!leaving) return;
+    if (!leaving) { over.set(0); return; } // shown again before it was gone, so it lies flat again
     const done = () => remove(item);
     if (calm) { const run = animate(opacity, 0, { duration: 0.15, onComplete: done }); return () => run.stop(); }
     if (leaving === "turn") { const run = animate(over, 1, { duration: 0.7, delay: (item.wait ?? 0) * 0.07, ease: [0.45, 0.05, 0.55, 0.95], onComplete: done }); return () => run.stop(); }
@@ -353,9 +361,8 @@ function Sheet({ item, place, up, spread, running, duration, measure, onTap, cla
       onKeyDown={(e) => {
         if (e.key !== "Escape" && e.key !== "Delete" && e.key !== "Backspace") return;
         e.preventDefault();
-        const next = (e.currentTarget.previousElementSibling ?? e.currentTarget.nextElementSibling) as HTMLElement | null;
+        focusNext(e.currentTarget);
         dismiss(id);
-        next?.focus({ preventScroll: true });
       }}
       onPointerDown={(e) => {
         if ((e.pointerType === "mouse" && e.button) || (e.target as Element).closest("button, a, input, textarea, select")) return;
@@ -468,7 +475,12 @@ function ToastStackClose({ className, children, onClick, ...props }: React.Compo
   return (
     <button
       type="button" aria-label={words.close} data-slot="toast-stack-close"
-      onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) dismiss(id); }}
+      onClick={(e) => {
+        onClick?.(e);
+        if (e.defaultPrevented) return;
+        if (!e.detail) focusNext(e.currentTarget); // pressed with the keyboard
+        dismiss(id);
+      }}
       className={cn("relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none transition-colors after:absolute after:-inset-1.5 after:left-0 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     >
