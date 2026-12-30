@@ -95,11 +95,13 @@ export const notes: Record<string, Notes> = {
   "post-lift": {
     parts: [
       { part: "PostLift", about: "Compares the days inside a window with a usual day, which is the middle value of all the other days.", props: [
-        ["days", "{ label: string, value: number }[]", "required", "One entry for each day. Labels must be unique."],
+        ["days", "PostLiftDay[]", "required", "One entry for each day. Labels must be unique."],
         ["defaultValue", "[start, end]", "[0, 4]", "The first compared day, and the one after the last. [12, 16] is four days."],
         ["value", "[start, end]", "none", "Set it with onValueChange to control the window yourself."],
         ["onValueChange", "(range) => void", "none", "Called when the window moves to other days."],
         ["threshold", "number", "1.5", "How many times a usual day counts as a real change. A rule of thumb, not a statistical test."],
+        ["usual", "number", "the middle value", "Your own usual day, when you work it out another way."],
+        ["trend", "\"up\" | \"flat\" | \"down\"", "from threshold", "Your own verdict, when you have a better test than the threshold."],
         ["format", "Intl.NumberFormatOptions", "whole numbers", "Such as { notation: \"compact\" }."],
         ["locale", "string", "\"en-US\"", "How numbers are written."],
       ] },
@@ -113,6 +115,7 @@ export const notes: Record<string, Notes> = {
       { part: "PostLift.Badge", about: "A tag above the window with how many times a usual day it is.", props: [["children", "ReactNode", "\"usual\"", "Words after the number, in place of the label called badge."]] },
       { part: "PostLift.Axis", about: "The first and last day, below the chart.", props: [["classNames", "{ first, last }", "none", "The two days."]] },
     ],
+    types: "A PostLiftDay is { label: string, value: number, aside?: boolean }. A day set aside does not count, such as one that is not over yet, and is drawn as an outline.",
     colors: "The window and its bars use --visitor. The badge turns to --sale above usual, and to --destructive below.",
     keys: "Tab to the window or one of its edges, then use the left and right arrow keys.",
   },
