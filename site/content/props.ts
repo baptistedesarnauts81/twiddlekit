@@ -152,9 +152,9 @@ export const notes: Record<string, Notes> = {
       { part: "TrafficRiver.Note", about: "The biggest source, or the share of the one someone points at." },
       { part: "TrafficRiver.Map", about: "Holds the water and the names. It gets higher with more than six streams." },
       { part: "TrafficRiver.Water", about: "The streams and the river, with small lights that the current carries along. Rest the pointer on the water to part it and to follow one source.", props: [["classNames", "{ bed, stream, river, lights }", "none", "The ground, each stream, the river they make, and the canvas with the lights."]] },
-      { part: "TrafficRiver.Sources", about: "The name and the number of each source, above its stream.", props: [["classNames", "{ source, name, value }", "none", "A source and what is written in it."]] },
+      { part: "TrafficRiver.Sources", about: "The name and the number of each source, above its stream.", props: [["classNames", "{ source, name, value, extra }", "none", "A source and what is written in it."]] },
     ],
-    types: "A TrafficSource is { label: string, value: number, color?: string }. Without a color, each source gets its own shade of the river.",
+    types: "A TrafficSource is { label: string, value: number, extra?: string, color?: string }. The extra text comes after the number, such as what a source sold. Without a color, each source gets its own shade of the river.",
     colors: "The shades are made from --river, which starts as --visitor. Change it with className=\"[--river:var(--sale)]\".",
   },
   "promo-ticket": {
