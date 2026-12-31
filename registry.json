@@ -1089,6 +1089,142 @@
       "docs": "In a Next.js server component, use the plain names, such as CableCarLine instead of CableCar.Line. Files go to the address you give sendTo in use-uploads."
     },
     {
+      "name": "address-fix",
+      "type": "registry:ui",
+      "title": "Address fix",
+      "description": "A 404 page with a spellcheck for the address. Point at a page and the wrong words are pulled straight, until 404 reads 200.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/address-fix.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/ui/rolling-number.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/addresses.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as AddressFixField instead of AddressFix.Field."
+    },
+    {
+      "name": "link-mender",
+      "type": "registry:ui",
+      "title": "Link mender",
+      "description": "A 404 page where the broken link hangs by a thread. Pull the two halves together, and you hear which link to repair.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/link-mender.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)",
+          "sale": "oklch(0.68 0.16 154)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)",
+          "sale": "oklch(0.74 0.17 155)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as LinkMenderLink instead of LinkMender.Link."
+    },
+    {
+      "name": "porthole",
+      "type": "registry:ui",
+      "title": "Porthole",
+      "description": "A 404 page where the zero is a hole with your own pages behind it. Look around in it, then go through to the page.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/porthole.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as PortholeCode instead of Porthole.Code."
+    },
+    {
+      "name": "fetch-dog",
+      "type": "registry:ui",
+      "title": "Fetch dog",
+      "description": "A 404 page with a balloon dog. Throw the ball, and it comes back with the page closest to the wrong address.",
+      "dependencies": [
+        "motion"
+      ],
+      "files": [
+        {
+          "path": "registry/default/ui/fetch-dog.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/default/lib/fetch-dog.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/lib/addresses.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/default/lib/twiddlekit.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "visitor": "oklch(0.59 0.23 263)"
+        },
+        "dark": {
+          "visitor": "oklch(0.66 0.19 262)"
+        }
+      },
+      "categories": [
+        "everyday"
+      ],
+      "docs": "In a Next.js server component, use the plain names, such as FetchDogYard instead of FetchDog.Yard."
+    },
+    {
       "name": "fanfold-invoices",
       "type": "registry:ui",
       "title": "Fanfold invoices",

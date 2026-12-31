@@ -46,6 +46,10 @@ const words: Record<string, string[]> = {
   "undo-shredder": ["delete", "remove", "trash", "undo"],
   "upload-pocket": ["file upload", "uploader", "dropzone", "drag and drop", "attachments", "input", "form"],
   "cable-car": ["file upload", "upload status", "progress", "uploads", "loader"],
+  "address-fix": ["404", "not found", "error page", "did you mean", "broken link", "typo", "url", "spellcheck", "search"],
+  "link-mender": ["404", "not found", "error page", "broken link", "report", "dead link", "string"],
+  porthole: ["404", "not found", "error page", "lost", "window", "hole", "zoom", "preview"],
+  "fetch-dog": ["404", "not found", "error page", "did you mean", "broken link", "mascot", "character", "balloon", "game"],
   "fanfold-invoices": ["billing", "invoice", "receipts", "payments", "history", "list"],
   "team-chairs": ["billing", "seats", "team", "members", "quantity", "pricing", "slider"],
   "usage-runway": ["billing", "usage", "quota", "limit", "credits", "budget", "forecast", "chart", "slider"],
@@ -73,6 +77,7 @@ const alternate = (e: CommandPaletteEvent) => e.metaKey || e.ctrlKey;
 const elsewhere: Record<string, string> = {
   "command-palette": "You're using it right now. On its page you can try it in a shop, with music and with emoji.",
   spotlight: "It darkens the whole page around the thing it explains. Take the tour on its page.",
+  porthole: "You go through the hole, and the page behind it fills the whole window. Try it on its page.",
 };
 
 /** The same component in the preview as on its page. */

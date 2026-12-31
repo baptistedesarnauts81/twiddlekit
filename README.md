@@ -41,6 +41,10 @@ The site counts how often each component is installed, and nothing about who ins
 | `undo-shredder` | Deletes things by shredding them. The strips fall one by one as the time to undo runs out. |
 | `upload-pocket` | Drop files on a stitched pocket. Its dashed outline is a seam that opens for them, and is sewn shut as they upload. |
 | `cable-car` | Upload status on a cable. Each file rides up in a cabin, big ones make it sag, and a failed one rolls back down. |
+| `address-fix` | A 404 page with a spellcheck for the address. Point at a page and it is pulled straight, until 404 reads 200. |
+| `link-mender` | A 404 page where the broken link hangs by a thread. Pull the halves together, and you hear which link to repair. |
+| `porthole` | A 404 whose zero is a hole with your own pages behind it. Look around in it, then go through. |
+| `fetch-dog` | A 404 page with a balloon dog. Throw the ball, and it comes back with the page closest to the address. |
 | `approval-punch` | An AI agent asks before it acts. Punch its slip to allow it, or push it back into the slot. |
 | `source-threads` | Sentences sewn to their sources. Pull a small tag, and the source hangs on the thread. |
 | `command-palette` | Search and actions on ⌘K. The key unfolds into the palette, and folds back when it closes. |
@@ -111,6 +115,10 @@ import { Globe } from "@/components/ui/globe";
 | `UndoShredder` | `List`, `Sheet`, `Button`, `Slot`, `Undo` |
 | `UploadPocket` | `Files`, `Front`, `Title`, `Description`, `Browse`, `Peek` |
 | `CableCar` | `Line`, `Title`, `Time`, `Pause`, `List` |
+| `AddressFix` | `Status`, `Field`, `Matches` |
+| `LinkMender` | `Source`, `Link`, `Note`, `Button` |
+| `Porthole` | `Code`, `Pages` |
+| `FetchDog` | `Yard`, `Page`, `Button` |
 | `ApprovalPunch` | `Slip`, `Title`, `Detail`, `Choices`, `Choice`, `Result` |
 | `SourceThreads` | `Claim`, `Tag`, `List` |
 | `CommandPalette` | `Trigger`, `Key`, `Panel`, `Input`, `List`, `Group`, `Item`, `Name`, `Empty`, `Preview`, `Footer` |

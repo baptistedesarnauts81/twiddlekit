@@ -710,6 +710,69 @@ export const notes: Record<string, Notes> = {
     types: "A status is \"ready\", \"waiting\", \"uploading\", \"paused\", \"failed\" or \"done\", and progress goes from 0 to 1. useUploads keeps such a list and uploads it, three at a time: give it send, with sendTo(\"/api/upload\") or your own function. The upload pocket takes the same list, so both can show the same files.",
     colors: "The cabins use --visitor, and the flag at the end --sale.",
   },
+  "address-fix": {
+    parts: [
+      { part: "AddressFix", about: "Holds the address and the pages of your site.", props: [
+        ["pages", "SitePage[]", "required", "The pages of your site: { href, title, words }. The words are optional: other names for a page, or an address it had before."],
+        ["address", "string", "read from the browser", "The address that doesn't exist. Leave it out on your 404 page."],
+        ["start", "string[]", "the first pages", "The href of each page to show when nothing comes close."],
+        ["count", "number", "3", "How many pages to suggest."],
+        ["onGo", "(page: SitePage) => void", "opens the page", "Opens a page your way, such as (page) => router.push(page.href)."],
+      ] },
+      { part: "AddressFix.Status", about: "404, or 200 once there is a page at the address. Children replace the words beside it.", props: [["classNames", "{ number, word }", "none", "The number, and the words beside it."]] },
+      { part: "AddressFix.Field", about: "The address, with a wavy line under each wrong word. It is a field, so people can put it right themselves.", props: [["classNames", "{ input, letter, mark }", "none", "The field itself, the place of one letter, and the line under it (a stroke)."]] },
+      { part: "AddressFix.Matches", about: "The pages that come closest. Point at one and its address rolls in. For rows of your own, give it a function that gets the page.", props: [["classNames", "{ heading, list, page, title, address }", "none", "The line above the pages, the list, one row, and its two lines."]] },
+    ],
+    types: "The pages can come from your sitemap or your content folder, and a few thousand of them are no problem.",
+    colors: "The lines use --wrong, which starts as --destructive, and --right, which starts as --sale. Change them with className=\"[--right:var(--primary)]\".",
+    keys: "In the address, Enter opens the closest page, Escape puts the old address back, and the down arrow goes to the pages. There, the up and down arrows go from one to the next.",
+  },
+  "link-mender": {
+    parts: [
+      { part: "LinkMender", about: "Holds the broken link and where it came from.", props: [
+        ["onMend", "({ address, from }) => void | Promise<void>", "none", "Called when the halves meet, with the address that doesn't exist and the page the link is on. Return a promise and the thread waits for it. Throw an error and it comes loose again, with the error's message under it."],
+        ["address", "string", "read from the browser", "The address that doesn't exist. Leave it out on your 404 page."],
+        ["from", "{ href: string; title: string } | null", "read from the browser", "The page the link is on. Browsers often tell only the site, and not the page. null is for when it isn't known."],
+      ] },
+      { part: "LinkMender.Source", about: "Where the broken link is, with a link back there. Children replace all of it.", props: [["classNames", "{ link }", "none", "The link back."]] },
+      { part: "LinkMender.Link", about: "The broken address, and the thread that pulls it back together. A long address loses its beginning. It takes its size from its own text, so change that with a text size.", props: [["classNames", "{ half, thread, ring }", "none", "Each half of the address, the drawing of the thread (a stroke), and the ring at its end (a fill)."]] },
+      { part: "LinkMender.Note", about: "Says what to do and how the report goes. Children replace the first of these." },
+      { part: "LinkMender.Button", about: "Pulls the thread for whoever doesn't use a pointer. Afterwards it leads back to where the link was, if that is known. Children replace its first words." },
+    ],
+    colors: "The thread is --thread, which starts as --visitor, and --done once it is mended, which starts as --sale. Change them with className=\"[--thread:var(--primary)]\".",
+    keys: "Tab to the button and press Enter. The thread pulls itself.",
+  },
+  porthole: {
+    parts: [
+      { part: "Porthole", about: "Holds the pages behind the hole.", props: [
+        ["pages", "PortholePage[]", "required", "Where people can go, the best first: { href, title, view, at }. Three is a good number."],
+        ["onGo", "(page: PortholePage) => void | false", "opens the page", "Opens a page your way, such as (page) => router.push(page.href). It is called once the page fills the window. Return false, or a promise of it, to come back out of the hole."],
+      ] },
+      { part: "Porthole.Code", about: "The number. Its first zero is the hole. Point at it or slide a finger to look around, and press it to go through.", props: [
+        ["children", "string", "\"404\"", "Another number, such as 500."],
+        ["classNames", "{ digit, hole, wall, view }", "none", "The other digits, the hole, the wall inside it, and the pages behind it."],
+      ] },
+      { part: "Porthole.Pages", about: "The names of the pages. Point at one to see it through the hole. For links of your own, give it a function that gets the page.", props: [["classNames", "{ link }", "none", "One of the names."]] },
+    ],
+    types: "A view is what the page looks like, in a box as large as the window: a screenshot, or anything you can render, without links of its own. at is the spot of the page to show in the hole, from the left and from the top, such as [0.7, 0.4].",
+    colors: "The wall of the hole is --wall, a darker version of your background. Change it with className=\"[--wall:var(--primary)]\".",
+    keys: "Tab to the hole or to a name, and press Enter to go through.",
+  },
+  "fetch-dog": {
+    parts: [
+      { part: "FetchDog", about: "Holds the pages, and the one it has brought.", props: [
+        ["pages", "SitePage[]", "none", "The pages of your site: { href, title, words }. It brings the closest one first, then the next. The words are optional: other names for a page, or an address it had before."],
+        ["address", "string", "read from the browser", "The address that doesn't exist. Leave it out on your 404 page."],
+        ["onFetch", "({ address, times }) => SitePage | null | Promise<…>", "none", "Finds a page your way, such as with your own search. The dog stays away for as long as it takes, and null makes it come back with nothing. times counts from 0."],
+        ["onGo", "(page: SitePage) => void", "opens the page", "Opens a page your way, such as (page) => router.push(page.href)."],
+      ] },
+      { part: "FetchDog.Yard", about: "The dog and its ball. Throw the ball to either side by hand, or tap it. Screen readers skip it, because the button does the same.", props: [["classNames", "{ dog, ball, paper, ground }", "none", "The dog, the ball, the page in its mouth, and the line it stands on (a stroke)."]] },
+      { part: "FetchDog.Page", about: "The page it brought, as a link. Before that, what to do. For a card of your own, give it a function that gets the page.", props: [["classNames", "{ card, title, address, note }", "none", "The link, its two lines, and the words when there is no page."]] },
+      { part: "FetchDog.Button", about: "Throws the ball. Children replace its words." },
+    ],
+    colors: "The dog is --dog, which starts as --visitor, and the ball is --ball, a yellow. Change them with className=\"[--dog:var(--primary)]\".",
+    keys: "Tab to the button and press Enter, then Tab back to the page it brought.",
+  },
   "fanfold-invoices": {
     parts: [
       { part: "FanfoldInvoices", about: "Holds the invoices, the latest first.", props: [

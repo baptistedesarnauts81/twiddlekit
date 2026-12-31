@@ -139,6 +139,14 @@ const views = {
     });
     return demo.screenshot();
   },
+  // Back with a page.
+  async "fetch-dog"(page, demo) {
+    await demo.locator('[data-slot="fetch-dog-button"]').click();
+    await page.mouse.move(0, 0);
+    await demo.locator('[data-slot="fetch-dog-card"]').waitFor();
+    await page.waitForTimeout(1500);
+    return demo.screenshot();
+  },
   // With most of the code in, on the card it is on.
   async "code-field"(page) {
     await page.locator('[data-slot="code-field-input"]').first().pressSequentially("4829", { delay: 80 });
