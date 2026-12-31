@@ -19,7 +19,8 @@ export const managers = ["npm", "pnpm", "yarn", "bun"] as const;
 export type Manager = (typeof managers)[number];
 const run: Record<Manager, string> = { npm: "npx", pnpm: "pnpm dlx", yarn: "yarn dlx", bun: "bunx --bun" };
 export const shadcn = (manager: Manager, args: string) => `${run[manager]} shadcn@latest ${args}`;
-export const addCommand = (manager: Manager, name: string) => shadcn(manager, `add ${site.repo}/${name}`);
+/** Downloads from the site and not from GitHub, so that installs can be counted. */
+export const addCommand = (manager: Manager, name: string) => shadcn(manager, `add ${site.url}/r/${name}.json`);
 /** Teaches a coding agent the whole library. The skill is in the repository's skills folder. */
 export const skillCommand = (manager: Manager) => `${manager === "bun" ? "bunx" : run[manager]} skills add ${site.repo}`;
 

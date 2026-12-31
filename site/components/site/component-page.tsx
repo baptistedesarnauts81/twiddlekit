@@ -89,7 +89,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
               <div className="grid min-h-[440px] grid-cols-1 place-items-center py-2"><React.Suspense fallback={<div aria-hidden className={cn("w-full", pageRoom ?? room)} />}><Demo controls /></React.Suspense></div>
               <p className="pt-5 text-center text-[15px] text-muted-foreground">{hint}</p>
             </div>
-          ) : <CodeBlock html={details.usage} title={`${name}-demo.tsx`} />}
+          ) : <CodeBlock name={name} html={details.usage} title={`${name}-demo.tsx`} />}
         </div>
 
         <div className="mx-auto mt-16 grid max-w-[820px] grid-cols-1 gap-16">
@@ -99,7 +99,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
           {view === "demo" && (
             <section className="grid grid-cols-1 gap-4">
               <h2 className={heading}>Use it</h2>
-              <CodeBlock html={details.usage} title={`${name}-demo.tsx`} />
+              <CodeBlock name={name} html={details.usage} title={`${name}-demo.tsx`} />
             </section>
           )}
           {note.parts.length > 0 && (
@@ -128,7 +128,7 @@ export function ComponentPage({ name, details }: { name: string; details: Detail
                 {details.files.map((f) => <button key={f.target} type="button" aria-pressed={f.target === file} onClick={() => setFile(f.target)} className={cn("h-11 cursor-pointer rounded-full px-4 font-mono text-[13px] text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground", focus)}>{f.target.split("/").pop()}</button>)}
               </div>
             )}
-            <CodeBlock html={details.files.find((f) => f.target === file)!.html} title={file} tall />
+            <CodeBlock name={name} html={details.files.find((f) => f.target === file)!.html} title={file} tall />
           </section>
           <Link href={`/components/${next.name}`} className={cn("flex items-center justify-between gap-6 rounded-[28px] bg-primary px-7 py-8 text-primary-foreground", focus)}>
             <span><span className="block text-sm opacity-75">Next component</span><span className="text-3xl font-semibold tracking-tight">{next.title}</span></span>

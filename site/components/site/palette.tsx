@@ -9,6 +9,7 @@ import { addCommand, site, soon, titleOf } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { useGo, usePath } from "./go";
 import { useDark } from "./theme";
+import { countCopy } from "./visits";
 
 /** Other words people may use for a component. Its title and description count too. */
 const words: Record<string, string[]> = {
@@ -93,7 +94,7 @@ export function Palette() {
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const copy = (name: string) => {
     const say = (what: string) => { setCopied(what); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(""), 1800); };
-    navigator.clipboard.writeText(addCommand("npm", name)).then(() => say(name), () => say("!"));
+    navigator.clipboard.writeText(addCommand("npm", name)).then(() => { say(name); countCopy(name, "command"); }, () => say("!"));
   };
   const visit = (href: string) => Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener" }).click();
   const said = copied === "!" ? "Copying is blocked here" : copied && "Copied";

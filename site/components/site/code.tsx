@@ -4,14 +4,16 @@ import * as React from "react";
 import { addCommand, managers, shadcn, skillCommand, soon, type Manager } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { Choice, Copy } from "./controls";
+import { countCopy } from "./visits";
 
-export function CodeBlock({ html, title, tall }: { html: string; title: string; tall?: boolean }) {
+/** Code with a copy button. With the name of a component, its copies are counted. */
+export function CodeBlock({ html, title, tall, name }: { html: string; title: string; tall?: boolean; name?: string }) {
   const code = React.useRef<HTMLDivElement>(null);
   return (
     <figure className="overflow-hidden rounded-2xl bg-muted">
       <figcaption className="flex items-center justify-between py-1.5 pl-5 pr-1.5 text-sm text-muted-foreground">
         <span className="min-w-0 truncate">{title}</span>
-        <Copy text={() => code.current?.textContent ?? ""} className="text-foreground hover:bg-card" />
+        <Copy text={() => code.current?.textContent ?? ""} onCopied={() => name && countCopy(name, "code")} className="text-foreground hover:bg-card" />
       </figcaption>
       {/* Made from our own source files at build time. */}
       <div ref={code} tabIndex={0} role="region" aria-label={title} className={cn("code overflow-auto px-5 pb-5", tall && "max-h-[520px]")} dangerouslySetInnerHTML={{ __html: html }} />
@@ -41,13 +43,13 @@ export function Managers() {
 }
 
 /** One command, ready to copy. */
-export function Line({ text, children }: { text: string; children?: React.ReactNode }) {
+export function Line({ text, children, onCopied }: { text: string; children?: React.ReactNode; onCopied?: () => void }) {
   return (
     <div className="rounded-2xl bg-muted p-2">
       {children}
       <div className="flex items-center gap-2 pl-3">
         <code tabIndex={0} className="quiet-scroll min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-3 font-mono text-sm">{text}</code>
-        <Copy text={text} className="bg-primary text-primary-foreground" />
+        <Copy text={text} onCopied={onCopied} className="bg-primary text-primary-foreground" />
       </div>
     </div>
   );
@@ -56,7 +58,7 @@ export function Line({ text, children }: { text: string; children?: React.ReactN
 /** The command that adds a component, or any other shadcn command. */
 export function Command({ name, args }: { name?: string; args?: string }) {
   const [manager] = useManager();
-  return <Line text={name ? addCommand(manager, name) : shadcn(manager, args!)}><Managers /></Line>;
+  return <Line text={name ? addCommand(manager, name) : shadcn(manager, args!)} onCopied={() => name && countCopy(name, "command")}><Managers /></Line>;
 }
 
 /** The command that adds the skill for coding agents. */

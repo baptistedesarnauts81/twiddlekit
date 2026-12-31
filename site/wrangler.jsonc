@@ -1,9 +1,20 @@
 {
-  // Hosting on Cloudflare. The site is only files, so no code runs on the server.
+  // Hosting on Cloudflare. The site is only files. A small script counts copies and installs, and runs for nothing else.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "twiddlekit",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./out", "not_found_handling": "404-page" },
+  "main": "worker/index.mjs",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // The list of components stays a plain file, because registry directories check it every hour.
+    "run_worker_first": ["/r/*", "!/r/registry.json", "/count", "/counts", "/counts/"]
+  },
+  "durable_objects": { "bindings": [{ "name": "COUNTS", "class_name": "Counts" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counts"] }],
+  // Keeps no log of requests. The privacy page promises that only totals are kept.
+  "observability": { "enabled": false },
   // No public test addresses: nobody can open the site until a domain is connected.
   "workers_dev": false,
   "preview_urls": false

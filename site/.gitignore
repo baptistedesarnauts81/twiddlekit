@@ -12,4 +12,5 @@ public/components
 public/r
 public/llms.txt
 .wrangler
+.dev.vars
 out-preview
