@@ -43,7 +43,7 @@ export function InstallPage({ item, details, snippets }: { item: Item; details: 
           <p className="text-muted-foreground">It&apos;s one <a href={`https://github.com/${site.repo}/blob/main/skills/twiddlekit/SKILL.md`} className="font-medium text-foreground underline underline-offset-4">short text file</a>, so you can read it first. Then ask for what you want, such as &ldquo;add the {item.title.toLowerCase()} to my dashboard&rdquo;.</p>
         </Step>
         <Step title="Put it on a page">
-          <CodeBlock html={details.usage} title={`${item.name}-demo.tsx`} />
+          <CodeBlock name={item.name} html={details.usage} title={`${item.name}-demo.tsx`} />
           <p className="text-muted-foreground">The dotted names, such as Globe.Country, need a client component. In a Next.js server component, use the plain names:</p>
           <CodeBlock html={snippets.server} title="app/page.tsx" />
         </Step>

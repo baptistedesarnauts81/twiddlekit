@@ -11,6 +11,7 @@ import { KitFilter } from "./kit-filter";
 import { Link } from "./link";
 import { Near } from "./near";
 import { rearrange } from "./rearrange";
+import { countCopy } from "./visits";
 
 const focus = "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60";
 
@@ -46,7 +47,7 @@ function Tile({ item, width, now }: { item: Item; width: string; now: boolean })
         </div>
         <div className="flex flex-wrap">
           <Link href={`/components/${item.name}`} aria-label={`${more}: ${item.title}`} className={cn("inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-card px-5 text-sm font-medium", focus)}>{more}</Link>
-          {site.github && <Copy text={addCommand("npm", item.name)} className="hover:bg-card">Copy<span className="max-[359px]:sr-only"> command</span></Copy>}
+          {site.github && <Copy text={addCommand("npm", item.name)} onCopied={() => countCopy(item.name, "command")} className="hover:bg-card">Copy<span className="max-[359px]:sr-only"> command</span></Copy>}
         </div>
       </div>
     </article>

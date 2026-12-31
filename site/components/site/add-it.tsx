@@ -10,6 +10,7 @@ import { Choice, Copy } from "./controls";
 import { Fold } from "./fold";
 import { Link } from "./link";
 import { Reader } from "./reader";
+import { countCopy } from "./visits";
 
 const useWay = remember<"you" | "agent">("you");
 
@@ -64,9 +65,9 @@ export function AddIt({ item }: { item: Item }) {
           </div>
           <Fold on={agent}>
             <div className="pb-3 pt-1"><Lines>{prompt.after}</Lines></div>
-            <div className="flex h-11 items-center"><OpenIn text={prompt.text} onOpen={() => { setOpened(true); setChanged(true); }} /></div>
+            <div className="flex h-11 items-center"><OpenIn text={prompt.text} onOpen={() => { setOpened(true); setChanged(true); countCopy(item.name, "prompt"); }} /></div>
           </Fold>
-          <Copy text={agent ? prompt.text : command} onCopied={() => setTaken(agent)}
+          <Copy text={agent ? prompt.text : command} onCopied={() => { setTaken(agent); countCopy(item.name, agent ? "prompt" : "command"); }}
             className={cn("absolute bottom-2 right-2 bg-primary text-primary-foreground transition-[min-width] duration-350 motion-reduce:transition-none", agent ? "min-w-[7.35rem]" : "min-w-[4.1rem]")}>
             Copy<span aria-hidden={!agent} className={cn("inline-grid align-bottom transition-[grid-template-columns] duration-350 motion-reduce:transition-none", agent ? "grid-cols-[1fr]" : "grid-cols-[0fr]")}><span className="overflow-hidden whitespace-pre"> prompt</span></span>
           </Copy>
