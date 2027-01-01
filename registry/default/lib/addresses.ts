@@ -15,7 +15,7 @@ function tidy(address: string): string {
   let path = address.trim().replace(/^[a-z][a-z\d+.-]*:\/\/[^/]*/i, "").split(/[?#]/)[0]!;
   try { path = decodeURIComponent(path); } catch { /* a stray % */ }
   path = fold(`/${path}`).replace(/\/{2,}/g, "/");
-  return path.replace(/\.(html?|php|aspx?|jsp)$/, "").replace(/\/index$/, "/").replace(/(.)\/$/, "$1");
+  return path.replace(/\.(html?|php|aspx?|jsp|json)$/, "").replace(/\/index$/, "/").replace(/(.)\/$/, "$1");
 }
 
 /** How many letters to change, add, leave out or swap to get from one text to the other. */
