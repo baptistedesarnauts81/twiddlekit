@@ -4,8 +4,8 @@ import * as React from "react";
 import { Choice } from "@/components/site/controls";
 import { useGo } from "@/components/site/go";
 import { AddressFix } from "@/components/ui/address-fix";
+import { pages } from "@/content/pages";
 import type { DemoProps } from ".";
-import { pages } from "./missing";
 
 const addresses = { typo: "/components/flp-dosts", moved: "/ui/2025/stat-card", none: "/wp-admin" };
 const names = [["typo", "Typo"], ["moved", "Moved page"], ["none", "No match"]] as const;

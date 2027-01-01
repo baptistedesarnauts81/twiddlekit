@@ -1,15 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { items } from "@/content/library";
-import type { SitePage } from "@/lib/addresses";
 import { cn } from "@/lib/utils";
-
-/** The pages of this site, for the components that go on a 404 page. What they find is really there. */
-export const pages: SitePage[] = [
-  { href: "/", title: "Home" }, { href: "/components", title: "All components" }, { href: "/install", title: "Install guide" },
-  ...items.map(({ name, title }) => ({ href: `/components/${name}`, title })),
-];
 
 /** A line that says where a made-up link would lead. Its place is kept free. */
 export function useWouldOpen() {
