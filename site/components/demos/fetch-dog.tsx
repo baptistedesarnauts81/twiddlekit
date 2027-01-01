@@ -2,7 +2,7 @@
 
 import { useGo } from "@/components/site/go";
 import { FetchDog } from "@/components/ui/fetch-dog";
-import { pages } from "./missing";
+import { pages } from "@/content/pages";
 
 function FetchDogDemo() {
   const go = useGo();

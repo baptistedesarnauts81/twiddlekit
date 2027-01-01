@@ -22,7 +22,9 @@ The library is the folder above. To use another copy, set `TWIDDLEKIT` to its pa
 4. Give its page the title people would search for, in `content/site.ts`.
 5. Run `bun run images <name>` and commit the new picture. Set `CHROMIUM` to a browser's path if Chrome is not installed.
 
-The wall, the menus, the sitemap, `llms.txt`, the Markdown version of each page, its prompt for coding agents and its install file in `r/` follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
+The wall, the menus, the sitemap, the suggestions on the 404 page, `llms.txt`, the Markdown version of each page, its prompt for coding agents and its install file in `r/` follow by themselves. A new kit gets its name from its category, or from `content/kits.ts`.
+
+When you add a page that isn't a component, add it to `content/pages.ts` too, so the 404 page can suggest it.
 
 ## Install files
 
