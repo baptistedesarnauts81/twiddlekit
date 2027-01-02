@@ -5,7 +5,7 @@ Playful UI components for React, made to be twiddled with. Minimal to look at, f
 There is no package to install. One command puts the source in your project, and it is yours to change. You need [shadcn](https://ui.shadcn.com) with Tailwind CSS v4. The command also installs [Motion](https://motion.dev).
 
 ```bash
-npx shadcn@latest add https://twiddlekit.dev/r/globe.json
+npx shadcn@latest add @twiddlekit/globe
 ```
 
 The site counts how often each component is installed, and nothing about who installs it. `npx shadcn@latest add baptistedesarnauts81/twiddlekit/globe` does the same from GitHub, without counting.

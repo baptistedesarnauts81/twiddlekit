@@ -28,7 +28,7 @@ When you add a page that isn't a component, add it to `content/pages.ts` too, so
 
 ## Install files
 
-The build also writes the whole registry to `/r`: `registry.json` is the list, and each component has a file with its source, such as `r/globe.json`. The commands on the site use these addresses, and shadcn's registry directory needs them. Installing from GitHub works without them.
+The build also writes the whole registry to `/r`: `registry.json` is the list, and each component has a file with its source, such as `r/globe.json`. shadcn's registry directory sends `@twiddlekit/globe` to that address, and the commands on the site use this short name. So these files must stay where they are. Installing from GitHub works without them.
 
 ## Copies and installs
 
