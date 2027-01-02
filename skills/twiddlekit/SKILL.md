@@ -21,7 +21,7 @@ If you can't open web pages, `npx shadcn@latest view baptistedesarnauts81/twiddl
 3. Run the command with the project's own package manager (`npx`, `pnpm dlx`, `yarn dlx` or `bunx --bun`):
 
    ```bash
-   npx shadcn@latest add https://twiddlekit.dev/r/NAME.json
+   npx shadcn@latest add @twiddlekit/NAME
    ```
 
    It copies the source, installs Motion if it is missing, and adds the colours the component needs to the CSS file. Two components can share a file, so "Skipped 1 file" is normal.

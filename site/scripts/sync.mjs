@@ -43,7 +43,7 @@ for (const item of items) {
   fs.writeFileSync(path.join(pages, `${item.name}.md`), guide(item, usage, files));
 }
 
-// The registry as files, the way `shadcn build` writes them, for installs by address: twiddlekit.dev/r/globe.json.
+// The registry as files, the way `shadcn build` writes them, for installs by name or address: `@twiddlekit/globe` is twiddlekit.dev/r/globe.json.
 if (site.github) {
   fs.mkdirSync(served, { recursive: true });
   const serve = (name, data) => fs.writeFileSync(path.join(served, `${name}.json`), JSON.stringify(data, null, 2));

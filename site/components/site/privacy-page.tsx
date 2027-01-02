@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { site } from "@/content/site";
+import { shortName, site } from "@/content/site";
 import { Toggle } from "./controls";
 import { setVisitsCounted, visitsAreCounted } from "./visits";
 
@@ -40,7 +40,7 @@ export function PrivacyPage() {
         <Part title="Copies and installs">
           <p>When you copy the command, code or prompt of a component, or open its prompt in an app, one is added to that component&apos;s number for the day. The same happens when shadcn&apos;s command line downloads a component from this site.</p>
           <p>Only these totals are kept, at Cloudflare. They hold nothing about you, your device or your project, so nobody can tell who copied or installed something. One install downloads the same file several times. To count it once, your IP address stays in memory for up to ten minutes. It is never stored.</p>
-          <p>The switch below also stops the counting of what you copy in this browser. The command line doesn&apos;t know about that switch.{site.github && <> To install without being counted, use <code className="font-mono text-[15px] text-foreground [overflow-wrap:anywhere]">{site.repo}/globe</code> in the command instead of the address on this site, with the name of your component. It then comes from GitHub.</>}</p>
+          <p>The switch below also stops the counting of what you copy in this browser. The command line doesn&apos;t know about that switch.{site.github && <> To install without being counted, use <code className="font-mono text-[15px] text-foreground [overflow-wrap:anywhere]">{site.repo}/globe</code> in the command instead of <code className="font-mono text-[15px] text-foreground">{shortName("globe")}</code>, with the name of your component. It then comes from GitHub.</>}</p>
         </Part>
         <Part title="The cookie">
           <p>The random code is kept in a cookie named <code className="font-mono text-[15px] text-foreground">{site.visits.cookie}</code>, for a year after your last visit. It doesn&apos;t contain your name or anything else about you.</p>
